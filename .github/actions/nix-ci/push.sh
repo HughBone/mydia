@@ -2,7 +2,7 @@
 # Push store paths to the CI binary cache (niks3) with a GitHub OIDC token.
 #
 # Usage: push.sh <out-paths...>
-# Env:   NIKS3_PIN           optional pin name (the action sets it on master only)
+# Env:   NIKS3_PIN           optional pin name (the action sets it on main only)
 #        NIKS3_URL           server, default https://niks3.mydia.dev
 #        NIKS3_RETRY_DELAY   base seconds between attempts, default 15
 #        NIKS3_PUSH_TIMEOUT  seconds one attempt may take, default 600

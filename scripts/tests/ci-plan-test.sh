@@ -107,7 +107,6 @@ grep -q -- '--force-recurse' "$STUB_LOG" || note_failure "--force-recurse not pa
   job test-postgres-1 notBuilt test-postgres-1 mydia-test-build-postgres
   job rust-plugins local
   job rust-mydia_subsync-test cached
-  job relay-test notBuilt relay-test
   job nixos-module notBuilt nixos-module dialyzer-plt
   job nixos-module-postgres cached
   job zz-unknown notBuilt zz-unknown
@@ -120,7 +119,6 @@ expect_json "shared inputs" '{
   ],
   "checks": [
     {"name":"dialyzer","attr":"checks.x86_64-linux.dialyzer","group":"lint"},
-    {"name":"relay-test","attr":"checks.x86_64-linux.relay-test","group":"relay"},
     {"name":"rust-plugins","attr":"checks.x86_64-linux.rust-plugins","group":"rust"},
     {"name":"test-postgres-1","attr":"checks.x86_64-linux.test-postgres-1","group":"postgres"},
     {"name":"test-sqlite-1","attr":"checks.x86_64-linux.test-sqlite-1","group":"sqlite"},

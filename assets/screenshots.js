@@ -1,7 +1,5 @@
-const crypto = require("crypto");
 const fs = require("fs");
 const { chromium } = require("@playwright/test");
-const { exportPosters } = require("./export-posters");
 
 /**
  * Screenshot configuration
@@ -9,11 +7,6 @@ const { exportPosters } = require("./export-posters");
 const config = {
   baseUrl: process.env.BASE_URL || "http://localhost:4000",
   outputDir: process.env.OUTPUT_DIR || "../screenshots",
-  // The website's copies. Every file is written to both directories.
-  siteOutputDir:
-    process.env.SITE_OUTPUT_DIR || "../site/src/assets/screenshots",
-  // The website's poster wall, exported from the seeded library.
-  posterOutputDir: process.env.POSTER_OUTPUT_DIR || "../site/src/assets/posters",
   viewport: {
     width: 1920,
     height: 1080,
@@ -85,9 +78,7 @@ const screenshots = [
 ];
 
 /**
- * Curated server themes. Keep in step with site/src/data/themes.ts (a CommonJS
- * script cannot import TS; Task 2's tests guard the ids against the app).
- * `base` is the theme's base-100 colour and `scheme` its color scheme.
+ * Curated server themes. `base` is the theme's base-100 colour and `scheme` its color scheme.
  */
 const serverThemes = [
   { id: "mydia-dark", base: "#0f172a", scheme: "dark" },
@@ -97,52 +88,6 @@ const serverThemes = [
   { id: "mocha", base: "#1e1e2e", scheme: "dark" },
   { id: "sunset", base: "#121c22", scheme: "dark" },
 ];
-
-/** Player presets (ThemePreset enum names), in themes.ts order. */
-const playerPresets = ["projectionBooth", "oledBlack", "slate"];
-
-const playerSizes = [
-  { suffix: "", viewport: { width: 1920, height: 880 }, deviceScaleFactor: 1 },
-  {
-    suffix: "-phone",
-    viewport: { width: 448, height: 950 },
-    deviceScaleFactor: 2,
-  },
-];
-
-/**
- * Mydia Player screenshots, taken against the Flutter web build the server
- * hosts at /player. It is the same app as the native builds, so these stay
- * current without a device or a simulator.
- *
- * The player is a single page app on hash routing: boot it once, then set
- * location.hash rather than reloading, which would pay the canvaskit start-up
- * cost again for every shot.
- */
-const playerShots = [
-  {
-    name: "player-desktop",
-    // 880 rather than 1080: the home screen's content ends around y=840 and
-    // the empty remainder reads as a broken layout in a thumbnail.
-    viewport: { width: 1920, height: 880 },
-    deviceScaleFactor: 1,
-    hashes: [["player-desktop", "#/"]],
-  },
-  {
-    name: "player-mobile",
-    // 448 rather than a true phone width: the web build adds a "Mydia" back
-    // item the native app does not have, and six items clip the last label
-    // below about 430.
-    viewport: { width: 448, height: 950 },
-    deviceScaleFactor: 2,
-    hashes: [
-      ["player-home", "#/"],
-      ["player-shows", "#/shows"],
-    ],
-  },
-];
-
-const PLAYER_BOOT_MS = 20000;
 
 async function login(page) {
   console.log("🔐 Logging in...");
@@ -225,13 +170,11 @@ async function waitForImages(page, timeoutMs = 20000) {
   for (const src of state.broken) console.log(`  ⚠ Warning: broken image ${src}`);
 }
 
-/** Saves a screenshot to the README and website directories. */
+/** Saves a screenshot to the output directory. */
 async function save(page, name, options = {}) {
-  for (const dir of [config.outputDir, config.siteOutputDir]) {
-    fs.mkdirSync(dir, { recursive: true });
-    await page.screenshot({ path: `${dir}/${name}.png`, ...options });
-  }
-  console.log(`  ✓ Saved ${name}.png to ${config.outputDir} and ${config.siteOutputDir}`);
+  fs.mkdirSync(config.outputDir, { recursive: true });
+  await page.screenshot({ path: `${config.outputDir}/${name}.png`, ...options });
+  console.log(`  ✓ Saved ${name}.png to ${config.outputDir}`);
 }
 
 async function captureWebUi(browser) {
@@ -312,89 +255,7 @@ async function captureWebUi(browser) {
     console.log("");
   }
 
-  console.log("🖼  Exporting posters for the website's poster wall");
-  await exportPosters(page, { baseUrl: config.baseUrl, outputDir: config.posterOutputDir });
-  console.log("");
-
   await context.close();
-}
-
-async function capturePlayer(browser) {
-  for (const group of playerShots) {
-    console.log(`📸 Capturing: Mydia Player (${group.name})`);
-
-    const context = await browser.newContext({
-      viewport: group.viewport,
-      deviceScaleFactor: group.deviceScaleFactor,
-    });
-    const page = await context.newPage();
-    await login(page);
-
-    await page.goto(`${config.baseUrl}/player`);
-    await page.waitForTimeout(PLAYER_BOOT_MS);
-
-    for (const [name, hash] of group.hashes) {
-      await page.evaluate((h) => {
-        window.location.hash = h;
-      }, hash);
-      await page.waitForTimeout(6000);
-
-      await save(page, name);
-    }
-
-    console.log("");
-    await context.close();
-  }
-
-  // Each preset at both sizes. The preset is read from localStorage at boot,
-  // so seed it before any page script runs, in a fresh context.
-  const hashes = new Map();
-  for (const size of playerSizes) {
-    for (const preset of playerPresets) {
-      const name = `player-theme-${preset}${size.suffix}`;
-      console.log(`📸 Capturing: ${name}`);
-
-      const context = await browser.newContext({
-        viewport: size.viewport,
-        deviceScaleFactor: size.deviceScaleFactor,
-      });
-      await context.addInitScript((id) => {
-        window.localStorage.setItem("mydia_auth_theme_preset", id);
-      }, preset);
-      const page = await context.newPage();
-      await login(page);
-
-      await page.goto(`${config.baseUrl}/player`);
-      await page.waitForTimeout(PLAYER_BOOT_MS);
-      await page.evaluate(() => {
-        window.location.hash = "#/";
-      });
-      await page.waitForTimeout(6000);
-
-      const stored = await page.evaluate(() =>
-        window.localStorage.getItem("mydia_auth_theme_preset"),
-      );
-      if (stored !== preset) {
-        throw new Error(
-          `${name}: localStorage mydia_auth_theme_preset is ${JSON.stringify(stored)}, expected "${preset}"`,
-        );
-      }
-
-      await save(page, name);
-      const digest = crypto
-        .createHash("sha256")
-        .update(fs.readFileSync(`${config.outputDir}/${name}.png`))
-        .digest("hex");
-      for (const [other, otherDigest] of hashes) {
-        if (otherDigest === digest) {
-          throw new Error(`${name} is byte-identical to ${other}: the preset did not apply`);
-        }
-      }
-      hashes.set(name, digest);
-      console.log("");
-      await context.close();
-    }
-  }
 }
 
 /**
@@ -403,9 +264,8 @@ async function capturePlayer(browser) {
 async function takeScreenshots() {
   console.log("🎬 Starting Mydia screenshot capture...\n");
 
-  // The player titles its server by the URL host, so a BASE_URL on localhost
-  // shows "localhost" in the app bar. Point BASE_URL at a neutral name and set
-  // MAP_HOST_TO_LOOPBACK=1 to map it to loopback here.
+  // To capture under a neutral host name instead of "localhost", point
+  // BASE_URL at that name and set MAP_HOST_TO_LOOPBACK=1 to map it to loopback.
   const host = new URL(config.baseUrl).hostname;
   const args = [];
   if (
@@ -423,7 +283,6 @@ async function takeScreenshots() {
 
   try {
     await captureWebUi(browser);
-    if (process.env.SKIP_PLAYER !== "1") await capturePlayer(browser);
     console.log("✅ All screenshots captured successfully!");
   } catch (error) {
     console.error("❌ Error taking screenshots:", error.message);

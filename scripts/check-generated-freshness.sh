@@ -118,9 +118,8 @@ if tailwind_pin and tailwind_pkg and tailwind_pin.group(1) != tailwind_pkg.group
 
 import os
 
-# deps.nix beside each mix.lock it was generated from: the app's, and
-# metadata-relay's (its own Mix project, built by nix/ci/relay.nix).
-for project in [".", "metadata-relay"]:
+# deps.nix beside the mix.lock it was generated from.
+for project in ["."]:
     lock_path = os.path.normpath(os.path.join(project, "mix.lock"))
     deps_path = os.path.normpath(os.path.join(project, "deps.nix"))
     if not os.path.exists(deps_path):

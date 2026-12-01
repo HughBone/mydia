@@ -42,17 +42,30 @@ while remaining settings stay editable in the browser.
 - **Themes and localization.** Includes 14 light and dark themes and
   community-maintained translations.
 
-## Contributing
+## Development
+
+Mydia is an Elixir/Phoenix application. Native helpers and plugins are written
+in Rust (`native/`, `plugins/`). The development environment is provided by
+[devenv](https://devenv.sh) (Nix + direnv), and the `./dev` wrapper runs
+everything inside it:
 
 ```bash
-./dev up -d              # Start development environment
+./dev up -d              # Start the dev server (http://localhost:<PORT>)
 ./dev mix ecto.migrate   # Run migrations
-./dev mix test           # Run tests
+./dev test               # Run tests
 ./dev mix precommit      # Run all checks
+./dev                    # List all commands
 ```
 
-See [TRANSLATING.md](TRANSLATING.md) for translation terminology and
-formatting conventions.
+The first visit to a fresh database redirects to `/setup` to create the admin
+account.
+
+Metadata comes from TMDB and TVDB through the hosted metadata relay
+(`relay.mydia.dev`); no API keys are needed.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the quality gates and
+[TRANSLATING.md](TRANSLATING.md) for translation terminology and formatting
+conventions.
 
 ## License
 

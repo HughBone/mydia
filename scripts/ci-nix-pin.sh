@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 #
-# Refresh the master-<name> pins in the CI binary cache.
+# Refresh the main-<name> pins in the CI binary cache.
 #
 # Usage: scripts/ci-nix-pin.sh <all.json>
 # Env:   NIX_CI_PUSH  push.sh, as exported by .github/actions/nix-ci
-#        GITHUB_REF   must be refs/heads/master, or nothing is pushed
+#        GITHUB_REF   must be refs/heads/main, or nothing is pushed
 #
 # <all.json> is ci-plan.sh's `all` list: [{"name", "out"}...], every check
 # and ciInternal attribute with its output path. By the time the pins job
@@ -20,8 +20,8 @@ set -uo pipefail
 all="$1"
 
 # PRs never pin, whatever the calling job's `if` says.
-if [ "${GITHUB_REF:-}" != "refs/heads/master" ]; then
-  echo "::notice::pins skipped: ${GITHUB_REF:-<unset GITHUB_REF>} is not refs/heads/master"
+if [ "${GITHUB_REF:-}" != "refs/heads/main" ]; then
+  echo "::notice::pins skipped: ${GITHUB_REF:-<unset GITHUB_REF>} is not refs/heads/main"
   exit 0
 fi
 
@@ -40,10 +40,10 @@ pinned=0
 missing=0
 while IFS=$'\t' read -r name out; do
   if [ -e "$out" ]; then
-    NIKS3_PIN="master-$name" "$NIX_CI_PUSH" "$out" || true
+    NIKS3_PIN="main-$name" "$NIX_CI_PUSH" "$out" || true
     pinned=$((pinned + 1))
   else
-    echo "::warning::master-$name not refreshed: $out is not in the cache"
+    echo "::warning::main-$name not refreshed: $out is not in the cache"
     missing=$((missing + 1))
   fi
 done < <(jq -r '.[] | [.name, .out] | @tsv' "$all")

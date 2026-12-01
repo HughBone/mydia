@@ -400,31 +400,19 @@ in
       pass_filenames = false;
     };
     # Recomputes the fetchNpmDeps hashes in nix/packages/flake-module.nix
-    # whenever either lockfile is committed, and stops the commit if it had
+    # whenever assets/package-lock.json is committed, and stops the commit if it had
     # to rewrite one.
     npm-deps-hash = {
       enable = true;
       name = "fetchNpmDeps hashes match their package-lock.json";
       entry = "scripts/update-npm-deps-hash.sh";
-      files = "^(metadata-relay/)?assets/package-lock\\.json$";
+      files = "^assets/package-lock\\.json$";
       pass_filenames = false;
     };
     no-scratch-docs = {
       enable = true;
       name = "no scratch docs";
       entry = "scripts/check-no-scratch-docs.sh";
-      pass_filenames = false;
-      always_run = true;
-    };
-    # Builds the pushed commit's CI outputs in the background and pushes them
-    # to the CI binary cache, so CI substitutes instead of compiling. A silent
-    # no-op without ~/.config/mydia/niks3-token; never blocks or fails a push.
-    # MYDIA_NIX_PUSH=builds (default), all, or off. See scripts/nix-cache-push.sh.
-    nix-cache-push = {
-      enable = true;
-      name = "push CI build outputs to cache.mydia.dev";
-      entry = "scripts/nix-cache-push-hook.sh";
-      stages = [ "pre-push" ];
       pass_filenames = false;
       always_run = true;
     };

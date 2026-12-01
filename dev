@@ -7,8 +7,6 @@
 # state (see devenv.nix). This wrapper is a thin shim over devenv that preserves
 # the historical `./dev` command vocabulary.
 #
-# Unchanged, intentionally NOT devenv-backed:
-#   - relay <build|push|restart|deploy|logs>   (Docker + kubectl; logs is curl)
 
 set -e
 
@@ -103,8 +101,7 @@ ${YELLOW}Process Lifecycle (devenv processes):${NC}
   ps                   List managed processes and their status
   killall              Force-kill ALL devenv process trees on every worktree
                       (daemons, phx.server BEAMs, dart codegen, watchers,
-                      devenv-managed Postgres). Docker services and the
-                      metadata_relay release are left untouched.
+                      devenv-managed Postgres).
 
 ${YELLOW}Shells & Mix:${NC}
   shell                Open an interactive devenv shell
@@ -131,16 +128,6 @@ ${YELLOW}User Management:${NC}
   user delete <id>     Delete a user by email or username
   user reset-password <id> [--password=P]
                        Reset a user's password
-
-${YELLOW}Metadata Relay (Docker + kubectl):${NC}
-  relay deploy         Build, push :dev image, and redeploy to k8s
-  relay build          Build :dev Docker image only
-  relay push           Push :dev image to ghcr.io
-  relay restart        Restart deployment (pull latest image)
-  relay logs <device|LOG-code> [--since 1h] [--until T] [--level warn]
-                       [--tag X] [--session S] [--grep text]
-                       Print a player's uploaded logs (MYDIA_RELAY_DASHBOARD_USER,
-                       MYDIA_RELAY_DASHBOARD_PASSWORD, optional MYDIA_RELAY_URL)
 
 ${YELLOW}Examples:${NC}
   ./dev up -d                    # Start the stack in the background
@@ -243,9 +230,6 @@ PRECOMMIT
 # also covers Postgres orphan cleanup: a killed postmaster's backends are
 # already in the target set as its descendants, so they are reaped without ever
 # matching an arbitrary `postgres:` process by name.
-#
-# Docker services (mydia_metadata_relay, mydia_prowlarr) and the metadata_relay
-# release BEAM are left untouched.
 kill_all_dev_processes() {
     local snap pid ppid args roots="" pids="" count
     snap="$(ps -eo pid=,ppid=,args=)"
@@ -460,110 +444,6 @@ case "$COMMAND" in
         # iex/phx.server rather than assuming `./dev up` already ran.
         ensure_dev_db
         in_shell mix mydia.user "$@"
-        ;;
-
-    # ── Metadata relay deployment (Docker + kubectl, unchanged) ──────────────
-    relay)
-        RELAY_IMAGE="ghcr.io/getmydia/mydia/metadata-relay:dev"
-        RELAY_NAMESPACE="metadata-relay"
-        RELAY_DEPLOYMENT="metadata-relay"
-        case "$1" in
-            build)
-                echo -e "${GREEN}Building metadata-relay:dev Docker image...${NC}"
-                docker build -f metadata-relay/Dockerfile -t "$RELAY_IMAGE" .
-                echo -e "${GREEN}Build complete!${NC}"
-                ;;
-            push)
-                echo -e "${GREEN}Pushing metadata-relay:dev to ghcr.io...${NC}"
-                docker push "$RELAY_IMAGE"
-                echo -e "${GREEN}Push complete!${NC}"
-                ;;
-            restart)
-                echo -e "${GREEN}Restarting metadata-relay deployment...${NC}"
-                kubectl rollout restart deployment/"$RELAY_DEPLOYMENT" -n "$RELAY_NAMESPACE"
-                kubectl rollout status deployment/"$RELAY_DEPLOYMENT" -n "$RELAY_NAMESPACE" --timeout=120s
-                echo -e "${GREEN}Deployment restarted successfully!${NC}"
-                ;;
-            deploy)
-                echo -e "${GREEN}Building, pushing, and deploying metadata-relay:dev...${NC}"
-                echo -e "${YELLOW}[1/3] Building Docker image...${NC}"
-                docker build -f metadata-relay/Dockerfile -t "$RELAY_IMAGE" . || { echo -e "${RED}Build failed!${NC}"; exit 1; }
-                echo -e "${GREEN}Build complete!${NC}"
-                echo -e "${YELLOW}[2/3] Pushing to ghcr.io...${NC}"
-                docker push "$RELAY_IMAGE" || { echo -e "${RED}Push failed!${NC}"; exit 1; }
-                PUSHED_DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$RELAY_IMAGE" 2>/dev/null | cut -d'@' -f2)
-                echo -e "${GREEN}Push complete!${NC}"
-                echo -e "${YELLOW}[3/3] Restarting deployment...${NC}"
-                kubectl rollout restart deployment/"$RELAY_DEPLOYMENT" -n "$RELAY_NAMESPACE"
-                kubectl rollout status deployment/"$RELAY_DEPLOYMENT" -n "$RELAY_NAMESPACE" --timeout=120s || { echo -e "${RED}Deployment failed!${NC}"; exit 1; }
-                RUNNING_DIGEST=$(kubectl get pod -n "$RELAY_NAMESPACE" -l app.kubernetes.io/name=metadata-relay -o jsonpath='{.items[0].status.containerStatuses[0].imageID}' 2>/dev/null | cut -d'@' -f2)
-                if [ -n "$PUSHED_DIGEST" ] && [ -n "$RUNNING_DIGEST" ]; then
-                    if [ "$PUSHED_DIGEST" = "$RUNNING_DIGEST" ]; then
-                        echo -e "${GREEN}Image digests match!${NC}"
-                    else
-                        echo -e "${YELLOW}Warning: Digests don't match (may need time to pull)${NC}"
-                    fi
-                fi
-                echo -e "${GREEN}Deployment complete!${NC}"
-                ;;
-            logs)
-                # Reads GET /logs/raw on the relay. See metadata-relay/README.md,
-                # "Player Log Ingestion".
-                shift
-                target="${1:-}"
-                if [ -z "$target" ]; then
-                    echo "Usage: ./dev relay logs <device-id|device-name|LOG-code> [--since 1h] [--until T] [--level warn] [--tag X] [--session S] [--grep text]"
-                    exit 1
-                fi
-                shift
-                if [ -z "${MYDIA_RELAY_DASHBOARD_USER:-}" ] || [ -z "${MYDIA_RELAY_DASHBOARD_PASSWORD:-}" ]; then
-                    echo -e "${RED}Set MYDIA_RELAY_DASHBOARD_USER and MYDIA_RELAY_DASHBOARD_PASSWORD to the relay's DASHBOARD_USERNAME and DASHBOARD_PASSWORD.${NC}"
-                    exit 1
-                fi
-                relay_url="${MYDIA_RELAY_URL:-https://relay.mydia.dev}"
-                query=()
-                case "$target" in
-                    LOG-*) query+=(--data-urlencode "code=$target") ;;
-                    *) query+=(--data-urlencode "device=$target") ;;
-                esac
-                tags=""
-                while [ $# -gt 0 ]; do
-                    case "$1" in
-                        --since|--until|--level|--session|--grep)
-                            if [ $# -lt 2 ]; then
-                                echo -e "${RED}$1 needs a value${NC}"
-                                exit 1
-                            fi
-                            query+=(--data-urlencode "${1#--}=$2")
-                            shift 2
-                            ;;
-                        --tag)
-                            if [ $# -lt 2 ]; then
-                                echo -e "${RED}--tag needs a value${NC}"
-                                exit 1
-                            fi
-                            tags="${tags:+$tags,}$2"
-                            shift 2
-                            ;;
-                        *)
-                            echo -e "${RED}Unknown option: $1${NC}"
-                            exit 1
-                            ;;
-                    esac
-                done
-                if [ -n "$tags" ]; then
-                    query+=(--data-urlencode "tag=$tags")
-                fi
-                exec curl --fail-with-body --silent --show-error --no-buffer --get \
-                    --user "$MYDIA_RELAY_DASHBOARD_USER:$MYDIA_RELAY_DASHBOARD_PASSWORD" \
-                    "${query[@]}" "$relay_url/logs/raw"
-                ;;
-            *)
-                echo -e "${RED}Error: Unknown relay command: $1${NC}"
-                echo "Usage: ./dev relay <deploy|build|push|restart|logs>"
-                exit 1
-                ;;
-        esac
         ;;
 
     *)

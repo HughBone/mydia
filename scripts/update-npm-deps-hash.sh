@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # Bring the fetchNpmDeps hashes in nix/packages/flake-module.nix in line with
-# their lockfiles (assets/package-lock.json and
-# metadata-relay/assets/package-lock.json; the list is npm_deps_targets in
+# their lockfiles (assets/package-lock.json; the list is npm_deps_targets in
 # scripts/lib/npm-deps-hash.sh).
 #
-# The devenv pre-commit hook `npm-deps-hash` runs this whenever either
+# The devenv pre-commit hook `npm-deps-hash` runs this whenever the
 # lockfile is staged. Like any fixing hook it exits 1 after rewriting the file,
 # so the commit stops and the new hash can be staged with it. Run it by hand
 # the same way. Exits 0 when every hash was already right.

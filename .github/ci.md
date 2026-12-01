@@ -29,36 +29,27 @@ They also skip most pull requests. When this was decided the packages took
 `src = ../..`, so a docs-only or translation-only PR rebuilt both, about 28
 runner-minutes and 16 minutes of wall clock per PR, for a result nobody had
 to read. The packages now take the `mydiaPackage` file set
-(`nix/ci/sources.nix`: the Elixir app, assets, the NIF and plugin crates and
-the Cardigann guest directory), so an edit outside it leaves them, and these
+(`nix/ci/sources.nix`: the Elixir app, assets, the NIF and plugin crates), so an edit outside it leaves them, and these
 tests, cached; the PR policy has not been revisited since. The job runs on
-master pushes, on manual dispatches, and on
-pull requests opened by Dependabot; master pins include its outputs.
-Dependabot is the exception because the Dependabot gate merges with
-`GITHUB_TOKEN`, which starts no master run (see "Dependabot merges through
-a gate, not GitHub's auto-merge"), so a
-dependency or `flake.lock` bump gets no other NixOS run, and the gate
-accepts only SUCCESS, SKIPPED or NEUTRAL, so a red VM test holds the bump
-back. On any other PR the `Nix / Plan` summary still lists the NixOS tests
+main pushes, on manual dispatches, and on
+pull requests opened by Dependabot (if Dependabot is enabled); main pins
+include its outputs. On any other PR the `Nix / Plan` summary still lists the NixOS tests
 the cache lacks, marked as not built, and no `Nix / NixOS` job appears.
 When both are already in the cache (a passed result for exactly this
 input), the planner leaves the matrix empty and the job is skipped.
 
-So a red `Nix / NixOS` on master is a real signal nobody is forced to read.
+So a red `Nix / NixOS` on main is a real signal nobody is forced to read.
 For any `.nix`, `flake.lock` or packaging change, get the result before
 merging: build the affected checks locally
 (`nix build .#checks.x86_64-linux.<name> -L`), or dispatch CI on the branch
 (`gh workflow run ci.yml --ref <branch>`), which runs the NixOS jobs and
-pushes their outputs, so master's own run then finds them cached.
+pushes their outputs, so main's own run then finds them cached.
 
 ## npmDeps.hash must move with package-lock.json
 
 `npmDeps.hash` in `nix/packages/flake-module.nix` is a fixed-output derivation
 hash and must be bumped in the same commit as any `assets/package-lock.json`
-change. `relayNpmDeps.hash` in the same file is the same for
-`metadata-relay/assets/package-lock.json` (the `metadata-relay` package).
-Everything below covers both: the pairs are
-listed once, in `npm_deps_targets` in `scripts/lib/npm-deps-hash.sh`. A stale
+change. The lockfile/binding pairs are listed once, in `npm_deps_targets` in `scripts/lib/npm-deps-hash.sh`. A stale
 value fails the Nix build as
 `error: hash mismatch in fixed-output derivation '...npm-deps.drv'`, with the
 correct value on the `got:` line.
@@ -66,10 +57,10 @@ correct value on the `got:` line.
 Two things keep it in step:
 
 - The devenv pre-commit hook `npm-deps-hash` runs
-  `scripts/update-npm-deps-hash.sh` whenever either lockfile is staged. It
+  `scripts/update-npm-deps-hash.sh` whenever the lockfile is staged. It
   rewrites the hash and stops the commit; stage `flake-module.nix` and commit
-  again. `scripts/regenerate-derived.sh` (run by `dependabot-fixup.yml`)
-  rewrites both after a Dependabot bump.
+  again. `scripts/regenerate-derived.sh` rewrites it (and the other derived
+  files) after a dependency bump.
 - `Check / Generated Freshness` recomputes the hash on every pull request and
   fails with the pinned and computed values side by side.
 
@@ -77,12 +68,12 @@ Both compute the hash with `prefetch-npm-deps` from the flake's pinned nixpkgs
 (`scripts/lib/npm-deps-hash.sh`) and compare strings. Never gate this by
 building `.#packages.x86_64-linux.default.npmDeps`. A fixed-output derivation's
 store path depends only on its declared hash, so an unbumped hash names the path
-master already built, the binary cache substitutes it, nothing is fetched, and
-the build passes. `Check / Flutter Pin` ran exactly that step. It passed on #967,
-which changed the lockfile and left the hash, and master's `CI / Nix` went red
+main already built, the binary cache substitutes it, nothing is fetched, and
+the build passes. An old CI check ran exactly that step. It passed on #967,
+which changed the lockfile and left the hash, and main's `CI / Nix` went red
 on the merge. The hash had drifted twice before (`d1109d65c`, `f00681d22`, 15
-red master runs, fixed in #584), both times while the NixOS module tests still
-ran on master pushes only.
+red main runs, fixed in #584), both times while the NixOS module tests still
+ran on main pushes only.
 
 The package now builds in ci.yml's NixOS module jobs, so a stale hash that gets
 past the freshness check shows as a red `Nix / NixOS (<name>)` (the package
@@ -105,307 +96,21 @@ toolchain for local development. `nix/toolchains.nix` imports it too, for the re
 `nix/packages/flake-module.nix`, the NixOS module VM tests and every flake
 check under `nix/ci/`.
 
-The Dockerfile's builder is digest-pinned and cannot read a file, so
-`ci-nix.yml`'s `Check / BEAM Pin` job (`scripts/check-beam-pin.sh`) parses its
-`hexpm/elixir` tag instead and asserts three things: the Elixir minor matches
-`.elixir-version`, the OTP major matches `.otp-version`, and the builder's
-Alpine minor matches the runtime stage's `FROM alpine:`, because the release
-carries the builder's ERTS into the runtime image. Patches differ by design:
-devenv and the Nix release take whatever their lock resolves, and the
-Dockerfile names its own, because only it builds against musl, where OTP 29.1
-is the floor (the Dockerfile's builder comment explains why).
-
 This replaced a comment in `devenv.nix` asking three files to be kept in sync
 by hand. That comment omitted `nix/packages/flake-module.nix`, which floated
 to whatever `beam.packages.erlang_28` defaulted to and drifted onto Elixir
-1.18.4 while `devenv.nix`/CI held 1.19.5 and the Dockerfile ran 1.19.x. The
+1.18.4 while `devenv.nix`/CI held 1.19.5. The
 visible symptom was the `Test / NixOS Module (SQLite)` and `(PostgreSQL)`
-jobs going red on master with every other job green, unnoticed pre-merge
+jobs going red on main with every other job green, unnoticed pre-merge
 because at the time neither ran on pull requests.
 
 The OTP major had the same problem in a different shape: it was written by
 hand as a nixpkgs attribute name in `devenv.nix` (twice), the Elixir resolver
-and `nix/packages/flake-module.nix`, plus the Dockerfile tag, and nothing
-checked that they agreed. Bumping it now means editing `.otp-version` and the
-Dockerfile's builder tag and digest.
+and `nix/packages/flake-module.nix`, and nothing checked that they agreed.
+Bumping it now means editing `.otp-version` only.
 
 The Rust pin has the same shape and one more consumer, since the wasip2 plugin
 guests' WASI version tracks it. See `plugins/README.md`.
-
-nix and Docker also share the repo `tmp/` (ExUnit's `:tmp_dir`) unless isolated.
-`compose.yml` mounts `tmp_dir_cache:/app/tmp` so Docker running as root and nix
-running as the local uid do not leave each other root-owned leftovers, which
-surfaced as `File.Error: permission denied` during test cleanup.
-
-## A caller granting too few permissions kills the whole run
-
-A job calling a reusable workflow must grant every permission the callee's own job
-declares. GitHub validates that subset while building the run graph, before any
-`if:` is evaluated, so a caller job that would have been skipped still fails the
-whole workflow run with `startup_failure`.
-
-This bit `ci-security.yml`, fixed in PR #590. `scan-fork` granted only
-`actions: read` and `contents: read`, while the callee
-`google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml` hard-codes
-`security-events: write` on its `osv-scan` job. Every run of `CI / Security`
-startup-failed for two days, including same-repo PRs where `scan-fork` was
-skipped. Declaring the permission anyway is safe on fork PRs, since GitHub caps
-the `GITHUB_TOKEN` to read-only there regardless of the `permissions:` block.
-
-Diagnosing `startup_failure` is awkward: it produces no jobs, no logs and no check
-runs, so `gh run view`, `gh api .../jobs` and `.../logs` all come back empty or
-404, and `actionlint` does not catch it. Use `gh run list --workflow=<id>` to find
-the last run that was not a startup_failure, then
-`git diff <last-good-commit> <first-bad-commit> -- <workflow-file>` to isolate the
-change. Reaching `queued` instead of dying within a second is the signal the graph
-validates.
-
-## Dependabot merges through a gate, not GitHub's auto-merge
-
-`dependabot-auto-merge.yml` no longer calls `gh pr merge --auto`. That waited on
-**required** checks only, with no flag to widen it, so PR #613 merged 2026-08-29
-with seven red advisory checks and broke the master Docker image. Supplementing it
-would not have helped either: `--auto` fires the moment the required checks go
-green and beats any custom gate.
-
-The workflow now runs `scripts/dependabot-gate.sh`, which reads a PR's whole
-`statusCheckRollup` and prints one line:
-
-- `MERGE` -- every context concluded `SUCCESS`, `SKIPPED` or `NEUTRAL`. Merges,
-  but only when `mergeStateStatus` is `CLEAN` or `HAS_HOOKS`. `UNSTABLE` means
-  "mergeable with non-required checks failing", which is literally the state #613
-  merged in, and never merges.
-- `WAIT` -- something is still running, or no checks are registered yet. No
-  action, no comment.
-- `BLOCKED` -- everything concluded and something failed. Upserts one comment
-  naming the blocking contexts, rewritten in place rather than appended.
-
-Three details the data forces, each with a test fixture in
-`scripts/tests/fixtures/`: a rollup mixes `CheckRun` entries (`name`/`status`/
-`conclusion`) with `StatusContext` entries (`context`/`state`, no `status` field
-at all -- CodeRabbit posts one of these, and reading only `.status` waits
-forever); `SKIPPED` and `NEUTRAL` are normal and must count as passing; and an
-empty or null rollup means `WAIT`, never `MERGE`.
-
-### It cannot merge PRs that touch `.github/workflows/`
-
-This is structural, not a bug. `GITHUB_TOKEN` is a GitHub App token, and GitHub
-refuses to let an App land workflow-file changes without `workflows` permission:
-
-```text
-GraphQL: refusing to allow a GitHub App to create or update workflow
-`.github/workflows/<file>.yml` without `workflows` permission (mergePullRequest)
-```
-
-In practice that is dependabot's **actions group**. Confirmed 2026-08-31 on #627:
-the gate logged `PR #627: MERGE`, the merge failed, and the run continued. Merge
-that class by hand.
-
-There is no workflow-level escape hatch: `workflows` is not a valid key in a
-`permissions:` block, so this cannot be fixed by widening the job's permissions.
-It would take a GitHub App installation token or PAT carrying the repository's
-Workflows permission, wired in as a secret in place of `GITHUB_TOKEN`.
-
-That is deliberately not done. It would hand an auto-merging bot a credential
-that can land changes to CI configuration itself, which is a materially larger
-privilege than merging dependency bumps, and it would sit in a workflow that
-merges without human review. Merging that class by hand is the cheaper trade.
-
-### The trigger, and why not `check_suite`
-
-`workflow_run` over the workflows that run on pull requests, including `Dependabot fixup`. `check_suite`
-was tried first and reverted. GitHub documents that it "does not trigger workflows
-if the check suite was created by GitHub Actions", which reads as though it never
-fires here -- but it does, for suites created by *other* apps. That is worse than
-not firing: those suites conclude on their own schedule, typically well before CI,
-so the gate would evaluate early, log `WAIT`, and never be woken when the last
-Actions workflow finished.
-
-Missing a workflow from the list cannot cause a wrong merge -- the gate re-reads
-the full rollup rather than trusting the event, so an unlisted workflow still
-counts toward the verdict. What it can cause is a stuck PR. If the omitted
-workflow is the last to finish, every listed one has already fired, the gate has
-already logged `WAIT`, and nothing wakes it again. The PR sits green and open
-until someone re-runs a listed workflow. Keep the list complete, and when a
-green dependabot PR is not merging, check whether a workflow it runs is absent
-from it.
-
-The trigger also filters on `branches: ['dependabot/**']`, the triggering run's
-head branch. Unfiltered, every listed workflow on every branch woke the gate,
-nearly half of all Actions runs, only for it to find no Dependabot pull request.
-The fixup's push and the gate's own re-runs are on Dependabot branches, so they
-still wake it.
-
-### It is edge-triggered, so a green backlog sits
-
-The gate only evaluates a PR when one of those workflows *completes*. A PR that
-was already green before the gate existed has no event to fire for it and stays
-open indefinitely. Re-running any one of its workflows is enough to trigger a
-verdict. New dependabot PRs are unaffected.
-
-### Every fallible call in the loop is guarded
-
-The gate script call, `gh pr merge`, and the comment API calls all use
-`cmd || status=$?`, log to stderr, and continue. Under `set -euo pipefail` an
-unguarded failure -- a 409 because someone merged by hand, or the workflow-file
-refusal above -- would abort the step and leave every later dependabot PR in that
-run unevaluated. Do not remove those guards.
-
-### A failed job is re-run once before BLOCKED
-
-When the verdict is `BLOCKED`, the gate asks `dependabot-gate.sh reruns` for
-the Actions runs behind the failing contexts, reads each run's `run_attempt`,
-and re-runs the failed jobs of any run still on attempt 1. It logs `Retrying
-once before reporting PR #<n> as blocked.` instead of commenting, and the
-re-run's completion wakes the gate again. Only
-when every failing run is on attempt 2 or later, or the failure is not from
-Actions at all (CodeRabbit, CodeQL, osv-scanner), does the BLOCKED comment
-appear. With the App token it says the checks already failed twice; without it
-the comment keeps the old advice to re-run by hand.
-
-The re-run goes through a GitHub App token, not `GITHUB_TOKEN`, because the
-completion has to fire `workflow_run` and events caused by `GITHUB_TOKEN`
-mostly start nothing. The token is minted with `continue-on-error`, so a gate
-without the App's secrets still works; it just never retries.
-
-## Dependabot: cadence, groups and the fixup
-
-`.github/dependabot.yml` runs monthly, in five multi-ecosystem groups plus
-nix and actions:
-
-| Group | Covers |
-|---|---|
-| `backend` | mix `/`, npm `/assets` |
-| `relay` | mix and npm under `/metadata-relay` |
-| `player` | pub, the player's Rust crate, both fastlane Gemfiles |
-| `rust` | `/server`, `native/*`, `plugins/*` |
-| `tooling` | `/site`, `/docs` |
-| `nix` | `flake.lock`, and `devenv.lock` through the fixup (below) |
-| `actions` | github-actions, alone because the gate cannot merge it (above) |
-
-Majors are ignored everywhere except actions, and every entry has a seven-day
-`cooldown`. Both settings apply to version updates only, so security updates
-still open immediately, majors included. Take a major deliberately: bump it on
-a branch of your own.
-
-Some dependencies have their version updates ignored by name because their bumps need work nothing
-automates: `fine`, `lazy_html`, `wasmex` and `heroicons` (hand-pinned hashes
-in `nix/packages/flake-module.nix`), `tailwindcss` (pinned across npm, config
-and nix), and `flutter_rust_bridge` on both sides (needs a codegen run). The
-comments in `dependabot.yml` say what each one moves. Their security updates
-still open; for `fine`, `wasmex`, `tailwindcss` and `flutter_rust_bridge` the
-freshness check then fails until the pin moves, so they wait for a person
-rather than merging.
-
-### The fixup regenerates derived files
-
-`dependabot-fixup.yml` runs `scripts/regenerate-derived.sh` on every Dependabot
-pull request except github-actions bumps, which touch no manifest it regenerates from. The script rewrites `deps.nix` from `mix.lock` with `mix2nix`,
-refreshes every Cargo.lock listed in `scripts/lib/cargo-lock-dirs.sh`, and
-recomputes `npmDeps.hash` with `prefetch-npm-deps`, copies flake.lock's nixpkgs
-node into `devenv.lock` (`scripts/sync-devenv-nixpkgs.sh`), then runs
-`check-generated-freshness.sh`. Run it locally the same way.
-
-### nixpkgs bumps carry devenv with them
-
-Dependabot's `nix` ecosystem reads `flake.lock` only and has no security
-updates. `devenv.lock` is invisible to it, yet `devenv.yaml` requires its
-nixpkgs on flake.lock's revision, and the freshness check fails any tree where
-they differ. So when the fixup sees flake.lock's nixpkgs ahead of devenv.lock's,
-it first runs `devenv update`, moving devenv, git-hooks and rust-overlay, and the
-regenerate step then pins devenv.lock's nixpkgs back to flake.lock's revision.
-The devenv CLI in CI comes from that same nixpkgs (`--inputs-from .`), so it
-moves too.
-
-Every check a nix bump needs runs on its pull request, because the gate's
-merge starts no workflows on master (the trap that left the Cardigann guest
-unpublished). `flake.lock` moving changes the toolchain under every flake
-check, so the whole `ci.yml` check matrix reruns, NixOS module tests
-included (they run on Dependabot's PRs for exactly this reason); and the
-fixup touches nothing under
-`.github/workflows/`, which the gate could not merge. `nixpkgs-android` is
-ignored: it moves by hand, with Flutter.
-
-A bump can fail for reasons no fixup can repair: `beam-version.nix` aborts when
-the new nixpkgs no longer ships the OTP major in `.otp-version`, and the NixOS
-module checks catch a package that no longer builds. Fix those by hand on the Dependabot branch.
-
-If anything changed, the workflow pushes one commit,
-`chore(deps): regenerate derived files`, with the App token. A push made with
-`GITHUB_TOKEN` would start no CI, so the gate would never see the fixed
-commit. The App credentials are Dependabot secrets, the only secrets a
-Dependabot-triggered workflow can read, which keeps this on `pull_request`.
-
-After that push Dependabot no longer rebases the pull request. If it goes
-stale or conflicts, comment `@dependabot recreate`: Dependabot rebuilds it
-from scratch and the fixup runs again on the new commit.
-
-### The GitHub App
-
-One App, installed on this repository only, with repository permissions
-**Contents: read and write** (the fixup's push) and **Actions: read and write**
-(the gate's re-run), no webhook. Its client ID and private key are stored
-twice, as Actions secrets for the gate and as Dependabot secrets for the
-fixup:
-
-```
-gh secret set DEPENDABOT_APP_CLIENT_ID --repo getmydia/mydia --body <client id>
-gh secret set DEPENDABOT_APP_PRIVATE_KEY --repo getmydia/mydia < key.pem
-gh secret set DEPENDABOT_APP_CLIENT_ID --repo getmydia/mydia --app dependabot --body <client id>
-gh secret set DEPENDABOT_APP_PRIVATE_KEY --repo getmydia/mydia --app dependabot < key.pem
-```
-
-Rotating the key means generating a new one on the App's settings page and
-re-running the two `PRIVATE_KEY` lines.
-
-## Dependabot: a stale base blocks a green PR forever
-
-The Master ruleset requires `Test`, `Test / PostgreSQL` and
-`Test / E2E Browser`. Several workflows were originally `paths:`-filtered, and
-`20f0db5e2` (2026-08-26) removed the filters precisely so they report on every
-PR.
-
-A PR branched from a master older than that commit still carries the
-path-filtered workflow files, so those jobs never run and the required contexts
-never report. The PR shows every check green and sits at
-`mergeStateStatus: BLOCKED` with nothing red to explain it. Seen on #582, which
-was all-green and unmergeable for three days.
-
-Diagnose by comparing the required contexts against what actually reported:
-
-```
-gh api repos/getmydia/mydia/rulesets/9740184 --jq '.rules[]|select(.type=="required_status_checks").parameters.required_status_checks[].context'
-gh pr view <n> --json statusCheckRollup --jq '[.statusCheckRollup[]|(.name//.context)]|sort|.[]'
-```
-
-A context in the first list and absent from the second is the blocker. The fix is
-a rebase, not a re-run.
-
-## @dependabot rebase on a group PR usually supersedes it
-
-Dependabot recomputes the group during the rebase. If the member set changed at
-all, it closes the PR with "Looks like these dependencies are updatable in another
-way, so this is no longer needed" and opens a replacement under a new number.
-Confirmed 2026-08-29: #578 (rust, 10 updates) became #612 (12 updates), and #580
-(player, 11) became #613 (8). #577 rebased in place because its group was
-unchanged.
-
-"Rebase but keep it open" is therefore not something you can promise for a group
-PR. Check `gh pr list --author app/dependabot --state open` afterwards rather than
-assuming the numbers survived, and never cite the old number in follow-up work.
-
-A coupled upgrade can also land split across two group PRs. After the 2026-08-29
-regrouping, the `flutter_rust_bridge` 2.12.0 to 2.13.0 upgrade sat in two: the
-Rust crate in #612 (`player/rust/mydia_player_p2p/Cargo.toml`) and the Dart
-package in #613 (`player/pubspec.yaml`). `frb_generated.rs` asserts codegen and
-runtime versions match and aborts the app at startup when they do not, so merging
-either alone reproduces the panic. They have to land together with a codegen
-regen. Dependabot's grouping does not know about cross-language version coupling
-and will keep splitting this.
-
-Once `dependabot-fixup.yml` has pushed to a pull request, `@dependabot rebase`
-is refused, because the branch has commits Dependabot did not make. Use
-`@dependabot recreate`.
 
 ## Quality gates
 
@@ -433,16 +138,14 @@ Four gotchas around it:
 - The mix_unused `:unused` compiler must be prepended (`[:unused | base]`).
   Appending (`base ++ [:unused]`) produces no report in this version. It is gated
   to `Mix.env() in [:dev, :test]` and `UNUSED_CHECK=true`.
-- The report runs on master pushes only, not on pull requests. It recompiles all
+- The report runs on main pushes only, not on pull requests. It recompiles all
   765 files a second time and cost 199s of every run, measured 2026-09-03, for
   output nothing is gated on. It is the last step of ci.yml's `Lint / Ratchet`
   job, behind `if: github.event_name == 'push'`, and its failure is ignored.
   Run it yourself with `UNUSED_CHECK=true ./dev mix compile --force`.
-- Build-time helper modules referenced by `mix.exs` must be inlined in `mix.exs`
-  rather than kept in a separate root file. The Docker build's
-  `mix deps.get --only prod` layer copies only `mix.exs` and `mix.lock`, so a
-  sibling `Code.require_file("mix_quality.ex")` fails with `(Code.LoadError) enoent`
-  and breaks all image builds.
+- Build-time helper modules referenced by `mix.exs` are inlined in `mix.exs`
+  rather than kept in a separate root file, so that `mix.exs` stays
+  self-contained for builds that copy only `mix.exs` and `mix.lock`.
 - The `mix compile --warnings-as-errors` gate runs in CI's test-env compile, so
   test-only warnings such as a duplicate `@doc` in `test/support/` fail CI even
   when a local dev-env compile is clean. Reproduce with
@@ -485,7 +188,7 @@ The regression signal is already free on every run: ExUnit's
 here, because `test/test_helper.exs` pins `max_cases: 1` on SQLite and
 `Mydia.DataCase` forces database tests to `async: false`, so the suite is
 overwhelmingly serial and a slowdown shows up as sync time climbing. Measured on
-master 2026-09-03: `876.4 seconds (59.1s async, 817.3s sync)`. Since the suite
+main 2026-09-03: `876.4 seconds (59.1s async, 817.3s sync)`. Since the suite
 is sharded (below), each shard prints its own line, so compare a shard against
 the same shard rather than against that whole-suite figure.
 
@@ -506,8 +209,7 @@ until the GitHub job timeout instead of failing fast.
 
 The backend's checks are flake checks under `nix/ci/`: Elixir format, lint
 and Dialyzer, the SQLite and PostgreSQL shards, the Wallaby browser suite
-(`e2e-browser`), every Rust crate's fmt, clippy and tests, the plugins, the
-relay's suite, the NixOS module VM tests and the repository guards. Each is a
+(`e2e-browser`), every Rust crate's fmt, clippy and tests, the plugins, the NixOS module VM tests and the repository guards. Each is a
 derivation whose hash covers exactly the
 files and toolchain it reads (every `src` is a `lib.fileset`), and every
 built output goes to the niks3 binary cache, `cache.mydia.dev`. A run builds
@@ -516,7 +218,7 @@ Actions cache in `ci.yml`: the derivation graph is the filter. The graph,
 with what each derivation reads, is in `nix/ci/README.md`, "The derivation
 graph". In short: a `lib/` edit rebuilds the two test builds and everything
 on top of them and leaves the dependency builds, the PLT, the NIFs and the
-Rust and relay checks cached; a `test/` edit reruns only the shards; a
+Rust checks cached; a `test/` edit reruns only the shards; a
 workflow edit reruns only `ci-workflow-triggers`. A
 Weblate `.po`-only PR
 rebuilds the test build and runs every shard, because Gettext compiles the
@@ -536,24 +238,24 @@ The jobs, in order:
 - `Nix / <check>` is one job per uncached check: `scripts/ci-nix-build.sh`,
   then a push of the output.
 - `Nix / NixOS (<name>)` builds the uncached NixOS module VM tests the same
-  way, outside the verdict, on master pushes, manual dispatches and
+  way, outside the verdict, on main pushes, manual dispatches and
   Dependabot PRs only (see "The NixOS module tests skip human PRs and block
   nothing").
 - `Nix / Checks` aggregates plan, inputs and checks: success when the plan
   succeeded and each of the two build jobs succeeded or was skipped (an
   empty matrix).
-- `Nix / Pins` runs on master only and pins every check and `ciInternal`
-  output as `master-<name>` (below). It never fails the run.
+- `Nix / Pins` runs on main only and pins every check and `ciInternal`
+  output as `main-<name>` (below). It never fails the run.
 
 ### Reading the plan
 
 The `Plan` step's summary, "Nix plan", says how many inputs and checks this
 run builds and lists them with their group (`sqlite`, `postgres`, `lint`,
-`rust`, `server`, `relay`, `nixos`, `other`); everything else was already
+`rust`, `nixos`, `other`); everything else was already
 cached. The step log prints the same as JSON. A check missing from the matrix
 passed on an earlier run with identical inputs, and its log is in the cache:
 `nix build .#checks.x86_64-linux.<name>` substitutes the output and
-`result/test.log` (shards, Rust tests, relay) or `result/log` (the other
+`result/test.log` (shards, Rust tests) or `result/log` (the other
 Elixir checks) is the run that cached it. An evaluation error fails the plan
 with an `::error::` naming the attribute.
 
@@ -576,48 +278,33 @@ a default route are tagged `:external` there and no longer run in CI
 and a `Plugins.Net.GateTest` connect timeout); run them with
 `./dev mix test --include external <file>`.
 
-### Pushing from a workstation
-
-The devenv pre-push hook `nix-cache-push` (`scripts/nix-cache-push-hook.sh`)
-builds the pushed commit's outputs in the background and pushes them with
-`scripts/nix-cache-push.sh`, so CI finds them already built. It never blocks
-or fails a push and is a silent no-op without the niks3 admin token in
-`~/.config/mydia/niks3-token`. `MYDIA_NIX_PUSH` selects what it builds:
-`builds` (the default, every `ciInternal` output, the expensive compile
-artifacts), `all` (the checks too, which runs the suites) or `off`. Its log is
-`.devenv/state/nix-cache-push.log`. `scripts/nix-cache-push.sh <attr>...`
-pushes chosen attributes by hand.
-
 ### niks3
 
 CI pushes through niks3 at `niks3.mydia.dev` with a GitHub OIDC token, so
 only `Nix / Input`, `Nix / <check>`, `Nix / NixOS` and `Nix / Pins` hold
 `id-token: write`. A push that fails three times warns and never fails the
-job. niks3 garbage-collects unpinned paths after 14 days; PR runs push
-without a pin, and `Nix / Pins` refreshes the `master-<name>` pins on every
-master run, so master's newest closure never ages out. Deployment, secrets,
-the signing key and health checks are in
-`infra/kubernetes/apps/nix-cache/README.md`. The pin count is
+job (`.github/actions/nix-ci/push.sh`). PR runs push without a pin, and
+`Nix / Pins` refreshes the `main-<name>` pins on every main run.
 
-    kubectl --context k3s-can1 -n nix-cache exec deploy/niks3-postgres -- \
-      psql -U niks3 -c 'select count(*) from pins'
+The cache server itself is not part of this repository (its Kubernetes
+deployment was removed with `infra/`). If `niks3.mydia.dev` is unreachable or
+does not accept this repository's OIDC tokens, pushes only warn and every
+check builds from scratch; point `NIKS3_URL` and the substituter in
+`.github/actions/nix-ci/action.yml` at your own cache, or drop them.
 
 ### Jobs outside the sandbox
 
 - `Guards` runs the one guard that reads the workflows with `yq` (below).
-  The file-only guards (Rust toolchain pin, Rust lint tables, Docker
-  build-identity placement, pre-migration backup task, devenv shell-entry
-  purity) are the `guards` check in `nix/ci/guards.nix`.
+  The file-only guards (Rust toolchain pin, Rust lint tables,
+  pre-migration backup task, devenv shell-entry purity) are the `guards` check in `nix/ci/guards.nix`.
 - `Lint / Ratchet` runs `mix mydia.ratchet --from-git-merge-base
-  origin/master`, which reads git history, and on master pushes the advisory
+  origin/main`, which reads git history, and on main pushes the advisory
   `mix_unused` report. It does not compile the app: Mix recompiles only a
   handful of files (about 14). `scripts/ci-restore-test-build.sh --mount`
   bind-mounts the checkout at `/build/source` (Mix records absolute paths)
   and lays the cached `ciInternal.mydiaTestBuild-sqlite` over it with every
   file dated to the epoch, and the job runs Mix in `nix develop .#ci`
   (`nix/ci/README.md`, "Outside the sandbox").
-- `Rust / SMB integration` runs `mydia_smb`'s Samba tests (above).
-- `Build / Android` builds the release APK when its inputs changed (below).
 
 The Wallaby browser suite is the `e2e-browser` check (`nix/ci/tests.nix`),
 not a job: nixpkgs chromium and chromedriver over the SQLite test build and
@@ -644,7 +331,7 @@ do not run with `--cover`.
 ### Aggregators
 
 The names `Test`, `Test / PostgreSQL` and `Test / E2E Browser` are required
-by the Master ruleset, and they sit on aggregator jobs (`test`,
+by the main branch ruleset (if one is configured), and they sit on aggregator jobs (`test`,
 `test-postgres-result`, `test-e2e-result`). `Test` needs `Guards`,
 `Nix / Checks` and `Lint / Ratchet`; the others need `Nix / Checks`. A matrix
 leg's result is not addressable through `needs`, so every aggregator gates on
@@ -662,8 +349,8 @@ Every consumer of `ciInternal.mydiaTestBuild-*` (the shards, `elixir-lint`,
 with the same compile-time configuration the build had, or Mix recompiles
 every file of the app: it stores each app's compile-time config in the
 manifest, and when the `:mydia` app's config differs it recompiles all of it.
-The build sets `MYDIA_PREBUILT_NIFS=1`, `MYDIA_PREBUILT_PLUGINS=1`,
-`MYDIA_SKIP_CARDIGANN_FETCH=1` and, for the PostgreSQL build,
+The build sets `MYDIA_PREBUILT_NIFS=1`, `MYDIA_PREBUILT_PLUGINS=1` and,
+for the PostgreSQL build,
 `DATABASE_TYPE=postgres` (the `env` in `nix/ci/elixir.nix`); the checks and
 `devShells.ci` take that same `env`.
 Anything that varies per shard or per run (partition numbers, database names,
@@ -677,52 +364,12 @@ check a candidate locally, compile, `touch config/test.exs`, change the
 variable and compile again: a handful of files is fine, all of them is this
 bug.
 
-### The Actions cache budget
+### The Actions cache
 
-`ci.yml` no longer uses the Actions cache. The rest of this is history that
-still shapes the other workflows. The Actions cache has a 10 GB limit per
-repository, and it is evicted least recently used first. On 2026-10-15 it
-held 10.6 GB, 3.8 GB of that two
-`flutter-windows` SDK entries, so eviction had been dropping the 155 MB `_build`
-cache and about 5 of 12 PR runs recompiled deps and NIFs from scratch. Dropping
-the Windows SDK cache was not enough. Later that day the cache held 10.79 GB:
-7.2 GB in 163 `buildkit-blob-*` entries (Docker `type=gha` layer caches written
-with `mode=max`), 2.2 GB in one `flutter-macos-stable-*` SDK entry, and only
-about 0.7 GB for everything `ci.yml` needs. Warm PR CI measured about 8 minutes
-and cold about 20, so the cure was to get the big entries out of the budget:
-
-- No workflow caches the Flutter SDK (`subosito/flutter-action` without
-  `cache: true`; the release builds set it up once, in
-  `.github/actions/player-flutter-prep`). Once the Docker blobs were gone, `ci-player.yml` took their
-  place: about 2 GB per platform per player PR. The SDK download costs about a
-  minute. Pub caches are small and stay on the Windows and macOS legs; the
-  Linux, web and Android player builds keep none (the Nix checks read pub
-  packages from the `player-pub-cache` derivation, and `Build / Android`
-  fetches on each run).
-- Docker layer caches no longer use `type=gha`. They are `type=registry` tags
-  named `buildcache*` on the existing public GHCR packages, which do not count
-  against the Actions cache: `:buildcache-sqlite` and `:buildcache-postgres`
-  (written by `ci-docker.yml` and, for amd64 only, `release.yml`) and
-  `:buildcache-cwasm-<arch>` (`cardigann-cwasm.yml`, never on pull requests) on
-  the main image package, and `metadata-relay:buildcache` (`ci-relay.yml`
-  publish). Tags on
-  existing packages rather than a new package, because a new package starts
-  private and fork PRs and anonymous pulls must be able to read the cache.
-  Exports use `mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true`,
-  which GHCR needs for cache manifests and which keeps a failed cache push from
-  failing the build.
-- `ci-nix.yml` and `dependabot-fixup.yml` install Nix through the `nix-ci`
-  action with `push: 'false'`, so they read cache.mydia.dev, which ci.yml's
-  flake checks fill through niks3, and push nothing. The `mydia` Cachix cache
-  is now written only by `release.yml` and `deploy-web-player.yml`. Nothing
-  uses magic-nix-cache, which stored every store path as its own Actions
-  cache entry (2,226 entries, 1.1 GB on 2026-10-30).
-
-Check the budget with:
-
-```bash
-gh api repos/getmydia/mydia/actions/cache/usage
-```
+`ci.yml` does not use the Actions cache; the derivation graph and the binary
+cache replace it. `ci-nix.yml` installs Nix through the `nix-ci` action with
+`push: 'false'`, so it reads the binary cache and pushes nothing. Nothing uses
+magic-nix-cache, which stored every store path as its own Actions cache entry.
 
 ## devenv task caching is unsound for external state
 

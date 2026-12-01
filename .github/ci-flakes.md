@@ -1,15 +1,15 @@
 # Reading CI, and the flake catalogue
 
 The rule for any red check: read the actual failing job and test name before
-assuming your diff broke something, then check whether master is red on the same
+assuming your diff broke something, then check whether main is red on the same
 job.
 
 ```bash
-gh run list --repo getmydia/mydia --branch master --workflow "<workflow>" --limit 5
+gh run list --repo HughBone/mydia --branch main --workflow "<workflow>" --limit 5
 ```
 
-A red master means the branch inherited the breakage. CI tests the merge of the PR
-into master, so a branch behind master pulls master's commits into the tested
+A red main means the branch inherited the breakage. CI tests the merge of the PR
+into main, so a branch behind main pulls main's commits into the tested
 tree. The cheapest proof of flakiness is one SHA with both a passing and a failing
 run. Re-run with `gh run rerun <id> --failed`, which needs the run to be
 `completed` first.
@@ -29,24 +29,23 @@ investigating Actions permissions, workflow triggers or `gh` itself.
 `CONFLICTING`/`DIRTY` is the answer; merge or rebase the base branch in, push, and
 checks register immediately.
 
-Master moves fast here, 39 commits in under a day during one session, so a branch
-cut from `origin/master` can be conflicting by the time its PR opens. Verify
+Main moves fast here, 39 commits in under a day during one session, so a branch
+cut from `origin/main` can be conflicting by the time its PR opens. Verify
 `mergeable` right after `gh pr create`.
 
 A conflicted PR is not silent, which is what makes it hard to spot. On PR #596
 (2026-08-28) the CodeQL workflow still ran and reported `Analyze (ruby)`,
 `Analyze (rust)` and `CodeQL` as green, and CodeRabbit still reviewed, so
-`gh pr checks` showed a page of passes while `Test`, `Test / PostgreSQL`, `Rust`,
-`Site build` and E2E were absent entirely. Not pending, not failing, just not
+`gh pr checks` showed a page of passes while `Test`, `Test / PostgreSQL`, `Rust`
+and E2E were absent entirely. Not pending, not failing, just not
 there. Two pushes looked like a slow queue for about 40 minutes.
 
 Never conclude green from "nothing failed". Assert the named jobs are present and
 passing:
 
 ```bash
-gh pr checks <n> --repo getmydia/mydia --json name,bucket --jq '
-  ["Test", "Test / PostgreSQL", "Test / E2E Browser", "Site build",
-   "Load lanes (ios)", "Load lanes (android)"] as $need
+gh pr checks <n> --repo HughBone/mydia --json name,bucket --jq '
+  ["Test", "Test / PostgreSQL", "Test / E2E Browser"] as $need
   | (map(select(.bucket=="pass") | .name)) as $passing
   | ($need - $passing)'
 ```
@@ -56,7 +55,7 @@ trivially true over a subset that never included the suites.
 
 `gh run list --branch <name>` is unreliable here; it omitted the CodeQL runs that
 `gh pr checks` was plainly showing. The authoritative per-commit query is
-`gh api repos/getmydia/mydia/commits/<sha>/check-runs`, and
+`gh api repos/HughBone/mydia/commits/<sha>/check-runs`, and
 `gh run list --workflow ci.yml --limit N` confirms whether the main CI workflow ran
 for a given head SHA at all.
 
@@ -66,8 +65,8 @@ old head exits with a truncated view. Re-watch after each push.
 
 ## Three checks are required
 
-The Master ruleset (`gh api repos/getmydia/mydia/rulesets/9740184`) requires
-three status checks:
+If a branch ruleset is configured for `main`, it should require these three
+status checks:
 
 ```text
 Test, Test / PostgreSQL, Test / E2E Browser
@@ -78,50 +77,6 @@ gate on `Nix / Checks`, which fails when any leg of the check matrix fails,
 because a matrix leg's result is not addressable through `needs`. So every
 flake check blocks merge through `Test`, whatever its own context name says:
 the Rust checks and `guards` included. That is deliberate.
-
-### The failure that prompted all of this
-
-`gh pr merge --auto` waits on required checks only, with no flag to consider
-advisory ones. PR #613 (`flutter_secure_storage` 10.3.1 to 11.0.0) merged
-2026-08-29 with seven red checks (Build/Web, Test/Player, Build/Android,
-Build/Linux, Build/Windows, Build/macOS, Flatpak/Build) and broke the master
-Docker image, because v11 removed `AndroidOptions.encryptedSharedPreferences`.
-
-Do not describe a break like that as "the PR gate missed it". The gate fired
-loudly and nothing was listening. When triaging a merged-but-broken commit, check
-the PR's full check list rather than whether it merged green.
-
-`--auto` is no longer used for dependabot. See the merge gate in
-`.github/ci.md`.
-
-## CI / Docker used to cancel its own master runs
-
-**Fixed 2026-08-31.** `ci-docker.yml` now keys its push runs' concurrency
-group to `github.sha`, so every master commit gets its own run and nothing
-supersedes anything. (Its pull request runs, which build only the
-`flutter-builder` stage, key on the ref and cancel in progress.) Re-runs of the same SHA still dedupe. The cost is that a burst of
-merges runs concurrent image builds instead of serialising them, which is the
-point.
-
-The history matters for reading anything older than that, and the mechanism is
-worth knowing because it is easy to misdiagnose. The group was keyed to the ref,
-and `cancel-in-progress` read `${{ github.event_name == 'pull_request' }}` --
-always `false` here, since the workflow is push-only. Setting it to a literal
-`false` would have changed nothing; that was never the bug. A concurrency group
-holds at most **one pending run** and cancels the previously pending one when a
-new run enters, so a burst of merges discarded its own queue. On 2026-08-29 the
-runs for #577, #612 and #613 never executed at all, and the first to survive was
-#611's, which inherited a break introduced by #613.
-
-Before bisecting a Docker failure on older history, list the runs and note which
-SHAs have no completed run at all:
-
-```bash
-gh run list --workflow=ci-docker.yml --branch=master --json headSha,conclusion,createdAt
-```
-
-The last-green boundary is real, but the first observed red is not necessarily the
-culprit.
 
 ## Waiting on checks without being fooled
 
@@ -142,12 +97,12 @@ matches nothing and so satisfies the negation:
 
 Waiting for "nothing pending" is not enough, for the reason two paragraphs up: the
 rollup can be complete-looking before the slower contexts register. Confirm
-`headRefOid` matches the commit you pushed, and require the six contexts by name.
+`headRefOid` matches the commit you pushed, and require the three contexts by name.
 Keep this in a script file, since the worktree guard rejects the loop as an inline
 Bash command:
 
 ```bash
-required='["Test","Test / PostgreSQL","Test / E2E Browser","Site build","Load lanes (ios)","Load lanes (android)"]'
+required='["Test","Test / PostgreSQL","Test / E2E Browser"]'
 
 while true; do
   head=$(gh pr view "$pr" --repo "$repo" --json headRefOid --jq .headRefOid 2>/dev/null || true)
@@ -193,7 +148,7 @@ build error but the root line is always an HTTP status.
 
 As of 2026-08-26 this mode is persistent on `Test / NixOS Module` rather than
 intermittent. After #584 cleared the `npmDeps.hash` mismatch that had been
-aborting the build earlier, master's two NixOS Module jobs failed three re-runs in
+aborting the build earlier, main's two NixOS Module jobs failed three re-runs in
 a row at `e5fd485f0`, each in 90s to 2min, each on a different crate:
 `crate-data-encoding-macro-0.1.20`, then `crate-noq-1.1.1` /
 `crate-objc2-core-wlan-0.3.2` / `crate-noq-proto-1.1.1`, then `crate-netdev-0.45.0`.
@@ -236,24 +191,13 @@ have affected the wasip2 component build.
 
 **Recently fixed (2026-11-20):**
 
-- `BuiltIn.Engine`, `FfmpegMp4Transcoder`, `FfmpegHlsTranscoder`, and
-  `FfmpegRemuxer` `Port.info(port, :os_pid) == nil` fast-exit race: a child
+- `BuiltIn.Engine` `Port.info(port, :os_pid) == nil` fast-exit race: a child
   that exited right after `Port.open/2` returned `:spawn_failed` or
   `:no_os_pid` instead of letting `{port, {:exit_status, _}}` proceed through
   normal exit handling. Fixed to treat `nil` os_pid safely; `fake_rqbit.sh` and
   `engine_test.exs` also now use atomic file writes and safe PID polling.
-- `Cardigann.Wasm.SlotsTest`: added `await_queued(slots, 1)` before
-  `refute Task.yield(third, 100)`.
-- `Cardigann.AdapterSupportTest`: switched to `async: false` (`setup` calls
-  global `Logger.put_module_level/2`) and scoped `"logs nothing"` to `"Copper"`.
-- `Cardigann.Wasm.HostHttpTest`: `"honours request_delay_ms"` now measures the
-  monotonic interval between request arrivals at the Bypass stub rather than
-  timing only the second `exchange/2` call.
 - `AdminMediaServersLive.PluginInstancesTest`: awaits `render_async/1` and the
   `TaskSupervisor` sync task before the sandbox owner exits.
-- `DownloadServiceTest`: uses `BlockingTranscoder` and drains `JobManager` in
-  `describe "prepare/3"` so tests no longer leak background `ffmpeg` processes
-  (`Ecto.StaleEntryError` / `DBConnection.OwnershipError` noise).
 - `mix local.hex` / `mix local.rebar` transient `builds.hex.pm` failures:
   were wrapped in a retrying `scripts/ci-mix-bootstrap.sh`, deleted once no CI
   job ran Mix outside Nix with a fetched Hex (the checks load Hex from the store).
@@ -305,7 +249,7 @@ whole mailbox for a match. The sibling ownership race in `file_ingest_test.exs`
 already did this (`winner_pid = winner.pid`); this test did not.
 
 Seen on PR #631 (`Test` 1/9773 and `Test / PostgreSQL` 1/9774 in the same run),
-on #634, and on master at `731282dc` on 2026-09-01. Failing on **both** adapters
+on #634, and on main at `731282dc` on 2026-09-01. Failing on **both** adapters
 was read as evidence it could not be a code defect, since the test escapes the
 sandbox via `Ecto.Adapters.SQL.Sandbox.unboxed_run/2` and races real
 connections. It is the opposite: a coin flip in the test body is exactly what
@@ -407,60 +351,23 @@ flaky on PR #483, where the identical SHA `7cb9b456` failed then passed on
 
 At least two tests in this module flake this way, so match on the signature rather
 than the test name. The sibling "shows no banner to a user who is current"
-(`changelog_banner_test.exs:40`) failed identically on master after PR #505 merged,
+(`changelog_banner_test.exs:40`) failed identically on main after PR #505 merged,
 in a run whose diff was entirely under `lib/mydia/downloads/`. Post-merge `CI` on
-master is where this bites: `CI / Docker`, `CI / Nix` and `CI / Player E2E` all
-stay green while `CI` alone goes red on 1 failure out of about 8490.
-
-**`Indexers.Adapter.CardigannTest`**, "search purges an expired FlareSolverr
-session and does not crash". Fails the final
-`refute Repo.get(CardigannSearchSession, ...)`, reporting the still-present row.
-The purge is a side effect of the session lookup inside `Cardigann.search/2`, so
-anything making the search short-circuit leaves the row behind, and the log carries
-`Req.TransportError connection refused` warnings around it. SQLite green on
-identical code.
-
-**`Indexers.CardigannTemplateTest`**, "logging logs info on parse error". **Fixed
-2026-09-21.** 18 failures in a month. The code under test logs at `:info`, the
-suite runs at `:warning`, so the call never emitted and the test accepted
-`log == ""`. The only way to fail was `capture_log` catching another module's
-warning, which on the PostgreSQL job it did. It now lives in
-`cardigann_template_logging_test.exs`, not async, with the level raised and
-the message asserted.
+main is where this bites: `CI / Nix` stays green while `CI` alone goes red on
+1 failure out of about 8490.
 
 **Capture and subscription pollution in general.** `capture_log`, the
 `"events:all"` PubSub topic and `:telemetry` handlers all see every process in
 the VM. In an async module on the PostgreSQL job, a bare "this did not happen"
 assertion over any of them fails whenever a concurrent module does the same
 thing. Scope the assertion to the test's own ids or process. Fixed that way on
-2026-09-21: `Jobs.SubtitleResyncTest` (refute only lines naming its own media
-file), `Playback.DismissalTest` (match its own actor and resource), and
-`Playback.OnDeckQueryCountTest` (count only queries from the test process).
+2026-09-21 in `Jobs.SubtitleResyncTest` (refute only lines naming its own media
+file) and in tests since removed.
 
 **`Accounts.ChangelogPreferenceTest`**, racing concurrent first-mount insert; exits
 on `Task.await_many(tasks, 2_000)` timeout. The assertion budgets 2 seconds for two
 racing tasks, not enough on a loaded runner, though the file runs in 0.1s locally.
 The proper fix is raising the timeout.
-
-**`Playback.OnDeckTest`**, "the query count does not grow with the number of
-engaged shows". **Fixed 2026-09-21** (now `OnDeckQueryCountTest`): moving it to
-a sync module was not enough, since a process outliving an earlier test can
-still query mid-measurement (7 against 8 on 2026-09-14), so the handler counts
-only the test process's own queries. Do not use inverted numbers as the tell. It first appeared as 9 for
-3 shows and 6 for 15, which no regression produces, but recurred as 8 for 3 and 12
-for 15, which reads exactly like a genuine N+1. Triage by what the diff touches
-instead. The counter picks up other modules' queries, so it is Postgres cross-test
-pollution; the proper fix is scoping the telemetry counter to the test's own repo
-checkouts.
-
-**`Playback.DismissalTest`**, "dismiss_from_on_deck/3 emits no event, where an
-unwatch would". **Fixed 2026-09-21**, 13 failures in a month, master included:
-`refute_receive` matched any `playback.unwatched` on the global events topic,
-including other modules'. First seen 2026-08-23 on PR #541. Sibling of `Playback.OnDeckTest` and
-behaves the same way: 1 failure out of 8792, with `Ecto.StaleEntryError` and
-`Postgrex.Protocol ... disconnected` noise in the same log. The PR's diff was four
-files, all under `player/`, zero Elixir, and the same job had passed on the
-immediately preceding commit with an identical Elixir tree.
 
 **`Media.MediaTest`**, "a duplicate match deterministically picks the earliest
 inserted row". **FIXED 2026-08-31 in #632.** Kept here because it was the
@@ -522,8 +429,8 @@ hundred concurrent callers cannot all be scheduled at once", a scheduling
 assumption a fast runner can violate outright. Added 2026-08-19 in `f11043a94`. It
 presents as a green-SQLite / red-Postgres split only because the Postgres job runs
 tests concurrently; it is not adapter-related. Reconfirmed 2026-08-25 on PR #566, a
-player-only Dart diff, where it was the single failure in 9182 tests and the re-run
-went straight to clean. Third confirmation 2026-08-28 on PR #593, a two-file Elixir
+diff with no Elixir changes, where it was the single failure in 9182 tests and the
+re-run went straight to clean. Third confirmation 2026-08-28 on PR #593, a two-file Elixir
 regex diff, a single failure in 9406. That one took two re-runs to go green, and
 the first red was a different flake (the silent wasm-plugin exit 1 above). Two reds
 in a row on `Test` are not automatically a real failure; compare the signatures.
@@ -535,26 +442,12 @@ client is unreachable", `assert is_nil(updated.error_message)`. **Fixed
 looked orphaned, and the monitor recorded "no longer configured in Mydia".
 The module is no longer async, matching the other DownloadMonitor test files.
 
-**`Streaming.DeviceProfileTest`**, "from_map/1 never creates atoms from input
-keys", `atom_count` off by one. **Fixed 2026-09-21.** The count is VM-wide, so
-any concurrent atom broke it. It now checks the one input key is still not an
-atom.
-
 **`Jobs.MetadataRefreshTest`**, the two `run_all/1` pass-isolation tests,
 counting 4 attempts for 3 items. **Fixed 2026-09-21** by counting the test's
 own items. `run_all/1` walks every monitored item in the table, and one this
 test never created was visible; where it came from was not established.
 
 ### SQLite job
-
-**`MydiaWeb.AdminIndexersLiveTest`, "Cardigann engine section a running switch
-keeps the picker open"** (`test/mydia_web/live/admin_indexers_live_test.exs`).
-**Fixed 2026-10-19.** Failed `refute has_element?(view, "#cardigann-engine-toggle")`.
-Seed order, not adapter: `engine_switcher_test.exs` set the global
-`:fake_wasm_engine_status` to `:ready` and never cleared it, and this describe
-block only cleared it on exit. When the switcher module ran first, the switch to
-Prowlarr cut over at once, no transition rendered, and the toggle came back. Both
-setups now clear the key. Seen on master at `576d20b0` on the SQLite 2/4 shard.
 
 **`Downloads.ClientHealthTest`**, `(Exqlite.Error) Database busy`, with
 `Ecto.StaleEntryError` and `DBConnection.ConnectionError: owner exited` noise.
@@ -633,7 +526,7 @@ which is the tell: the ChromeDriver session itself died. Infrastructure, re-run.
 that matched the css '[data-phx-main]', but 0 visible elements were found`. Do not
 pattern-match this onto the AuthTest mode; the symptom and the failing test both
 differ. Confirmed flaky on PR #488, where the identical SHA failed then passed, and
-a master run started eight minutes earlier passed the same job.
+a main run started eight minutes earlier passed the same job.
 
 **`MydiaWeb.Features.UiHooksTest`**, "PersistedCheckbox a checked box is restored
 after navigating away and back", fails alone (1 of 16) with
@@ -681,7 +574,7 @@ matched the css '#add-config-modal[open]', but 1 visible element was found`, at
 `test/mydia_web/features/add_config_flow_test.exs:306`.
 
 Seen 2026-09-04 on PR #699, a changelog-only diff. The commit under it,
-`18cd5f999`, had passed the same job on master forty minutes earlier
+`18cd5f999`, had passed the same job on main forty minutes earlier
 (run 33920124343), which is the cheapest way to separate this one from a real
 break: the test file is young (`d73dc07fd` wrote it for the merged dialog,
 `4a4b44695` moved it onto `visit_liveview`), so a genuine regression is
@@ -698,9 +591,9 @@ nowhere near the config-add dialog. Master's most recent run (`fc4003317`,
 cleared it on the first try. Two occurrences on unrelated diffs; treat this
 signature as flake-first now.
 
-Seen a third time 2026-09-08, this time on master itself (run 34277779380, the
+Seen a third time 2026-09-08, this time on main itself (run 34277779380, the
 merge of #751, a transcoding diff). Useful mainly as a warning about reading a
-red master: that same run was red twice, and the other job was a genuine break
+red main: that same run was red twice, and the other job was a genuine break
 (`Test / NixOS Module`, a compile error on Elixir 1.18). Read every failing job
 in a run before deciding the push broke something, and before deciding it did
 not.
@@ -711,7 +604,7 @@ right hand side value: "no backdrop rendered"`. Fixed, not flaky any more, but
 the signature is worth recognising because it generalises.
 
 Confirmed on CI run 33868003647, a PR that only renamed a documentation file, so
-it was already latent on master. The tell is in the log rather than the message:
+it was already latent on main. The tell is in the log rather than the message:
 the failing test produced one server render and one LiveView mount, where every
 passing test in the same job produced two. The media page was never requested.
 `login/3` had returned with the browser still on `/auth/local/login`, the
@@ -742,7 +635,7 @@ sequences, pass --allow-escape-sequences to output it anyway`. The two
 `gh run view` forms print nothing at all. What works:
 
 ```bash
-gh api repos/getmydia/mydia/actions/jobs/<job-id>/logs --allow-escape-sequences > /tmp/job.log
+gh api repos/HughBone/mydia/actions/jobs/<job-id>/logs --allow-escape-sequences > /tmp/job.log
 grep -aE "^\s+[0-9]+\) test|[0-9]+ tests, [0-9]+ failure" /tmp/job.log
 ```
 

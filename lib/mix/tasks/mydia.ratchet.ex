@@ -6,7 +6,7 @@ defmodule Mix.Tasks.Mydia.Ratchet do
   ## Usage
 
       mix mydia.ratchet
-      mix mydia.ratchet --from-git-merge-base origin/master
+      mix mydia.ratchet --from-git-merge-base origin/main
 
   Extracts `lib/` at `git merge-base HEAD REF` into a temporary directory, runs
   credo with `.credo.ratchet.exs` on that tree and on the working tree, counts lines
@@ -25,7 +25,7 @@ defmodule Mix.Tasks.Mydia.Ratchet do
   @impl Mix.Task
   def run(args) do
     {opts, _rest} = OptionParser.parse!(args, strict: @switches)
-    ref = Keyword.get(opts, :from_git_merge_base, "origin/master")
+    ref = Keyword.get(opts, :from_git_merge_base, "origin/main")
     base_sha = merge_base!(ref)
     tmp_dir = Path.join(System.tmp_dir!(), "mydia-ratchet-#{System.unique_integer([:positive])}")
 
@@ -71,7 +71,7 @@ defmodule Mix.Tasks.Mydia.Ratchet do
 
       {output, _status} ->
         Mix.raise(
-          "ratchet: cannot find the merge base with #{ref}: #{output}\nRun `git fetch origin master` and try again."
+          "ratchet: cannot find the merge base with #{ref}: #{output}\nRun `git fetch origin main` and try again."
         )
     end
   end

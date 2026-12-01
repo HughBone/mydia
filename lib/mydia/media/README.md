@@ -106,14 +106,14 @@ Fixtures for component tests should be real structs in production shape.
 
 ## Never restore unique_index(:media_files, [:path])
 
-`media_files_path_index` does not exist on master, on either adapter.
+`media_files_path_index` does not exist on main, on either adapter.
 `20251115185757_make_media_files_path_nullable.exs` dropped it deliberately when
 `path` became nullable. It was not lost in a SQLite table rebuild. The index
 would also guard nothing in production, since `path` is nil everywhere.
 
 If a `media_files` migration ever rebuilds the table on SQLite, recreate the
 other indexes and leave this one out. And when a test failure implicates a schema
-constraint, verify against an actual `origin/master` worktree. `git stash` cannot
+constraint, verify against an actual `origin/main` worktree. `git stash` cannot
 detect this, because stashing application code leaves the migration already
 applied to the test database.
 
@@ -416,9 +416,9 @@ the feature self-healing on the path that needs the data, the way
 ## Favorites is a per-user system collection
 
 There is no favorites table. `Mydia.Collections.get_or_create_favorites/1`
-creates a per-user system collection, `toggleFavorite` adds or removes a
-`collection_items` row, and the `favorites` GraphQL query reads that collection
-ordered by `asc: position`. It is not ordered by date added.
+creates a per-user system collection, toggling a favorite adds or removes a
+`collection_items` row, and reading favorites reads that collection ordered by
+`asc: position`. It is not ordered by date added.
 
 This was deliberate. Migration
 `20251228233656_migrate_favorites_to_collections.exs` folded a former

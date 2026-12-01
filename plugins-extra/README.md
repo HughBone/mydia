@@ -26,7 +26,7 @@ Each plugin is its own cargo crate:
     plugins-extra/<crate>/
       Cargo.toml       # cdylib, depends on ../../native/mydia_plugin_sdk
       Cargo.lock
-      manifest.json    # the plugin manifest (docs/plugins/reference/manifest.md)
+      manifest.json    # the plugin manifest
       src/lib.rs
 
 The crate directory name must match the built artifact name
@@ -34,17 +34,11 @@ The crate directory name must match the built artifact name
 
 ## Publishing
 
-Bump `version` in `manifest.json`, merge, then push a tag:
+There is no publishing workflow in this repository (the old
+`plugins-publish.yml` was removed). To publish by hand: build each crate for
+`wasm32-wasip2` with the toolchain from `rust-toolchain.toml`, generate the
+index with `scripts/build_plugin_index.exs`, and sign `index.json` with the
+minisign key matching `priv/plugin_index/official.pub`. Mydia refuses an
+unsigned index, and rotating that key means shipping a Mydia release with the
+new public key first.
 
-    git tag plugins-v2026.10.1 && git push origin plugins-v2026.10.1
-
-`.github/workflows/plugins-publish.yml` builds and tests every crate here with
-the toolchain from `rust-toolchain.toml`, generates the index with
-`scripts/build_plugin_index.exs`, deploys it to the `mydia-plugins` Cloudflare
-Pages project, and attaches the packages to a GitHub Release for the tag.
-
-The workflow signs `index.json` with the `MINISIGN_SECRET_KEY` repo secret; Mydia verifies it against `priv/plugin_index/official.pub` and refuses an unsigned index. Rotating that key means shipping a Mydia release with the new public key first.
-
-Every publish replaces the whole site, so only the current version of each
-plugin is downloadable. Installed plugins are unaffected: their bytes live in
-the database.

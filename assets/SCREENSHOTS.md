@@ -1,8 +1,8 @@
 # 📸 Screenshot Tool
 
-Automated screenshot capture for Mydia using Playwright. These are the images in
-the README, on [mydia.dev](https://mydia.dev) and in the docs landing page, so a
-capture run is only useful against a library that looks like a real one.
+Automated screenshot capture for Mydia using Playwright. These are the images
+used in the README, so a capture run is only useful against a library that
+looks like a real one.
 
 ## Quick Start
 
@@ -15,36 +15,18 @@ capture run is only useful against a library that looks like a real one.
 BASE_URL=http://localhost:<port> ./take-screenshots
 ```
 
-Screenshots are written to `screenshots/` in the project root. The site serves
-its own copies from `site/public/img/`, so copy the updated files across:
-
-```bash
-for n in homepage movies tv-shows series calendar \
-         player-desktop player-home player-shows; do
-  cp "screenshots/$n.png" "site/public/img/$n.png"
-done
-```
-
-`homepage-light.png` is deliberately not copied: mydia.dev is a dark-only site,
-and the light dashboard exists only so the README can swap on the reader's own
-colour scheme.
+Screenshots are written to `screenshots/` in the project root.
 
 ## What gets captured
 
 | File | What it is |
 | --- | --- |
-| `homepage.png` | Dashboard, dark theme. README hero and site featured image. |
+| `homepage.png` | Dashboard, dark theme. README hero image. |
 | `homepage-light.png` | The same page in the light theme, for the README `<picture>` swap. |
 | `movies.png`, `tv-shows.png` | Library grids, dark. |
 | `series.png` | Series detail, reached by clicking the first card on `/tv`. |
 | `calendar.png` | Release calendar, dark. |
-| `player-desktop.png` | Mydia Player at 1920 wide. |
-| `player-home.png`, `player-shows.png` | Mydia Player at phone width, for the site's phone mockups. |
-
-The player shots come from the Flutter **web** build the server hosts at
-`/player`, which is the same app as the native builds, so they stay current
-without a device or a simulator. Set `SKIP_PLAYER=1` to skip them; they cost
-about 40 seconds of canvaskit start-up.
+| `server-theme-<id>.png` | The dashboard once per curated theme. |
 
 ## Configuration
 

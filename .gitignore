@@ -57,7 +57,6 @@ mydia-*.tar
 # In case you use Node.js/npm, you want to ignore these.
 npm-debug.log
 /assets/node_modules/
-/test/mock_services/*/node_modules/
 
 # Playwright E2E test results
 /assets/e2e-results/
@@ -75,11 +74,6 @@ compose.override.yml
 .env
 .env.prod
 
-# User hooks (but keep examples and README)
-/hooks/**
-!/hooks/README.md
-!/hooks/after_media_added/
-!/hooks/after_media_added/01_example_anime_settings.lua
 
 # Backlog.md task management (managed via MCP)
 /backlog/
@@ -90,9 +84,6 @@ compose.override.yml
 # MkDocs build output
 /_site/
 
-# Metadata relay logs
-/metadata-relay/logs/
-/metadata-relay/player_logs/
 
 # Python virtual environment
 .venv/

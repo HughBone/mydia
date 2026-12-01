@@ -154,13 +154,6 @@ ways a test can trip over:
   Independently, `test_helper.exs` caps PostgreSQL `max_cases` at 8, under
   the Repo's `pool_size: 10`, so a large machine never queues past the pool
   timeout.
-- **The Cardigann guest is pinned, not fetched.** The shards install the
-  guest pinned in `native/cardigann_guest/ARTIFACT_SHA256` only while its
-  source hash is the hash of the guest sources in the tree. An edit under
-  `native/cardigann_guest/` (other than Markdown) changes that hash, so the
-  shards log `cardigann_wasm tests skipped` and exclude those tests until
-  the new guest is published and `ARTIFACT_SHA256` is bumped to
-  `<mix mydia.cardigann_guest hash> <its .sha256>`.
 
 Every shard reads all of `test/` except its Markdown, so any test edit reruns
 all seven; a doc edit under `test/`, or any edit outside the shards' files, is
@@ -233,17 +226,17 @@ it checks is in `lib/mydia_web/components/README.md`, "Mobile layout sweep".
 
 ### After a rebase, a clean compile proves nothing
 
-Rebasing onto a master that has moved a long way can produce a semantic merge
+Rebasing onto a main that has moved a long way can produce a semantic merge
 conflict that git reports as clean and `mix compile --warnings-as-errors` does
 not catch, because `mix compile` compiles `lib/` and not `test/`, so stale callers
 living in test files are invisible to it.
 
-Observed 2026-08-25 on PR #565, rebasing 19 commits onto a master 61 commits
+Observed 2026-08-25 on PR #565, rebasing 19 commits onto a main 61 commits
 ahead. Git found exactly one textual conflict, a duplicate `alias` line, and the
 tree compiled clean while being broken in 20 places on both adapters. The branch
 had changed `MediaRequests.create_request/2` and
 `MediaRequestHelpers.handle_request_media/3` to take a leading
-`%Mydia.Accounts.Scope{}`, while master independently added a `poster_path`
+`%Mydia.Accounts.Scope{}`, while main independently added a `poster_path`
 feature whose new test files called those functions with the old signatures.
 
 Run the full suite before pushing after any non-trivial rebase. When it goes red,

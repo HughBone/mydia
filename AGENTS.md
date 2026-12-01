@@ -12,9 +12,32 @@ Mydia is a self-hosted media management application for organizing and tracking 
 
 The application is designed to be deployed on personal servers or home lab environments, giving users complete control over their media collection data.
 
+## Repository layout
+
+This repository contains only the Mydia server application:
+
+| Path | What it is |
+| --- | --- |
+| `lib/mydia/` | Domain contexts (media, library, metadata, indexers, downloads, subtitles, plugins, jobs, …) |
+| `lib/mydia_web/` | Phoenix router, LiveViews, controllers, components |
+| `assets/` | Tailwind/daisyUI CSS and the small amount of LiveView hook JavaScript |
+| `priv/repo/` | Ecto migrations (SQLite and PostgreSQL) |
+| `native/` | Rust: the `mydia_subsync` NIF and the plugin SDK crates |
+| `plugins/`, `plugins-extra/` | Rust plugins compiled to `wasm32-wasip2` components and run via Wasmex |
+| `nix/`, `flake.nix`, `devenv.nix` | Nix package, CI checks and the devenv dev shell |
+| `scripts/`, `dev` | Dev and CI helper scripts |
+
+Intentionally removed, so do not reintroduce them or treat references to them as
+bugs to restore: the Flutter player app, the docs site and `docs/`, `design/`,
+Docker images and compose files, the Rust `server/`, streaming/transcoding and
+remote access (P2P), the GraphQL API, the Cardigann indexer engine, the torrent
+client's VPN (gluetun) support, S3/RustFS storage backends, the
+`metadata-relay/` service source, and all Kubernetes deployment config
+(`infra/`).
+
 ## Metadata Relay Service
 
-Mydia uses a companion service called **metadata-relay**, which is a developer-owned service that:
+Mydia gets TVDB/TMDB metadata through **metadata-relay**, an external proxy service that:
 
 - **Proxies metadata requests** to external services like TVDB and TMDB
 - **Protects API keys** by avoiding direct client-to-service connections
@@ -23,7 +46,7 @@ Mydia uses a companion service called **metadata-relay**, which is a developer-o
 
 ### Key Points
 
-- The metadata-relay service is **developed together with mydia** but **deployed completely separately**
+- The relay's source is **not in this repository**. Mydia talks to the hosted instance at `https://relay.mydia.dev` by default
 - Mydia instances connect to metadata-relay instead of hitting TVDB/TMDB directly
 - This architecture allows multiple mydia instances to share a single metadata-relay deployment
 - The service handles authentication and rate limiting centrally
@@ -223,13 +246,13 @@ correctly.
 
 **Worktrees**
 
-New worktrees branch from `origin/master`, which is often newer than the local
+New worktrees branch from `origin/main`, which is often newer than the local
 main checkout, so the worktree can contain code the main checkout has never seen.
 Enter the worktree **before reading a single file**: the harness blocks writes to
 the shared checkout but never reads, so exploring first and entering later
 silently poisons everything already read. A plan built on stale reads looks
 perfectly implemented and can revert someone else's merged fix. Verify a finished
-diff against `origin/master`, not against your own plan, and treat a file the plan
+diff against `origin/main`, not against your own plan, and treat a file the plan
 never mentioned appearing in `--stat` as the tell.
 
 A new worktree's first devenv shell copies the main checkout's `deps/`, compiled
@@ -238,9 +261,9 @@ on btrfs), so it compiles only the mydia app and what differs: about 2 minutes
 instead of 8. Keep the main checkout's `_build` warm and new worktrees stay
 cheap.
 
-`origin/master` also moves during long runs, and a sibling worktree may be
+`origin/main` also moves during long runs, and a sibling worktree may be
 building the same feature right now. Check `ls .claude/worktrees/` for an
-in-flight worktree matching your topic before writing a spec.
+in-flight worktree matching your topic before starting.
 
 A worktree can be **deleted mid-session**. The symptom is a sudden enormous
 failure count (one run reported 666 failures out of 9594, almost all
@@ -274,15 +297,13 @@ done | cut -d_ -f1 | sort | uniq -d
 - Enable auto-merge immediately (`gh pr merge <pr-number> --auto --merge`).
 - Poll checks and review comments (`gh pr checks <pr-number>`, `gh pr view <pr-number> --comments`).
 - Actively review and resolve CodeRabbit comments or reviewer feedback: evaluate technical validity, apply changes, run `./dev mix precommit`, commit inside devenv shell, and push to update the PR.
-- Monitor until CI checks complete and the PR is successfully merged into `master`.
+- Monitor until CI checks complete and the PR is successfully merged into `main`.
 - Only clean up or delete the worktree after the merge is verified.
 
-### Design docs
+### Scratch files
 
-Specs and implementation plans go in `design/`. Specs: `design/specs/YYYY-MM-DD-<topic>-design.md`.
-Plans: `design/plans/YYYY-MM-DD-<topic>.md`. Commit them in the same PR as the
-feature. Agent run scratch (briefs, ledgers, review packages) stays in the
-gitignored `.superpowers/`, and code never cites it.
+Agent run scratch (briefs, ledgers, review packages) stays in the gitignored
+`.superpowers/`, and code never cites it.
 
 ### Where the deeper notes live
 
@@ -297,13 +318,12 @@ Read the relevant one before working in that area:
 | `lib/mydia_web/components/README.md` | daisyUI, core components, CSS |
 | `lib/mydia_web/gettext/README.md` | translating the web UI: conventions, locale resolution, catalog checks |
 | `lib/mydia/metadata/README.md` | what TVDB and TMDB actually send |
-| `lib/mydia/streaming/README.md` | where codec data lives |
+| `lib/mydia/streaming/README.md` | where codec data lives in file metadata |
 | `lib/mydia/storage/README.md` | the storage seam, its failure kinds and writes |
 | `lib/mydia/config/README.md` | layered config lifecycle |
 | `lib/mydia/downloads/README.md`, `lib/mydia/indexers/README.md` | trackerless releases, Torznab categories, release ranking |
 | `native/README.md`, `plugins/README.md` | NIF crates, Rust lint rules, wasip2 guests, the host-vs-plugin ownership rule |
-| `.github/ci.md`, `.github/ci-flakes.md` | CI mechanics, releases, the flake catalogue |
-| `design/README.md` | specs, plans and planning notes: layout and naming |
+| `.github/ci.md`, `.github/ci-flakes.md` | CI mechanics and the flake catalogue |
 
 ### Phoenix v1.8 guidelines
 

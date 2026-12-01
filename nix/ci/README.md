@@ -1,7 +1,7 @@
 # Nix-native CI
 
 CI checks are flake derivations, built with `nix build` and cached in the
-niks3 binary cache. Design: `design/specs/2026-11-20-nix-ci-checks-design.md`.
+niks3 binary cache.
 
 ## Layout
 
@@ -70,30 +70,14 @@ niks3 binary cache. Design: `design/specs/2026-11-20-nix-ci-checks-design.md`.
   LiveView socket needs).
 - `../checks/flake-module.nix`: the NixOS module VM tests `nixos-module` and
   `nixos-module-postgres`, and the packages they boot as
-  `ciInternal.package-default`, `ciInternal.package-postgres` and
-  `ciInternal.package-metadata-relay` (`packages.metadata-relay`, a
-  `mixRelease` on the relay's BEAM pair and `deps.nix` from `relay.nix`'s
-  `_module.args.ciRelay`).
-- `relay.nix`: `relay-test`, the old `Relay / Test` job for
-  `metadata-relay/` (its own Mix project): `deps.unlock --check-unused`,
-  `compile --warnings-as-errors`, `format --check-formatted`, `ecto.create`
-  and `ecto.migrate` (SQLite), `test --warnings-as-errors --seed 0`; the
-  output is `test.log`. Its deps come from `metadata-relay/deps.nix`
-  (`ciInternal.relayDepsCompiled`), with the same freshness assertion as
-  the app's, and it builds on the BEAM pair pinned by
-  `metadata-relay/.elixir-version` and `.otp-version`.
-  Those pins name the relay `Dockerfile`'s pair (Elixir 1.20, OTP 29), so
-  the check tests what ships. Move them together with the Dockerfile's
-  base tag. They are outside `scripts/check-beam-pin.sh`'s scope, so
-  nothing enforces that.
+  `ciInternal.package-default` and `ciInternal.package-postgres`.
 - `guards.nix`: `guards`, the repository guards that only read files (the
-  Rust toolchain pin, the Rust lint tables, the Docker build-identity
-  placement, the pre-migration backup task and devenv shell-entry purity),
+  Rust toolchain pin, the Rust lint tables, the pre-migration backup task and devenv shell-entry purity),
   and `ci-crate-list`, which fails when `scripts/check-rust.sh --list` (its
   manifest glob) and the crate list in `rust.nix` name different crates.
   The guard that runs `yq` over the workflows stays in ci.yml's `Guards`
   job.
-- `mix-lib.nix`: helpers both Mix projects share (lock parsing, the
+- `mix-lib.nix`: helpers the Mix derivations share (lock parsing, the
   freshness assertion, the offline Mix env, the NIF source edits, the
   log-writing check).
 - `../beam-deps.nix`: `deps.nix` with its sandbox overrides, heroicons,
@@ -117,24 +101,20 @@ its inputs changes. The intermediate derivations are `ciInternal` entries.
     plugins/                              ─► pluginWasm
     mixDepsCompiled, NIFs, pluginWasm,
       lib/, config/, priv/, test/support  ─► mydiaTestBuild-{sqlite,postgres}
-    mydiaTestBuild-sqlite, test/,
-      cardigannGuest                      ─► test-sqlite-{1..4}
+    mydiaTestBuild-sqlite, test/          ─► test-sqlite-{1..4}
     mydiaTestBuild-postgres, test/, ...   ─► test-postgres-{1..3}
-    mydiaTestBuild-sqlite                 ─► elixir-lint, ci-cardigann-hash,
-                                             ci-workflow-triggers
+    mydiaTestBuild-sqlite                 ─► elixir-lint, ci-workflow-triggers
     mydiaTestBuild-sqlite, dialyzer-plt   ─► dialyzer
     mydiaTestBuild-sqlite, assets,
       chromium, chromedriver              ─► e2e-browser
     each crate                            ─► cargoDeps-<crate>
                                              ─► rust-<crate>-{clippy,test}
-    metadata-relay/                       ─► relayDepsCompiled ─► relay-test
     package-{default,postgres}            ─► nixos-module{,-postgres}
     plain files                           ─► rust-<crate>-fmt, guards,
                                              ci-crate-list, ci-fileset-coverage
 
 So a `lib/` edit rebuilds `mydiaTestBuild` and everything under it, and
-leaves the dependency builds, the PLT, the NIFs and every Rust and relay
-check cached. A `test/` edit reruns the shards and `e2e-browser`; a workflow
+leaves the dependency builds, the PLT, the NIFs and every Rust check cached. A `test/` edit reruns the shards and `e2e-browser`; a workflow
 edit reruns `ci-workflow-triggers` only.
 
 The NixOS module tests boot `packages.default` (the `mydiaPackage` file set:
@@ -144,13 +124,10 @@ rerun when it changes.
 
 ## Outside the sandbox
 
-Three CI jobs cannot be checks. Two run as ordinary jobs in `devShells.ci`,
-and `Build / Android` runs in `devShells.android`, gated by
-`ciAndroid.stamp` (`nix/ci/android.nix`; `.github/ci.md`, "Build / Android
-runs when its inputs change"):
+One CI job cannot be a check; it runs as an ordinary job in `devShells.ci`:
 
 - `Lint / Ratchet` runs `mix mydia.ratchet --from-git-merge-base
-  origin/master`, which reads git history, and on master pushes the
+  origin/main`, which reads git history, and on main pushes the
   advisory `mix_unused` report. It substitutes
   `ciInternal.mydiaTestBuild-sqlite` instead of compiling:
   `scripts/ci-restore-test-build.sh --mount` bind-mounts the checkout at
@@ -158,15 +135,13 @@ runs when its inputs change"):
   dates every file to the epoch as the store does (so Mix sees nothing
   stale) and gives `deps/heroicons` the `.git` the deps check reads. Mix
   then recompiles only a handful of files (about 14), not the app.
-- `Rust / SMB integration` runs `mydia_smb`'s Samba tests, which need a
-  root smbd; `rust-mydia_smb-test` skips them.
 
 The Wallaby browser suite is not one of them: it is the `e2e-browser` check
 in `tests.nix`, over the test build and `ciInternal.assets`.
 
 The NixOS module VM tests are checks, but `scripts/ci-plan.sh` lists them
 separately and ci.yml runs them outside the `Nix / Checks` verdict, on
-master pushes, manual dispatches and Dependabot PRs only (`.github/ci.md`,
+main pushes, manual dispatches and Dependabot PRs only (`.github/ci.md`,
 "The NixOS module tests skip human PRs and block nothing").
 
 ## ciInternal and the CI planner
@@ -179,15 +154,15 @@ output closure, which build-time inputs are not. So an expensive build-time
 input that several checks share belongs in `ciInternal`; exposing an
 existing derivation there does not change any check's derivation path.
 
-## Master pins
+## Main pins
 
 niks3 garbage-collects unpinned paths after 14 days. A PR's run pushes its
-outputs before it merges, so the run on master usually finds everything
+outputs before it merges, so the run on main usually finds everything
 cached, skips both build jobs and would pin nothing. The `Nix / Pins` job
-(master only, after the build jobs, whatever their result) therefore takes
+(main only, after the build jobs, whatever their result) therefore takes
 ci-plan.sh's `all` list (every check and `ciInternal` attribute with its
 output path), fetches those outputs with one `nix-store --realise
---keep-going` and pushes each with the pin `master-<name>`
+--keep-going` and pushes each with the pin `main-<name>`
 (`scripts/ci-nix-pin.sh`). niks3 skips NARs it already has, so this mostly
 records the pins. It only warns, never fails the run, and is not part of
 `Nix / Checks`. PR runs never pin.
@@ -196,18 +171,17 @@ records the pins. It only warns, never fails the run, and is not part of
 
 A deliberate trust decision. niks3 signs whatever it is handed, and CI
 skips any check whose output path is already in the cache, so an uploaded
-path counts as a passed check on master. Uploads come from:
+path counts as a passed check on main. Uploads come from:
 
-- any workflow run in `getmydia/mydia` that obtains an OIDC token for the
+- any workflow run in this repository that obtains an OIDC token for the
   niks3 audience, including a pull request from a branch of this repository
   that edits a workflow in the same PR;
-- any holder of the niks3 admin token (`scripts/nix-cache-push.sh`).
+- any holder of the niks3 admin token.
 
 This is accepted because write access to the repository is a small,
 trusted set of maintainers. Pull requests from forks get no OIDC token and
-cannot write. The server side, and what to revisit before widening write
-access: `infra/kubernetes/apps/nix-cache/README.md`, "Who can write, and why
-that is accepted".
+cannot write. The cache server is not part of this repository; see
+`.github/ci.md`, "niks3", for what happens when it is unavailable.
 
 ## The file-set rule
 
@@ -215,8 +189,7 @@ Every derivation `src` is built from these sets with `sources.toSource`.
 Never use `src = ../..`: one edit anywhere would rebuild every check.
 
 `checks.ci-fileset-coverage` enforces this. It fails, listing the paths, when
-a git-tracked file under `lib/ config/ priv/ test/ plugins/
-metadata-relay/` belongs to none of the sets (Markdown files are exempt). A
+a git-tracked file under `lib/ config/ priv/ test/ native/ plugins/` belongs to none of the sets (Markdown files are exempt). A
 new directory or file type there has to be added to `sources.nix`. `native/`
 is in the list too, but its coverage set includes every directory under it
 as a crate, so the check cannot flag a new crate there. A new Rust crate is

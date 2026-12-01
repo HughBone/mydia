@@ -19,7 +19,7 @@
 { inputs, lib, flake-parts-lib, ... }:
 
 {
-  imports = [ ./rust.nix ./mix-deps.nix ./elixir.nix ./tests.nix ./relay.nix ./guards.nix ];
+  imports = [ ./rust.nix ./mix-deps.nix ./elixir.nix ./tests.nix ./guards.nix ];
 
   options.perSystem = flake-parts-lib.mkPerSystemOption {
     options = {
@@ -57,7 +57,7 @@
       craneLib = (inputs.crane.mkLib pkgs).overrideToolchain rustToolchain;
 
       # Directories whose tracked files must belong to a source file set.
-      codeDirs = [ "lib" "config" "priv" "test" "native" "plugins" "metadata-relay" ];
+      codeDirs = [ "lib" "config" "priv" "test" "native" "plugins" ];
 
       tracked = lib.fileset.intersection
         (lib.fileset.gitTracked root)
@@ -76,9 +76,8 @@
         inherit (config) ciInternal ciRustAttrs;
       };
 
-      # The shell of the CI jobs that stay outside the sandbox: `Lint /
-      # Ratchet`, which reads git history, and `Rust / SMB integration`,
-      # which needs a root smbd. The checks' BEAM pair and Rust toolchain,
+      # The shell of the CI job that stays outside the sandbox: `Lint /
+      # Ratchet`, which reads git history. The checks' BEAM pair and Rust toolchain,
       # and the checks' Mix environment (MIX_ENV=test, Hex offline from the
       # store, MYDIA_PREBUILT_NIFS/PLUGINS), so Mix accepts a copy of
       # ciInternal.mydiaTestBuild-sqlite as up to date. See

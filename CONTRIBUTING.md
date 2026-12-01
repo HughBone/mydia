@@ -52,13 +52,13 @@ Every finding from a gate gets exactly one of these:
 ### Ratchets
 
 `mix mydia.ratchet` (run by `mix precommit` and CI) judges a branch against its
-merge base with `origin/master` rather than judging the whole tree. It fails when
+merge base with `origin/main` rather than judging the whole tree. It fails when
 the branch adds a cyclomatic-complexity or nesting finding, makes an existing one
 worse, adds a file over 800 lines under `lib/`, or grows a file that is already over 800
 lines.
 
-The comparison uses your local `origin/master`, so run `git fetch origin` first if
-it is stale. Otherwise findings already fixed or added on master can be attributed
+The comparison uses your local `origin/main`, so run `git fetch origin` first if
+it is stale. Otherwise findings already fixed or added on main can be attributed
 to your branch.
 
 This is not grandfathering. Nothing lists the findings that already exist, and the

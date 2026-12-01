@@ -7,9 +7,8 @@ modules.
 
 ## Design rule: the host owns shared nouns, the plugin owns behaviour
 
-Before designing a plugin or extending the WIT contract, read
-[What the host owns and what a plugin owns](../docs/plugins/explanation/plugin-model.md#what-the-host-owns-and-what-a-plugin-owns).
-In short, anything the admin UI, a profile page, another feature or another
+Before designing a plugin or extending the WIT contract, keep this rule in
+mind: anything the admin UI, a profile page, another feature or another
 plugin must see is stored by the host and written through the contract. That
 covers watch state, account links, sync runs, health, secrets and instances.
 Protocol logic and the plugin's own working state stay in the guest. A plugin
@@ -45,9 +44,8 @@ cp plugins/<name>/target/wasm32-wasip2/release/<name>.wasm \
 Host and sandbox tests use checked-in component fixtures under
 `test/support/fixtures/plugins/*/`, because WAT cannot express components.
 
-The runtime limits, and what the sandbox does and does not enforce, are listed
-in [Limits](../docs/plugins/reference/limits.md); the reasoning is in
-[The plugin model](../docs/plugins/explanation/plugin-model.md). One guest-side
+The runtime limits, and what the sandbox does and does not enforce, are
+defined by the host in `lib/mydia/plugins/`. One guest-side
 trap to know about: a guest that writes to denied stderr on a trap trips a
 wasmtime-wasi sync `block_on` panic, so use `panic = "abort"` or
 `process::abort()` to make guests trap cleanly.
@@ -65,8 +63,8 @@ A guest built with a too-new Rust fails `Wasmex.Components.Component.new`, and
 a newer Mydia host (incompatible plugin contract)". The message points at the
 host and manifest rather than at the real cause.
 
-The Rust version is pinned in one place, `rust-toolchain.toml`. devenv, the
-Android nix shell, the `Dockerfile` and cargokit all read it, and the "Guard the
+The Rust version is pinned in one place, `rust-toolchain.toml`. devenv and the
+Nix build read it, and the "Guard the
 Rust toolchain pin" step in `.github/workflows/ci.yml` fails the build if another
 file pins a version. The file's header explains what a `channel` bump moves on
 both the guest and host side. Re-run the plugin tests after any bump.
@@ -99,7 +97,7 @@ stderr, and the sandbox dies after `[plugins] compiling <name>` with no error te
 in `nix log`. It builds fine standalone, because the host has network and a cargo
 cache, so it only reproduces via `nix build .#packages.x86_64-linux.default` or
 in CI (where the package is now built as `ciInternal.package-default`, the
-input of the `Nix / NixOS` jobs). Docker builders are unaffected.
+input of the `Nix / NixOS` jobs).
 
 When adding a guest, mirror the webhook_notifier vendoring block in
 `flake-module.nix`, both the `importCargoLock` and the `.cargo/config.toml` write.

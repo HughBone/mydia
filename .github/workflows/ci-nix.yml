@@ -2,7 +2,7 @@ name: CI / Nix
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
 
@@ -30,16 +30,13 @@ jobs:
       - name: Assert the scratch-docs guard holds its contract
         run: ./scripts/check-no-scratch-docs-test.sh
 
-      - name: Assert the Dependabot merge gate against its fixtures
-        run: ./scripts/tests/dependabot-gate-test.sh
-
       - name: Assert the nix-ci niks3 push keeps its contract
         run: ./.github/actions/nix-ci/push.test.sh
 
       - name: Assert the flake-check planner against its fixtures
         run: ./scripts/tests/ci-plan-test.sh
 
-      - name: Assert the master pin refresh against its stubs
+      - name: Assert the main pin refresh against its stubs
         run: ./scripts/tests/ci-nix-pin-test.sh
 
   # Combines BEAM pin checks and generated-artifact freshness onto one

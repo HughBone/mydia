@@ -84,10 +84,34 @@ let
   # also cover. Not bundled, so not part of `plugins`.
   pluginsExtra = at "plugins-extra";
 
+  # What the production package (mkMydia in nix/packages/flake-module.nix)
+  # reads: the Elixir app without its lint configs, the assets the release
+  # bundles, the Rustler NIF crate `mix compile` builds (lib/mydia/subsync.ex),
+  # and the bundled plugin guests and their SDK (the `:plugins` compiler). The
+  # root .cargo/config.toml is the cargo config every crate build walks up to.
+  # Nothing else in the repository reaches the release, so a docs change leaves
+  # the package, and the VM tests built on it, cached.
+  mydiaPackage = fs.unions [
+    (fs.difference elixirApp (fs.unions [
+      (at ".formatter.exs")
+      (at ".credo.exs")
+    ]))
+    assets
+    (nativeCrate "mydia_subsync")
+    plugins
+    (maybe ".cargo/config.toml")
+  ];
+
+  toSource = set: fs.toSource { inherit root; fileset = set; };
+
+  # Every crate directory under native/, for the coverage union.
+  nativeCrateNames = builtins.attrNames
+    (lib.filterAttrs (_: type: type == "directory") (builtins.readDir (at "native")));
+
 in
 {
   inherit elixirApp mixProject elixirTest assets gettext patches nativeCrate plugins
-    pluginsExtra relay relayProject relayTest mydiaPackage toSource nativeCrateNames;
+    pluginsExtra mydiaPackage toSource nativeCrateNames;
 
   # Union of everything above, for the coverage check.
   all = fs.unions ([
@@ -96,6 +120,5 @@ in
     gettext
     patches
     plugins
-    relay
   ] ++ map nativeCrate nativeCrateNames);
 }

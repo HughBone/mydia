@@ -1,8 +1,8 @@
 # Repository guards that read files and nothing else.
 #
 #   guards          the file-only steps of ci.yml's old `Guards` job: the Rust
-#                   toolchain pin, the Rust lint tables, the Docker
-#                   build-identity placement, the pre-migration backup task
+#                   toolchain pin, the Rust lint tables, the pre-migration
+#                   backup task
 #                   and shell-entry purity. The step that runs yq over the
 #                   workflows (the required-check aggregators) stays in the
 #                   `Guards` job: a check over .github/workflows would rerun

@@ -1,6 +1,5 @@
-# Helpers shared by the Mix projects' CI derivations: the app's
-# (nix/ci/mix-deps.nix, nix/ci/elixir.nix) and metadata-relay's
-# (nix/ci/relay.nix). Plain functions of pkgs and lib, imported directly.
+# Helpers shared by the app's Mix CI derivations (nix/ci/mix-deps.nix,
+# nix/ci/elixir.nix). Plain functions of pkgs and lib, imported directly.
 { pkgs, lib }:
 
 rec {

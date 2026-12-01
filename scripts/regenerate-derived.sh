@@ -5,14 +5,12 @@
 # Dependabot edits manifests and their own lockfiles and nothing else, so
 # three derived artifacts go stale behind it. Each is mechanical:
 #
-#   deps.nix       mix2nix output of mix.lock, byte for byte, for the app and
-#                  for metadata-relay/
+#   deps.nix       mix2nix output of mix.lock, byte for byte
 #   */Cargo.lock   path crates are shared between workspaces, so a bump in one
 #                  crate's manifest leaves every other lock that includes it
 #                  unsatisfied
-#   npmDeps.hash   fixed-output hashes of assets/package-lock.json and
-#                  metadata-relay/assets/package-lock.json (npmDeps and
-#                  relayNpmDeps), in nix/packages/flake-module.nix
+#   npmDeps.hash   fixed-output hash of assets/package-lock.json
+#                  (npmDeps), in nix/packages/flake-module.nix
 #   devenv.lock    its nixpkgs node, copied from flake.lock's so the devenv
 #                  shell and the Nix build share one package set
 #
@@ -43,10 +41,9 @@ nixpkgs_run() {
   nix run --inputs-from . "nixpkgs#$pkg" -- "$@"
 }
 
-trap 'rm -f deps.nix.tmp metadata-relay/deps.nix.tmp' EXIT
+trap 'rm -f deps.nix.tmp' EXIT
 
-# The app's and metadata-relay's (its own Mix project; nix/ci/relay.nix).
-for d in . metadata-relay; do
+for d in .; do
   echo "$d/deps.nix <- $d/mix.lock"
   nixpkgs_run mix2nix "$d/mix.lock" > "$d/deps.nix.tmp"
   mv "$d/deps.nix.tmp" "$d/deps.nix"

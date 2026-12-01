@@ -22,7 +22,7 @@ x86_64-unknown-linux-musl does not support these crate types
 ```
 
 Hit on 2026-08-27. `native/mydia_subsync`, the subtitle re-sync NIF, shipped in
-PR #588 without this file and broke the musl build on master. Fixed in #589 by
+PR #588 without this file and broke the musl build on main. Fixed in #589 by
 copying another crate's config verbatim.
 
 The trap is that no pre-merge gate is musl. All of these passed on the broken

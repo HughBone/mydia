@@ -16,7 +16,7 @@
 #
 # all: every check and every ciInternal attribute (aliases included), cached
 #   or not, with its output path ("out", or the first output), for the
-#   master-only pins job, which refreshes the `master-<name>` pins without
+#   main-only pins job, which refreshes the `main-<name>` pins without
 #   evaluating again.
 #
 # checks: every `checks.<system>.*` attribute whose cacheStatus, from
@@ -55,7 +55,7 @@
 #   ignored rather than allowed to break the map.
 #
 # group: the check family, from the name prefix (sqlite, postgres, lint,
-#   rust, relay, nixos, other), for aggregators that filter results.
+#   rust, nixos, other), for aggregators that filter results.
 #
 # An evaluation error on any attribute fails the plan with a ::error::
 # annotation naming it.
@@ -95,7 +95,6 @@ jq -c -n --arg system "$system" \
     if test("^test-sqlite-") then "sqlite"
     elif test("^test-postgres-") then "postgres"
     elif test("^rust-") then "rust"
-    elif test("^relay-") then "relay"
     elif test("^nixos-") then "nixos"
     elif test("^(elixir-|dialyzer$|ci-)") then "lint"
     else "other" end;

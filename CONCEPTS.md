@@ -5,7 +5,7 @@ Shared domain vocabulary for this project — entities, named processes, and sta
 ## Metadata
 
 ### Metadata Relay
-A developer-owned proxy service, deployed separately from Mydia, that fronts the upstream metadata providers (TVDB, TMDB). Mydia instances talk to the relay instead of calling TVDB/TMDB directly, which keeps provider API keys out of self-hosted installs and centralizes rate limiting.
+An external proxy service (hosted at `relay.mydia.dev`; its source is not in this repository) that fronts the upstream metadata providers (TVDB, TMDB). Mydia instances talk to the relay instead of calling TVDB/TMDB directly, which keeps provider API keys out of self-hosted installs and centralizes rate limiting.
 
 The relay does not necessarily expose every upstream endpoint — it proxies the subset Mydia needs. Provider responses pass through in roughly their native shape, so provider quirks (e.g. how each provider encodes translation languages) reach Mydia unchanged.
 

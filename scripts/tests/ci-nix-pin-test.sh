@@ -3,7 +3,7 @@
 # Assert scripts/ci-nix-pin.sh holds its contract: no Nix, no network.
 # nix-store and the push script are stubs; "store paths" live in a temp dir.
 #
-# The pins job is master upkeep and must never fail a run, while still
+# The pins job is main upkeep and must never fail a run, while still
 # pinning everything it can, one pin per attribute.
 set -euo pipefail
 export LC_ALL=C.UTF-8
@@ -35,7 +35,7 @@ exit "${PUSH_EXIT:-0}"
 STUB
 chmod +x "$tmp/bin/nix-store" "$tmp/bin/push"
 export PATH="$tmp/bin:$PATH" STUB_LOG="$tmp/calls" PUSH_LOG="$tmp/pushes" NIX_CI_PUSH="$tmp/bin/push"
-export GITHUB_REF=refs/heads/master
+export GITHUB_REF=refs/heads/main
 
 fail=0
 note_failure() { echo "FAIL: $*" >&2; fail=1; }
@@ -51,16 +51,16 @@ jq -n --arg s "$s" '[
 reset() { rm -f "$s"/* "$STUB_LOG" "$PUSH_LOG"; touch "$STUB_LOG" "$PUSH_LOG"; }
 
 # 1. Everything substitutable: one realise call for the unique paths, one
-#    push per attribute, each with its own master-<name> pin.
+#    push per attribute, each with its own main-<name> pin.
 reset
 out="$(STUB_AVAILABLE="$s/a-test-sqlite-1"$'\n'"$s/b-deps" "$SCRIPT" "$tmp/all.json" 2>&1)" \
   || note_failure "all available: exited non-zero"
 [ "$(wc -l < "$STUB_LOG")" -eq 1 ] || note_failure "expected one nix-store call, got $(wc -l < "$STUB_LOG")"
 grep -q -- '--realise --keep-going' "$STUB_LOG" || note_failure "nix-store not called with --realise --keep-going"
 [ "$(grep -o "$s/b-deps" "$STUB_LOG" | wc -l)" -eq 1 ] || note_failure "aliased output realised more than once"
-expected="master-mixDepsCompiled-postgres $s/b-deps
-master-mixDepsCompiled-sqlite $s/b-deps
-master-test-sqlite-1 $s/a-test-sqlite-1"
+expected="main-mixDepsCompiled-postgres $s/b-deps
+main-mixDepsCompiled-sqlite $s/b-deps
+main-test-sqlite-1 $s/a-test-sqlite-1"
 [ "$(sort "$PUSH_LOG")" = "$expected" ] || note_failure "pushes:"$'\n'"$(cat "$PUSH_LOG")"
 if grep -q '^::warning::' <<<"$out"; then note_failure "warning when everything was available"; fi
 
@@ -68,7 +68,7 @@ if grep -q '^::warning::' <<<"$out"; then note_failure "warning when everything 
 reset
 out="$(STUB_AVAILABLE="$s/b-deps" "$SCRIPT" "$tmp/all.json" 2>&1)" \
   || note_failure "one missing: exited non-zero"
-grep -q '^::warning::master-test-sqlite-1 not refreshed' <<<"$out" || note_failure "no warning naming the missing pin"
+grep -q '^::warning::main-test-sqlite-1 not refreshed' <<<"$out" || note_failure "no warning naming the missing pin"
 [ "$(wc -l < "$PUSH_LOG")" -eq 2 ] || note_failure "expected the 2 available pins pushed, got $(wc -l < "$PUSH_LOG")"
 
 # 3. A failing push still exits 0 and goes on to the next attribute.
@@ -84,7 +84,7 @@ out="$("$SCRIPT" "$tmp/empty.json" 2>&1)" || note_failure "empty list: exited no
 grep -q '^::notice::nothing to pin' <<<"$out" || note_failure "no notice on an empty list"
 [ ! -s "$STUB_LOG" ] || note_failure "nix-store called for an empty list"
 
-# 5. Off master (a PR ref, another branch, or unset): a notice, exit 0, and
+# 5. Off main (a PR ref, another branch, or unset): a notice, exit 0, and
 #    nothing fetched or pushed, whatever the calling job's `if` says.
 for ref in refs/pull/1/merge refs/heads/feature ""; do
   reset

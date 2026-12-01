@@ -22,7 +22,6 @@
     ciInternal = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
       package-default = self'.packages.default;
       package-postgres = self'.packages.postgres;
-      package-metadata-relay = self'.packages.metadata-relay;
     };
   };
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 # Screenshot helper script for Mydia
-# Captures the README and website screenshots using Playwright.
+# Captures the README screenshots using Playwright.
 #
 # The dev stack is native devenv, not Docker, so this drives the app over HTTP
 # rather than shelling into a container. Point BASE_URL at the worktree's
@@ -9,11 +9,9 @@
 #
 # Run it against the demo library, never a real one. On a fresh DB run
 # `./dev mix mydia.demo_seed` first: it reads TMDB ids from the untracked
-# `.demo-titles.local` (see `mix help mydia.demo_seed`). Use a neutral host so
-# the player does not title the server "localhost"; the demo capture is:
-#   MAP_HOST_TO_LOOPBACK=1 BASE_URL=http://mydia-demo:4320 ./take-screenshots
-# MAP_HOST_TO_LOOPBACK=1 maps a non-IP host to 127.0.0.1 (opt-in).
-# Every file is written to screenshots/ and to site/src/assets/screenshots/.
+# `.demo-titles.local` (see `mix help mydia.demo_seed`).
+# MAP_HOST_TO_LOOPBACK=1 maps a non-IP BASE_URL host to 127.0.0.1 (opt-in).
+# Every file is written to screenshots/.
 
 set -e
 
@@ -66,5 +64,4 @@ echo -e "${GREEN}Capturing screenshots...${NC}\n"
 (cd assets && BASE_URL="$BASE_URL" npm run screenshots)
 
 echo ""
-echo -e "${GREEN}✅ Done! Screenshots saved to screenshots/ and site/src/assets/screenshots/${NC}"
-echo -e "Website copies are in ${GREEN}site/src/assets/screenshots/${NC}."
+echo -e "${GREEN}✅ Done! Screenshots saved to screenshots/${NC}"

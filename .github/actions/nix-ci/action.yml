@@ -11,7 +11,7 @@ inputs:
   pin:
     description: >-
       Pin name exported to later steps as NIKS3_PIN. Honoured only when the
-      run's ref is refs/heads/master; on any other ref (every PR) it is
+      run's ref is refs/heads/main; on any other ref (every PR) it is
       cleared, whatever the caller passes. Empty means no pin.
     default: ''
   free-disk:
@@ -97,7 +97,7 @@ runs:
           echo "::warning::niks3 $NIKS3_REV built $built, not NIKS3_OUT ($NIKS3_OUT); update NIKS3_OUT in .github/actions/nix-ci/action.yml"
           exit 0
         fi
-        # Seed the cache for the next job. The pin is not a master-<check>
+        # Seed the cache for the next job. The pin is not a main-<check>
         # pin, so any ref may set it: every ref pushes the same path.
         PATH="$built/bin:$PATH" NIKS3_PIN=ci-tool-niks3 "$GITHUB_ACTION_PATH/push.sh" "$built"
 
@@ -108,7 +108,7 @@ runs:
         REF: ${{ github.ref }}
       run: |
         pin=""
-        if [ "$REF" = "refs/heads/master" ]; then
+        if [ "$REF" = "refs/heads/main" ]; then
           pin="$PIN_INPUT"
         fi
         echo "NIKS3_PIN=$pin" >> "$GITHUB_ENV"

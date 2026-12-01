@@ -19,9 +19,7 @@
 # against a fake attrset with no nixpkgs fetch, which is how its failure modes
 # are exercised.
 #
-# `dir` is the directory holding the two pin files: this one for everything
-# above, metadata-relay/ for the relay's own pair (a separately deployed Mix
-# project, outside scripts/check-beam-pin.sh's scope; nix/ci/relay.nix).
+# `dir` is the directory holding the two pin files (this one by default).
 { pkgs, dir ? ./. }:
 
 let

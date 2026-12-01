@@ -12,7 +12,6 @@ defmodule MydiaWeb.DashboardLive.SystemHealth do
 
   alias Mydia.Downloads.ClientHealth
   alias Mydia.Health.Rollup
-  alias Mydia.Indexers.CardigannSummary
   alias Mydia.Library
 
   @refresh_interval 60_000
@@ -20,14 +19,12 @@ defmodule MydiaWeb.DashboardLive.SystemHealth do
   @doc """
   Assigns the health rollups and schedules the next refresh.
 
-  Shared by the first load and the periodic refresh. Indexer health counts
-  configured connections and enabled Cardigann library trackers together.
+  Shared by the first load and the periodic refresh.
   """
   def load(socket) do
     client_status = ClientHealth.status_map()
 
-    indexer_status =
-      Map.merge(Mydia.Indexers.Health.status_map(), CardigannSummary.status_map())
+    indexer_status = Mydia.Indexers.Health.status_map()
 
     media_server_status =
       Mydia.MediaServer.Health.status_map(Mydia.Settings.list_media_server_configs())
@@ -40,7 +37,6 @@ defmodule MydiaWeb.DashboardLive.SystemHealth do
     |> assign(:clients_rollup, Rollup.from_status_map(client_status))
     |> assign(:indexers_rollup, Rollup.from_status_map(indexer_status))
     |> assign(:media_servers_rollup, Rollup.from_status_map(media_server_status))
-    |> assign(:cardigann_summary, CardigannSummary.build())
     |> assign(:trash_summary, trash_summary)
     |> assign(:flaresolverr_enabled, flaresolverr_enabled)
     |> start_async(:duplicate_count, fn ->

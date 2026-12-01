@@ -1,22 +1,17 @@
 defmodule Mydia.Indexers.SearchStats.Network do
   @moduledoc """
-  Per-process totals for one indexer call: host HTTP time spent by Prowlarr
-  engine calls, and the HTTP requests sent to the tracker.
+  Per-process totals for one indexer call: host HTTP time and the HTTP
+  requests sent to the tracker.
 
-  `Mydia.Indexers.Cardigann.Wasm.Engine.call/3` runs in its caller's process,
-  so one indexer search (one `Task.async_stream` task in
-  `Mydia.Indexers.search_all/2`) adds up the network time of every mirror it
-  tried. `search_with_metrics/3` resets the totals before the call and takes
-  them after.
+  One indexer search (one `Task.async_stream` task in
+  `Mydia.Indexers.search_all/2`) runs in its own process.
+  `search_with_metrics/3` resets the totals before the call and takes them
+  after.
 
-  Requests are counted where they leave Mydia: the built-in Cardigann engine,
-  its login, the Newznab and Jackett searches and the health probe's homepage
-  GET through `count_dispatches/1` (each redirect hop is a request), and
-  FlareSolverr and the Prowlarr engine's host HTTP exchanges (one exchange,
-  redirects off) through `add_request/0`. A request
-  answered by a parity replay is not counted. Work done in another process
-  hands its count back to the caller (`add_requests/1`); the Prowlarr engine
-  does that for its guest's exchanges.
+  Requests are counted where they leave Mydia: the Newznab and Jackett
+  searches through `count_dispatches/1` (each redirect hop is a request), and
+  FlareSolverr through `add_request/0`. Work done in another process hands its
+  count back to the caller (`add_requests/1`).
   """
 
   @key {__MODULE__, :microseconds}

@@ -3,22 +3,19 @@ defmodule Mydia.Indexers.SearchStats.Telemetry do
   `[:mydia, :indexers, :search, :stop]`: one indexer call settled.
 
   Emitted by `Mydia.Indexers.search_all/2` for every indexer it searched,
-  including tasks killed by the search deadline, and by
-  `Mydia.Indexers.CardigannHealthCheck` for every probe.
+  including tasks killed by the search deadline.
 
   Measurements: `duration` (native), `result_count`, `network` (native)
-  when the Prowlarr engine measured its host HTTP time, and `http_requests`
+  when host HTTP time was measured, and `http_requests`
   when the call sent any request to the tracker
   (`Mydia.Indexers.SearchStats.Network`).
 
-  Metadata: `indexer_id`, `indexer_name`, `indexer_type`, `engine`
-  (`:builtin` or `:prowlarr` for Cardigann, otherwise nil), `kind` (`:search`
+  Metadata: `indexer_id`, `indexer_name`, `indexer_type`, `engine` (always
+  nil), `kind` (`:search`
   or `:health`), `outcome` (`:ok`, an `Adapter.Error` type, `:skipped_cooldown`,
   `:skipped_local_limit` or `:skipped_daily_cap` for a search Mydia chose not
   to send, `:deadline`, `:crashed`, or a health status), `error_message`.
   """
-
-  alias Mydia.Indexers.Cardigann.EngineSwitcher
 
   @event [:mydia, :indexers, :search, :stop]
 
@@ -41,15 +38,12 @@ defmodule Mydia.Indexers.SearchStats.Telemetry do
       indexer_id: Map.get(config, :id),
       indexer_name: Map.get(config, :name),
       indexer_type: type,
-      engine: engine(type),
+      engine: nil,
       kind: Keyword.fetch!(opts, :kind),
       outcome: Keyword.fetch!(opts, :outcome),
       error_message: Keyword.get(opts, :error_message)
     })
   end
-
-  defp engine(:cardigann), do: EngineSwitcher.active()
-  defp engine(_type), do: nil
 
   defp put_network(measurements, nil), do: measurements
   defp put_network(measurements, ms), do: Map.put(measurements, :network, ms_to_native(ms))

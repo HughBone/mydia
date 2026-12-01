@@ -128,12 +128,12 @@ defmodule MydiaWeb.AdminIndexersLive.TrackerTermsTest do
     assert has_element?(view, "#edit-tracker-rule-#{dom("copper reel")}[disabled]")
   end
 
-  test "a tracker seen after mount appears when the page reloads its indexers", %{conn: conn} do
+  test "a tracker seen after mount appears when the page is reloaded", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/admin/indexers")
     refute has_element?(view, "#tracker-#{dom("late reel")}")
 
     seen("Late Reel")
-    send(view.pid, :reload_library_indexers)
+    {:ok, view, _html} = live(conn, ~p"/admin/indexers")
 
     assert has_element?(view, "#tracker-#{dom("late reel")}")
   end

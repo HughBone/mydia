@@ -196,8 +196,7 @@ downloads:
   # keeps automatic searches from grabbing a release that can never complete.
   #
   # Read this before raising it: some torrent indexers report 0 when they mean
-  # "unknown" rather than "dead". Cardigann reports 0 when its seeders selector
-  # does not match the site, and Jackett reports 0 for an empty field. Any
+  # "unknown" rather than "dead". Jackett reports 0 for an empty field. Any
   # nonzero floor discards everything those indexers return without a parsed
   # seeder count, which looks a lot like an indexer that stopped working.
   min_seeders: 0
@@ -245,7 +244,7 @@ streaming:
 # FlareSolverr Configuration
 # ---------------------------
 # FlareSolverr is a proxy server to bypass Cloudflare and DDoS-GUARD protection.
-# Many Cardigann indexers require FlareSolverr to access sites protected by
+# Some indexer download links sit behind
 # Cloudflare's anti-bot measures. FlareSolverr runs as a separate Docker container.
 #
 # How it works:

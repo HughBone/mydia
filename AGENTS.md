@@ -20,7 +20,7 @@ Mydia uses a decentralized **p2p** architecture for remote access.
 
 - **Core (Rust)**: The shared networking logic is implemented in a pure Rust crate (`native/mydia_p2p_core`) on top of [iroh](https://www.iroh.computer/). This ensures protocol parity between client and server.
 - **Backend (Elixir)**: The Phoenix app wraps the core crate using a Rustler NIF (`Mydia.P2p`). It acts as a permanent node.
-- **Frontend (Flutter)**: The player app wraps the same core crate using `flutter_rust_bridge`. It connects to the backend for discovery and control.
+- **Clients**: A client app can wrap the same core crate to connect to the backend for discovery and control. The Flutter player that did so has been removed from this repository.
 
 ### Connectivity
 
@@ -54,69 +54,6 @@ Mydia uses a companion service called **metadata-relay**, which is a developer-o
 - **Never** embed TVDB or TMDB API keys directly in the mydia application
 - Configure the metadata-relay base URL via application configuration
 - Handle metadata-relay service failures gracefully with appropriate error messages
-
-## Player (Flutter)
-
-The Flutter player has additional workflow guidance in `player/CLAUDE.md`.
-
-Liquid Glass changes (the shader, `player/lib/core/theme/liquid_glass/`,
-`depth_tokens.dart`, the glass widgets, the lab) need
-`./dev player glass-diff` before committing: a pre-commit hook refuses the
-commit otherwise. See `player/docs/liquid-glass.md`, "Visual diff".
-
-### Player Android Builds
-
-Android builds use the root flake's `.#android` dev shell (`nix/devShells/flake-module.nix`) which provides Flutter, Android SDK, NDK, and Rust cross-compilation toolchains.
-
-**Commands:**
-
-- `./dev player android build` - Build release APK
-- `./dev player android run` - Build and run on connected Android device
-- `./dev player android tv-run` - Android TV emulator (see `player/CLAUDE.md`)
-- `./dev player android shell` - Open nix develop shell for manual commands
-
-**Output:** `player/build/app/outputs/flutter-apk/app-release.apk`
-
-**Requirements:** Nix must be installed on the host system (not Docker).
-
-**What the flake provides:**
-- Flutter SDK
-- Android SDK with NDK 27.0.12077973
-- Rust toolchain with Android targets (aarch64, armv7, x86_64, i686)
-- All necessary environment variables for Rust cross-compilation
-
-### Player macOS Builds
-
-macOS builds use the **host** toolchain — neither devenv nor the `.#android` dev shell. Xcode and CocoaPods are Apple-licensed SDKs Nix cannot provide, and cargokit shells out to `rustup` to compile the Rust p2p core into the app bundle.
-
-**Commands:**
-
-- `./dev player macos run` - Debug build and run on this Mac (hot reload)
-- `./dev player macos build` - Release build
-- Both accept `--skip-codegen` to reuse existing build_runner output; extra args after `run` pass through to `flutter run`
-
-**Output:** `player/build/macos/Build/Products/Release/Mydia Player.app`
-
-**Requirements:** **Full Xcode** (Command Line Tools alone cannot build app bundles), CocoaPods (`pod`), Flutter, and rustup installed on the host. `./dev` preflights all four and prints the fix for whichever is missing.
-
-### Player Flatpak Builds
-
-Linux desktop packaging, native for a third reason: `flatpak-builder` drives bubblewrap and needs the host's flatpak installation, runtimes and per-user repo state, none of which devenv provides.
-
-**Commands:**
-
-- `./dev player flatpak build` - Build and export to the staged OSTree repo (30-90 minutes cold)
-- `./dev player flatpak install` - Install `--user` from the staged repo
-- `./dev player flatpak run` - Launch the installed app
-- `./dev player flatpak smoke` - Xvfb smoke test, then kill the leftovers it would otherwise leave running
-- `./dev player flatpak clean` - Remove `build-dir/`, `staged-repo/` and `.flatpak-builder/` (~270M)
-
-**Requirements:** `flatpak` on the host. `flatpak-builder`, `appstreamcli` and `xvfb-run` are resolved through `nix shell` when missing, which is the normal case on NixOS.
-
-**Two traps the wrapper exists to close:**
-
-- `flatpak-builder` shells out to `appstreamcli` on the host during export. Without it the build dies at the very last step, *after* mpv, libplacebo, libass, Flutter and the Rust cdylib have all compiled.
-- Build state (`build-dir/`, `staged-repo/`, `.flatpak-builder/`) always lands in the **main checkout**, never the current worktree, so the builder cache is shared, the `staged` remote survives a worktree deletion, and the 80M `build-dir` stays clear of the `dart-analyze` pre-commit hook, which ignores `.gitignore` and blocks every commit once it walks build output. Override with `MYDIA_FLATPAK_BUILD_DIR`, `MYDIA_FLATPAK_STATE_DIR`, `MYDIA_FLATPAK_REPO`.
 
 ## Project guidelines
 
@@ -223,7 +160,7 @@ This project uses [devenv.sh](https://devenv.sh) for local development, auto-loa
 - **Mix commands**: `./dev mix <args>` (e.g., `./dev mix test`, `./dev mix ecto.migrate`)
 - **Common shortcuts**: `./dev test`, `./dev format`, `./dev deps.get`, `./dev ecto.migrate`
 
-Prerequisites: Nix, devenv, and direnv (see `docs/contributing/setup.md`). Run `./dev` without arguments to see all available commands.
+Prerequisites: Nix, devenv, and direnv. Run `./dev` without arguments to see all available commands.
 
 **Examples**:
 
@@ -283,7 +220,7 @@ Two independent mechanisms cause a `git commit` to exit 0 having committed less
 than you asked for.
 
 The prek pre-commit hook stashes unstaged changes on every commit, runs `mix
-format` plus the cargo and dart checks, then restores. Anything left unstaged is
+format` plus the cargo checks, then restores. Anything left unstaged is
 excluded from the commit, which still exits 0. Stage everything intended for a
 commit before invoking `git commit` (`git add -A`, or name every path). A lone
 ` M` in `git status --porcelain` right after a commit is the tell; fix with
@@ -362,8 +299,7 @@ done | cut -d_ -f1 | sort | uniq -d
 
 ### Design docs
 
-Specs and implementation plans go in `design/`, never under `docs/` (which
-publishes to docs.mydia.dev). Specs: `design/specs/YYYY-MM-DD-<topic>-design.md`.
+Specs and implementation plans go in `design/`. Specs: `design/specs/YYYY-MM-DD-<topic>-design.md`.
 Plans: `design/plans/YYYY-MM-DD-<topic>.md`. Commit them in the same PR as the
 feature. Agent run scratch (briefs, ledgers, review packages) stays in the
 gitignored `.superpowers/`, and code never cites it.
@@ -388,9 +324,6 @@ Read the relevant one before working in that area:
 | `lib/mydia/downloads/README.md`, `lib/mydia/indexers/README.md` | trackerless releases, Torznab categories, release ranking |
 | `native/README.md`, `plugins/README.md` | NIF crates, p2p, wasip2 guests, the host-vs-plugin ownership rule |
 | `.github/ci.md`, `.github/ci-flakes.md` | CI mechanics, releases, the flake catalogue |
-| `player/docs/` | player workflow, testing, Riverpod, packaging |
-| `player/lib/core/sources/README.md` | Plex, Stash and Jellyfin sources: storage, connection race, credentials, playback seam |
-| `player/lib/core/backup/README.md` | the player's encrypted cloud backup: keys, record kinds, live vs restore, the recovery key on paired devices, failures |
 | `design/README.md` | specs, plans and planning notes: layout and naming |
 
 ### Phoenix v1.8 guidelines

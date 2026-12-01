@@ -2,15 +2,13 @@ defmodule Mydia.Downloads.TorrentFetch do
   @moduledoc """
   Turns a search result into input a download client accepts: refuses
   banned info hashes, then fetches the `.torrent` file or resolves the
-  magnet link, following redirects, indexer-definition download rules,
-  FlareSolverr and scoped cookies. Holds no queue state.
+  magnet link, following redirects. Holds no queue state.
   """
 
   alias Mydia.Downloads.ContentType
   alias Mydia.Downloads.Blacklists
   alias Mydia.Downloads.ReleaseBlacklist
   alias Mydia.Downloads.TorrentHash
-  alias Mydia.Indexers
   require Logger
 
   # Automatic grabs only: the search jobs pass `enforce_blacklist: true`, and a
@@ -61,7 +59,7 @@ defmodule Mydia.Downloads.TorrentFetch do
   defp prepared_info_hash(_torrent_input), do: nil
 
   @doc false
-  def prepare_torrent_input(url, indexer_name) do
+  def prepare_torrent_input(url, _indexer_name) do
     result =
       cond do
         # Magnet links can be used directly
@@ -71,7 +69,7 @@ defmodule Mydia.Downloads.TorrentFetch do
         # For HTTP(S) URLs, download the torrent file content
         # This avoids redirect issues that download clients can't handle
         String.starts_with?(url, "http://") or String.starts_with?(url, "https://") ->
-          resolve_through_indexer_definition(url, indexer_name)
+          download_torrent_file(url)
 
         # Unknown format, try as URL
         true ->
@@ -98,50 +96,9 @@ defmodule Mydia.Downloads.TorrentFetch do
     end
   end
 
-  # A Cardigann definition can describe how to *derive* a download rather than
-  # serve one. Public DHT crawlers in particular hand out a landing page as the
-  # row's link and assemble the magnet in client-side JavaScript, so fetching
-  # that link returns HTML with no magnet in it to scrape. Consulting the
-  # definition's `download:` block first is the only way to grab such an
-  # indexer at all.
-  #
-  # A definition that has no block, or whose block fails, falls back to fetching
-  # the link directly, which is what every other indexer needs.
-  defp resolve_through_indexer_definition(url, indexer_name) do
-    case Indexers.resolve_cardigann_download(indexer_name, url) do
-      {:ok, {:magnet, magnet}} ->
-        Logger.info("Resolved magnet via #{indexer_name} download block")
-        {:ok, {:magnet, magnet}}
-
-      {:ok, {:link, link}} ->
-        Logger.info("Resolved download link via #{indexer_name} download block")
-        download_torrent_file(link, indexer_name)
-
-      :not_applicable ->
-        download_torrent_file(url, indexer_name)
-
-      {:error, reason} ->
-        Logger.warning(
-          "Download block for #{indexer_name} failed (#{inspect(reason)}), " <>
-            "falling back to fetching the link directly"
-        )
-
-        download_torrent_file(url, indexer_name)
-    end
-  end
-
-  defp download_torrent_file(url, indexer_name) do
+  defp download_torrent_file(url) do
     Logger.info("Downloading file from #{log_origin(url)}")
-
-    # Get download config for the indexer (cookies and FlareSolverr setting)
-    download_config = get_indexer_download_config(indexer_name)
-
-    if download_config.flaresolverr_enabled do
-      Logger.info("Using FlareSolverr for download from: #{indexer_name}")
-      download_via_flaresolverr(url, indexer_name, download_config.cookies)
-    else
-      download_direct(url, indexer_name, download_config.cookie_header)
-    end
+    download_direct(url)
   end
 
   # A release URL from a private tracker carries the member's credential:
@@ -184,37 +141,19 @@ defmodule Mydia.Downloads.TorrentFetch do
     end
   end
 
-  # Download directly with cookies
-  defp download_direct(url, indexer_name, cookie_header) do
-    if cookie_header != "" do
-      Logger.debug("Using auth cookies for download")
-    end
-
+  defp download_direct(url) do
     # Encode the URL to handle special characters (spaces, brackets, etc.)
     encoded_url = encode_url(url)
 
     # First check if the URL redirects to a magnet link
     # by manually following redirects (Req can't handle magnet: scheme)
-    case follow_to_final_url(encoded_url, indexer_name, cookie_header) do
+    case follow_to_final_url(encoded_url) do
       {:ok, {:magnet, magnet_url}} ->
         Logger.debug("URL redirected to magnet link")
         {:ok, {:magnet, magnet_url}}
 
       {:ok, {:http, final_url}} ->
-        # Download the actual torrent file with auth cookies, scoped to this
-        # indexer's own hosts (the final URL may be a different host than the
-        # one the request started at).
-        scoped_cookie_header = scoped_cookie_header(final_url, indexer_name, cookie_header)
-
-        # Req strips only `authorization` on a cross-origin redirect, never a
-        # manual `cookie` header, so a request carrying the cookie must not
-        # follow redirects: a 3xx here is a failed download.
-        req_opts =
-          if scoped_cookie_header != "",
-            do: [headers: [{"cookie", scoped_cookie_header}], redirect: false],
-            else: []
-
-        case Req.get(final_url, req_opts) do
+        case Req.get(final_url) do
           {:ok, %{status: 200, body: body}} when is_binary(body) ->
             # No body preview: a private torrent's announce URL holds the passkey.
             Logger.info("Successfully downloaded file (#{byte_size(body)} bytes)")
@@ -258,80 +197,15 @@ defmodule Mydia.Downloads.TorrentFetch do
     end
   end
 
-  # Download via FlareSolverr for Cloudflare-protected sites
-  defp download_via_flaresolverr(url, indexer_name, cookies) do
-    alias Mydia.Indexers.FlareSolverr
+  defp follow_to_final_url(url, redirects_remaining \\ 10)
 
-    if FlareSolverr.enabled?() do
-      # Pass cookies to FlareSolverr request, scoped to this indexer's own
-      # hosts. FlareSolverr used to receive the session unconditionally for
-      # any url at all; it now consults the same scope the direct path does.
-      cookies =
-        if cookies != [] and
-             not Indexers.cardigann_download_credential_allowed?(indexer_name, url) do
-          Logger.warning(
-            "Withholding indexer session cookies from #{log_origin(url)}: not a trusted origin for #{indexer_name}"
-          )
-
-          []
-        else
-          cookies
-        end
-
-      flaresolverr_opts =
-        if cookies != [] do
-          [cookies: cookies]
-        else
-          []
-        end
-
-      case FlareSolverr.get(url, flaresolverr_opts) do
-        {:ok, response} ->
-          body = response.solution.response
-
-          if is_binary(body) and byte_size(body) > 0 do
-            Logger.info("FlareSolverr downloaded file (#{byte_size(body)} bytes)")
-            classify_body(body)
-          else
-            Logger.error("FlareSolverr returned empty response for: #{log_origin(url)}")
-            {:error, {:download_failed, "Empty response from FlareSolverr"}}
-          end
-
-        {:error, reason} ->
-          Logger.error("FlareSolverr download failed: #{inspect(reason)}")
-          {:error, {:download_failed, flaresolverr_error_text(reason)}}
-      end
-    else
-      Logger.error("FlareSolverr required but not enabled/configured")
-      {:error, {:download_failed, "FlareSolverr required but not configured"}}
-    end
-  end
-
-  defp flaresolverr_error_text({category, message})
-       when is_atom(category) and is_binary(message),
-       do: "FlareSolverr: #{message}"
-
-  defp flaresolverr_error_text(:flaresolverr_busy),
-    do: "FlareSolverr: busy with other indexers; no request slot freed up in time"
-
-  defp flaresolverr_error_text(reason), do: "FlareSolverr error: #{inspect(reason)}"
-
-  defp follow_to_final_url(url, indexer_name, cookie_header, redirects_remaining \\ 10)
-
-  defp follow_to_final_url(_url, _indexer_name, _cookie_header, 0),
+  defp follow_to_final_url(_url, 0),
     do: {:error, :too_many_redirects}
 
-  defp follow_to_final_url(url, indexer_name, cookie_header, redirects_remaining) do
-    # Build request options with cookies scoped to this hop's own host - a
-    # cookie trusted at the previous hop must not follow a redirect off the
-    # indexer's origin.
-    req_opts =
-      [redirect: false] ++
-        cookie_header_opt(scoped_cookie_header(url, indexer_name, cookie_header))
-
+  defp follow_to_final_url(url, redirects_remaining) do
     # Try HEAD request first - use redirect: false to get redirect responses directly
     # instead of following them, which avoids exception handling
-    case Req.head(url, req_opts) do
+    case Req.head(url, redirect: false) do
       {:ok, %{status: status} = response} when status in 301..308 ->
         # This is a redirect response
         case get_location_header(response.headers) do
@@ -347,12 +221,7 @@ defmodule Mydia.Downloads.TorrentFetch do
               {:ok, {:magnet, location}}
             else
               # Follow the redirect, encoding the location URL to handle special characters
-              follow_to_final_url(
-                encode_url(location),
-                indexer_name,
-                cookie_header,
-                redirects_remaining - 1
-              )
+              follow_to_final_url(encode_url(location), redirects_remaining - 1)
             end
         end
 
@@ -362,7 +231,7 @@ defmodule Mydia.Downloads.TorrentFetch do
 
       {:ok, %{status: 405}} ->
         # HEAD not allowed, try GET as fallback
-        follow_to_final_url_with_get(url, indexer_name, cookie_header, redirects_remaining)
+        follow_to_final_url_with_get(url, redirects_remaining)
 
       {:ok, %{status: status, body: body}} ->
         body_preview =
@@ -383,14 +252,9 @@ defmodule Mydia.Downloads.TorrentFetch do
     end
   end
 
-  defp follow_to_final_url_with_get(url, indexer_name, cookie_header, redirects_remaining) do
+  defp follow_to_final_url_with_get(url, redirects_remaining) do
     # Fallback to GET when HEAD is not allowed
-    # Build request options with cookies scoped to this hop's own host
-    req_opts =
-      [redirect: false] ++
-        cookie_header_opt(scoped_cookie_header(url, indexer_name, cookie_header))
-
-    case Req.get(url, req_opts) do
+    case Req.get(url, redirect: false) do
       {:ok, %{status: status} = response} when status in 301..308 ->
         # This is a redirect response
         case get_location_header(response.headers) do
@@ -406,12 +270,7 @@ defmodule Mydia.Downloads.TorrentFetch do
               {:ok, {:magnet, location}}
             else
               # Follow the redirect, encoding the location URL to handle special characters
-              follow_to_final_url(
-                encode_url(location),
-                indexer_name,
-                cookie_header,
-                redirects_remaining - 1
-              )
+              follow_to_final_url(encode_url(location), redirects_remaining - 1)
             end
         end
 
@@ -438,31 +297,6 @@ defmodule Mydia.Downloads.TorrentFetch do
     end
   end
 
-  # Withholds the indexer's session cookie header from a request whose target
-  # is not one of the indexer's own hosts, per
-  # Indexers.cardigann_download_credential_allowed?/2. `download_url` is
-  # remote content chosen by the indexer's own search results (or a redirect
-  # from them), so this is consulted before every request that would carry
-  # the cookie - including once per redirect hop, since a hop can move the
-  # request off the indexer's origin. The request still goes out; withhold
-  # and continue rather than failing the download.
-  defp scoped_cookie_header(_url, _indexer_name, ""), do: ""
-
-  defp scoped_cookie_header(url, indexer_name, cookie_header) do
-    if Indexers.cardigann_download_credential_allowed?(indexer_name, url) do
-      cookie_header
-    else
-      Logger.warning(
-        "Withholding indexer session cookie from #{log_origin(url)}: not a trusted origin for #{indexer_name}"
-      )
-
-      ""
-    end
-  end
-
-  defp cookie_header_opt(""), do: []
-  defp cookie_header_opt(cookie_header), do: [headers: [{"cookie", cookie_header}]]
-
   defp get_location_header(headers) do
     Enum.find_value(headers, fn
       {key, [value | _]} when key in ["location", "Location"] -> value
@@ -474,53 +308,6 @@ defmodule Mydia.Downloads.TorrentFetch do
   @doc false
   def maybe_add_opt(opts, _key, nil), do: opts
   def maybe_add_opt(opts, key, value), do: Keyword.put(opts, key, value)
-
-  # Get download configuration for an indexer by name
-  # Returns a map with cookies (formatted as header string) and flaresolverr_enabled flag
-  defp get_indexer_download_config(nil) do
-    %{cookie_header: "", cookies: [], flaresolverr_enabled: false}
-  end
-
-  defp get_indexer_download_config(indexer_name) when is_binary(indexer_name) do
-    case Mydia.Indexers.get_cardigann_download_config(indexer_name) do
-      nil ->
-        %{cookie_header: "", cookies: [], flaresolverr_enabled: false}
-
-      config ->
-        %{
-          cookie_header: format_cookies_for_header(config.cookies),
-          cookies: config.cookies,
-          flaresolverr_enabled: config.flaresolverr_enabled
-        }
-    end
-  end
-
-  # Convert cookie list to header string
-  # Handles both map format (from FlareSolverr) and string format
-  defp format_cookies_for_header([]), do: ""
-
-  defp format_cookies_for_header(cookies) when is_list(cookies) do
-    cookies
-    |> Enum.map(&format_single_cookie/1)
-    |> Enum.filter(&(&1 != nil))
-    |> Enum.join("; ")
-  end
-
-  defp format_single_cookie(%{"name" => name, "value" => value}) when is_binary(name) do
-    "#{name}=#{value}"
-  end
-
-  defp format_single_cookie(%{name: name, value: value}) when is_binary(name) do
-    "#{name}=#{value}"
-  end
-
-  defp format_single_cookie(cookie) when is_binary(cookie) do
-    # Already a string like "name=value" or "name=value; path=/"
-    # Extract just the name=value part
-    cookie |> String.split(";") |> List.first() |> String.trim()
-  end
-
-  defp format_single_cookie(_), do: nil
 
   # Classifies a downloaded response body into a magnet link, a torrent/NZB
   # file, or an HTML page from which a magnet link can be scraped.
@@ -557,7 +344,7 @@ defmodule Mydia.Downloads.TorrentFetch do
     do: {:error, {:download_failed, "Empty response body"}}
 
   # Extracts a magnet link from HTML content
-  # This is used when FlareSolverr returns an HTML page (e.g., 1337x torrent detail page)
+  # This is used when an indexer returns an HTML page (e.g., a torrent detail page)
   # instead of a torrent file
   defp extract_magnet_from_html(html) when is_binary(html) do
     # Parse HTML and look for magnet links

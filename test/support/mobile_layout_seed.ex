@@ -13,7 +13,6 @@ defmodule MydiaWeb.MobileLayoutSeed do
     AccountsFixtures,
     CollectionsFixtures,
     DownloadsFixtures,
-    IndexersFixtures,
     MediaFixtures,
     Repo,
     SettingsFixtures
@@ -172,11 +171,6 @@ defmodule MydiaWeb.MobileLayoutSeed do
       title: @long_release,
       failure_reason: "Import failed: sample file detected, archive password protected",
       inserted_at: DateTime.utc_now()
-    })
-
-    IndexersFixtures.cardigann_definition_fixture(%{
-      indexer_id: "fictional-tracker-one",
-      name: "The Fictional Lantern Mirror Network"
     })
 
     SettingsFixtures.quality_profile_fixture(%{

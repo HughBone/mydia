@@ -20,7 +20,7 @@ defmodule Mix.Tasks.Mydia.TailwindInstall do
 
   @impl Mix.Task
   def run(_argv) do
-    # Not app.config: see Mix.Tasks.Mydia.CardigannGuest. A prod image build
+    # Not app.config: a prod image build
     # has no values for the deployment variables config/runtime.exs requires.
     Mix.Task.run("loadpaths")
     Mix.Task.run("loadconfig")

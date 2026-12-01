@@ -289,7 +289,6 @@ defmodule Mydia.Application do
       built_in_torrent_children() ++
       client_health_children() ++
       indexer_health_children() ++
-      cardigann_engine_children() ++
       media_server_health_children() ++
       plugin_instance_health_children() ++
       oban_children(oban_config) ++
@@ -308,15 +307,6 @@ defmodule Mydia.Application do
   def config_change(changed, _new, removed) do
     MydiaWeb.Endpoint.config_change(changed, removed)
     :ok
-  end
-
-  # The switcher decides whether the Prowlarr wasm engine runs, and starts it
-  # after boot when it was chosen; the built-in engine serves until it is
-  # ready. Nothing is started when Cardigann is off.
-  defp cardigann_engine_children do
-    if Mydia.Indexers.CardigannFeatureFlags.enabled?(),
-      do: [Mydia.Indexers.Cardigann.Wasm.Slots, Mydia.Indexers.Cardigann.EngineSwitcher],
-      else: []
   end
 
   # The built-in torrent client reads the configured download clients, so it

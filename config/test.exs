@@ -244,17 +244,3 @@ config :phoenix_live_view, :test_warnings, :raise
 # every Bypass search stub does not need an indexer-list stub too; tests of
 # the lookup turn it on per config with `options: %{privacy_lookup: true}`.
 config :mydia, :prowlarr_privacy_lookup, false
-
-# Compiling the Cardigann guest takes seconds and a few hundred MB, so tests
-# compile it on the first call rather than at boot.
-config :mydia, :cardigann_wasm_eager, false
-
-# The engine's download and precompiled cache live in a scratch directory, and
-# a download has nowhere to go: nothing may reach GitHub from the suite.
-config :mydia,
-  cardigann_cache_dir: Path.expand("../tmp/cardigann-test-cache", __DIR__),
-  cardigann_guest_base_url: "http://127.0.0.1:1/cardigann-guest"
-
-# The engine switcher drives this stand-in, so the application's own switcher
-# never starts a real wasm engine during the suite.
-config :mydia, :cardigann_wasm_engine_module, Mydia.Indexers.Cardigann.FakeWasmEngine

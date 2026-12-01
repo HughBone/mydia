@@ -1,6 +1,0 @@
-package wasi:clocks@0.2.6;
-
-world imports {
-    import monotonic-clock;
-    import wall-clock;
-}

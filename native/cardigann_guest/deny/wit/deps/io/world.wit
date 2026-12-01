@@ -1,6 +1,0 @@
-package wasi:io@0.2.6;
-
-world imports {
-    import streams;
-    import poll;
-}

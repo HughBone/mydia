@@ -37,13 +37,11 @@
       inherit (config) ciInternal;
 
       # What the app compile reads beyond elixirApp: test/support
-      # (elixirc_paths in the test env) and the Cardigann guest sources,
-      # which Mydia.Indexers.Cardigann.Wasm.Artifact hashes at compile time.
+      # (elixirc_paths in the test env).
       buildSet = fs.unions [
         sources.elixirApp
         sources.gettext
         (root + "/test/support")
-        (root + "/native/cardigann_guest")
       ];
 
       mixLib = import ./mix-lib.nix { inherit pkgs lib; };
@@ -57,9 +55,6 @@
         # with Application.compile_env) matches the build's.
         MYDIA_PREBUILT_NIFS = "1";
         MYDIA_PREBUILT_PLUGINS = "1";
-        # The :cardigann_guest compiler only downloads in the dev env
-        # already; this makes the skip explicit, as in the package.
-        MYDIA_SKIP_CARDIGANN_FETCH = "1";
       };
 
       nativeBuildInputs = [ beamPackages.erlang beamPackages.elixir ];
@@ -197,8 +192,8 @@
       # the app's beams itself; dialyxir only checks the PLT against the lock
       # and the application list, which match there.
       #
-      # The project's compiler list names :plugins and :cardigann_guest,
-      # whose task modules are compiled from lib/mix/tasks/compile/ into the
+      # The project's compiler list names :plugins, whose task module is
+      # compiled from lib/mix/tasks/compile/ into the
       # app's ebin. No-op stand-ins go to the same place: compile.all prunes
       # every other code path (MIX_PATH, -pa) before it looks the compilers
       # up. They are the only :mydia modules in the PLT, and the real ones
@@ -211,12 +206,6 @@
       # with), are not findings, and do not fail the build.
       compilerStubs = pkgs.writeText "mix-compiler-stubs.ex" ''
         defmodule Mix.Tasks.Compile.Plugins do
-          use Mix.Task.Compiler
-          @impl true
-          def run(_argv), do: {:noop, []}
-        end
-
-        defmodule Mix.Tasks.Compile.CardigannGuest do
           use Mix.Task.Compiler
           @impl true
           def run(_argv), do: {:noop, []}

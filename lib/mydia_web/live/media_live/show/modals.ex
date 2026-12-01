@@ -776,7 +776,6 @@ defmodule MydiaWeb.MediaLive.Show.Modals do
   # bar; the comment on it below says why this is not `results_empty?`.
   attr :raw_results_empty?, :boolean, default: true
   attr :indexer_progress, :map, default: %{}
-  attr :cardigann_summary, Mydia.Indexers.CardigannSummary, default: nil
   attr :streams, :map, required: true
   attr :quality_filters, :list, default: []
   attr :source_filters, :list, default: []
@@ -949,7 +948,6 @@ defmodule MydiaWeb.MediaLive.Show.Modals do
             <div class="px-4 pt-3">
               <.indexer_search_status
                 progress={@indexer_progress}
-                cardigann={@cardigann_summary}
                 retry_event="retry_indexer"
                 retest_paused_event="retest_paused"
               />

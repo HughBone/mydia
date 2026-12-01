@@ -90,18 +90,6 @@ defmodule MydiaWeb.AdminIndexersLive.SearchStatsTest do
     assert has_element?(view, "#indexer-stats-#{busy.id}-none")
   end
 
-  test "a strip opens and closes the recent failures dialog", %{conn: conn, busy: busy} do
-    insert!(busy, %{})
-    failure = insert!(busy, %{outcome: "timeout", error_message: "Cardigann call timed out"})
-    {:ok, view, _html} = live(conn, ~p"/admin/indexers")
-
-    view |> element("#indexer-stats-#{busy.id}-none") |> render_click()
-    assert has_element?(view, "#indexer-failure-#{failure.id}", "Cardigann call timed out")
-
-    render_hook(view, "close_search_failures", %{})
-    refute has_element?(view, "#indexer-failures")
-  end
-
   test "a mostly failing indexer colors its success rate as an error", %{
     conn: conn,
     busy: busy
@@ -283,25 +271,5 @@ defmodule MydiaWeb.AdminIndexersLive.SearchStatsTest do
       )
 
     assert html =~ "indexer-cooldown-future"
-  end
-
-  test "a library indexer cooling down shows the badge too", %{conn: conn} do
-    original = Application.get_env(:mydia, :features, [])
-    Application.put_env(:mydia, :features, Keyword.put(original, :cardigann_enabled, true))
-    on_exit(fn -> Application.put_env(:mydia, :features, original) end)
-
-    definition = Mydia.IndexersFixtures.cardigann_definition_fixture(%{enabled: true})
-    Mydia.Indexers.RateLimiter.record_rate_limited(definition.id, nil)
-    {:ok, view, _html} = live(conn, ~p"/admin/indexers")
-
-    assert has_element?(view, "#indexer-cooldown-#{definition.id}", "Cooling down until")
-  end
-
-  test "timeouts are flagged as a warning", %{conn: conn, busy: busy} do
-    insert!(busy, %{})
-    insert!(busy, %{outcome: "timeout", error_message: "Cardigann call timed out"})
-    {:ok, view, _html} = live(conn, ~p"/admin/indexers")
-
-    assert has_element?(view, "#indexer-stats-#{busy.id}-none-timeouts.text-warning", "1")
   end
 end

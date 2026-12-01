@@ -28,16 +28,9 @@ defmodule Mydia.Indexers do
   alias Mydia.Indexers.{ResultDedup, SearchGate, TrackerLimits, TrackerSightings}
   alias Mydia.Indexers.SearchStats
   alias Mydia.Indexers.ReleaseRanker
-  alias Mydia.Indexers.CardigannDefinition
-  alias Mydia.Indexers.CardigannAuth
-  alias Mydia.Indexers.CardigannDownload
-  alias Mydia.Indexers.CardigannParser
-  alias Mydia.Indexers.Cardigann.CredentialScope
   alias Mydia.Indexers.Structs.IndexerProgress
   alias Mydia.Indexers.Structs.PausedIndexer
   alias Mydia.Settings
-  alias Mydia.Repo
-  import Ecto.Query
 
   @doc """
   Registers all known indexer adapters with the registry.
@@ -51,7 +44,6 @@ defmodule Mydia.Indexers do
     - `:prowlarr` - Prowlarr indexer aggregator
     - `:jackett` - Jackett indexer proxy
     - `:newznab` - Generic Newznab Usenet indexer (including NZBHydra2)
-    - `:cardigann` - Native Cardigann support (`CARDIGANN_ENGINE` picks the engine)
   """
   @spec register_adapters() :: :ok
   def register_adapters do
@@ -61,7 +53,6 @@ defmodule Mydia.Indexers do
     Adapter.Registry.register(:prowlarr, Mydia.Indexers.Adapter.Prowlarr)
     Adapter.Registry.register(:jackett, Mydia.Indexers.Adapter.Jackett)
     Adapter.Registry.register(:newznab, Mydia.Indexers.Adapter.Newznab)
-    Adapter.Registry.register(:cardigann, Mydia.Indexers.CardigannFeatureFlags.adapter())
 
     Logger.info("Indexer adapter registration complete")
     :ok
@@ -188,28 +179,14 @@ defmodule Mydia.Indexers do
     on_indexer_result = Keyword.get(opts, :on_indexer_result, fn _progress -> :ok end)
 
     enabled_indexers = Enum.filter(Settings.list_indexer_configs(), & &1.enabled)
-    cardigann_configs = get_enabled_cardigann_configs()
 
-    {enabled_indexers, cardigann_configs} =
+    all_indexers =
       if indexer_ids do
         indexer_id_set = MapSet.new(indexer_ids)
-
-        filtered_indexers =
-          Enum.filter(enabled_indexers, fn indexer ->
-            MapSet.member?(indexer_id_set, indexer.id)
-          end)
-
-        filtered_cardigann =
-          Enum.filter(cardigann_configs, fn config ->
-            MapSet.member?(indexer_id_set, config.id)
-          end)
-
-        {filtered_indexers, filtered_cardigann}
+        Enum.filter(enabled_indexers, &MapSet.member?(indexer_id_set, &1.id))
       else
-        {enabled_indexers, cardigann_configs}
+        enabled_indexers
       end
-
-    all_indexers = enabled_indexers ++ cardigann_configs
 
     if all_indexers == [] do
       Logger.info("No enabled indexers found for query: #{query}")
@@ -311,7 +288,7 @@ defmodule Mydia.Indexers do
 
       Logger.info(
         "Search completed: query=#{query}, indexers=#{total}, " <>
-          "cardigann=#{length(cardigann_configs)}, results=#{length(results)}, " <>
+          "results=#{length(results)}, " <>
           "errors=#{length(indexer_errors)}, time=#{total_time}ms"
       )
 
@@ -589,38 +566,6 @@ defmodule Mydia.Indexers do
     _ in [Ecto.NoResultsError, RuntimeError] -> {:error, "Indexer not found"}
   end
 
-  # Fetches enabled Cardigann definitions and converts them to adapter config format
-  defp get_enabled_cardigann_configs do
-    alias Mydia.Indexers.CardigannFeatureFlags
-
-    if CardigannFeatureFlags.enabled?() do
-      list_cardigann_definitions(enabled: true)
-      |> Enum.map(&cardigann_config/1)
-    else
-      []
-    end
-  end
-
-  # Converts a CardigannDefinition to the config map expected by the Cardigann adapter
-  @doc false
-  @spec cardigann_config(CardigannDefinition.t()) :: map()
-  def cardigann_config(%CardigannDefinition{} = definition) do
-    %{
-      id: definition.id,
-      type: :cardigann,
-      name: definition.name,
-      indexer_id: definition.indexer_id,
-      enabled: definition.enabled,
-      user_settings: definition.config || %{},
-      rate_limit: get_default_cardigann_rate_limit()
-    }
-  end
-
-  defp get_default_cardigann_rate_limit do
-    Application.get_env(:mydia, :indexer_search, [])
-    |> Keyword.get(:default_cardigann_rate_limit, 3)
-  end
-
   # Defaults to searching every selected indexer at once, capped at 16. The
   # previous default of 2 meant six indexers at a normal 30s response took 90
   # seconds even when all were healthy, and a single wedged indexer held one of
@@ -633,7 +578,7 @@ defmodule Mydia.Indexers do
   end
 
   # 4x a normal 30s response: a backstop against a wedged connection, not a
-  # latency budget. The Cardigann wasm adapter spends it across mirrors.
+  # latency budget.
   @doc false
   def search_deadline_ms(opts) do
     Keyword.get(opts, :deadline_ms) ||
@@ -709,8 +654,8 @@ defmodule Mydia.Indexers do
 
   # Drops NZB results younger than `config.min_post_age_minutes`. No-op when
   # the config has no setting (nil/0) or the value isn't a positive integer,
-  # so Cardigann definitions and indexer configs that left the field blank
-  # both pass through unchanged. Torrent results and NZB results without a
+  # so indexer configs that left the field blank pass through
+  # unchanged. Torrent results and NZB results without a
   # parsed `usenet_date` are always kept — the filter is opt-in per indexer.
   defp reject_too_fresh_nzbs_for_config(results, config) do
     case Map.get(config, :min_post_age_minutes) do
@@ -839,405 +784,4 @@ defmodule Mydia.Indexers do
   defp default_port("https"), do: 443
   defp default_port("http"), do: 80
   defp default_port(_), do: 80
-
-  ## Cardigann Definition Management
-
-  @doc """
-  Lists all Cardigann definitions with optional filtering.
-
-  ## Options
-    - `:type` - Filter by indexer type ("public", "private", "semi-private")
-    - `:language` - Filter by language code (e.g., "en-US")
-    - `:enabled` - Filter by enabled status (true/false)
-    - `:in_library` - Filter by library membership (true/false)
-    - `:search` - Search by name or description (case-insensitive)
-
-  ## Examples
-
-      iex> Mydia.Indexers.list_cardigann_definitions()
-      [%CardigannDefinition{}, ...]
-
-      iex> Mydia.Indexers.list_cardigann_definitions(type: "public", enabled: true)
-      [%CardigannDefinition{}, ...]
-  """
-  @spec list_cardigann_definitions(keyword()) :: [CardigannDefinition.t()]
-  def list_cardigann_definitions(opts \\ []) do
-    query = from(d in CardigannDefinition, order_by: [asc: d.name])
-
-    query
-    |> apply_cardigann_filters(opts)
-    |> Repo.all()
-  end
-
-  @doc """
-  Gets a single Cardigann definition by ID.
-
-  Raises `Ecto.NoResultsError` if the definition does not exist.
-  """
-  @spec get_cardigann_definition!(binary()) :: CardigannDefinition.t()
-  def get_cardigann_definition!(id) do
-    Repo.get!(CardigannDefinition, id)
-  end
-
-  @doc """
-  Gets a single Cardigann definition by indexer_id.
-
-  Returns nil if the definition does not exist.
-  """
-  @spec get_cardigann_definition_by_indexer_id(binary()) :: CardigannDefinition.t() | nil
-  def get_cardigann_definition_by_indexer_id(indexer_id) do
-    Repo.get_by(CardigannDefinition, indexer_id: indexer_id)
-  end
-
-  @doc """
-  Gets a single Cardigann definition by name.
-
-  Returns nil if the definition does not exist.
-  """
-  @spec get_cardigann_definition_by_name(binary()) :: CardigannDefinition.t() | nil
-  def get_cardigann_definition_by_name(name) do
-    Repo.get_by(CardigannDefinition, name: name)
-  end
-
-  @doc """
-  Gets authentication cookies for a Cardigann indexer by name.
-
-  Returns a list of cookie strings if the indexer has an active session,
-  or an empty list if no session exists or authentication is not required.
-  """
-  @spec get_cardigann_auth_cookies(binary()) :: [binary()]
-  def get_cardigann_auth_cookies(indexer_name) do
-    case get_cardigann_definition_by_name(indexer_name) do
-      nil ->
-        []
-
-      definition ->
-        # get_stored_session/1 always coalesces cookies to a list before
-        # returning {:ok, session}, so there is no nil case to fall back on.
-        case CardigannAuth.get_stored_session(definition.id) do
-          {:ok, session} -> session.cookies
-          {:error, _} -> []
-        end
-    end
-  end
-
-  @doc """
-  Gets download configuration for a Cardigann indexer by name.
-
-  Returns a map with:
-  - `:cookies` - List of authentication cookies
-  - `:flaresolverr_enabled` - Whether FlareSolverr is required for this indexer
-
-  Returns nil if indexer not found.
-  """
-  @spec get_cardigann_download_config(binary()) ::
-          %{cookies: [binary()], flaresolverr_enabled: boolean()} | nil
-  def get_cardigann_download_config(indexer_name) do
-    case get_cardigann_definition_by_name(indexer_name) do
-      nil ->
-        nil
-
-      definition ->
-        # get_stored_session/1 always coalesces cookies to a list before
-        # returning {:ok, session}, so there is no nil case to fall back on.
-        cookies =
-          case CardigannAuth.get_stored_session(definition.id) do
-            {:ok, session} -> session.cookies
-            {:error, _} -> []
-          end
-
-        %{
-          cookies: cookies,
-          flaresolverr_enabled: definition.flaresolverr_enabled || false
-        }
-    end
-  end
-
-  @doc """
-  Resolves a download URL through a Cardigann indexer's `download:` block.
-
-  Definitions for sites that do not serve a `.torrent` at the row's link
-  describe how to derive the real download instead - a metadata request, an
-  infohash to build a magnet from, or a selector pointing at the true link.
-  Grabbing such an indexer without this step fetches a landing page and fails.
-
-  Returns `:not_applicable` when the indexer is unknown, is not a Cardigann
-  definition, or has no `download:` block to act on, in which case the caller
-  should fetch the URL directly as before.
-
-  ## Examples
-
-      iex> resolve_cardigann_download("MagnetDownload", "https://site/info/123")
-      {:ok, {:magnet, "magnet:?xt=urn:btih:..."}}
-
-      iex> resolve_cardigann_download("SomeTorrentSite", "https://site/dl/123")
-      :not_applicable
-  """
-  @spec resolve_cardigann_download(binary() | nil, binary()) ::
-          {:ok, {:magnet, binary()} | {:link, binary()}} | {:error, term()} | :not_applicable
-  def resolve_cardigann_download(nil, _download_url), do: :not_applicable
-
-  def resolve_cardigann_download(indexer_name, download_url) when is_binary(indexer_name) do
-    with %CardigannDefinition{} = definition <- get_cardigann_definition_by_name(indexer_name),
-         {:ok, parsed} <- CardigannParser.parse_definition(definition.definition) do
-      CardigannDownload.resolve(parsed, download_url, %{
-        cookies: get_cardigann_auth_cookies(indexer_name),
-        base_url: definition.active_link,
-        # The credential scope renders absolute `{{ .Config.apiurl }}` paths, so
-        # it needs the operator's settings. Without them an API host reached
-        # through a setting would fall outside the scope and lose its session.
-        config: definition.config || %{}
-      })
-    else
-      nil ->
-        :not_applicable
-
-      {:error, reason} ->
-        Logger.warning(
-          "Could not parse Cardigann definition for #{indexer_name}: #{inspect(reason)}"
-        )
-
-        :not_applicable
-    end
-  end
-
-  def resolve_cardigann_download(_indexer_name, _download_url), do: :not_applicable
-
-  @doc """
-  True when `download_url` may receive the named indexer's session cookies,
-  per `Cardigann.CredentialScope`: the URL's origin must be one of the
-  definition's own hosts, and the URL must not be cleartext to a
-  non-loopback host.
-
-  `download_url` is a release's download link, chosen by the indexer's own
-  search results (or a redirect from them) rather than by the operator, so
-  this is the same scope check the search and auth paths already apply
-  before attaching a session cookie. Callers on the download path (see
-  `Mydia.Downloads.Queue`) consult it per request - including once per
-  redirect hop, since a hop can move the request off the indexer's origin.
-
-  Returns `false` for an unknown or unparseable indexer, which withholds
-  the credential rather than leaking it.
-  """
-  @spec cardigann_download_credential_allowed?(binary() | nil, binary()) :: boolean()
-  def cardigann_download_credential_allowed?(nil, _download_url), do: false
-
-  def cardigann_download_credential_allowed?(indexer_name, download_url)
-      when is_binary(indexer_name) do
-    with %CardigannDefinition{} = definition <- get_cardigann_definition_by_name(indexer_name),
-         {:ok, parsed} <- CardigannParser.parse_definition(definition.definition) do
-      trusted_origins = CredentialScope.trusted_origins(parsed, definition.config || %{})
-
-      not CredentialScope.cleartext?(download_url) and
-        CredentialScope.allows?(trusted_origins, download_url)
-    else
-      _ -> false
-    end
-  end
-
-  def cardigann_download_credential_allowed?(_indexer_name, _download_url), do: false
-
-  defdelegate add_cardigann_definition(definition), to: Mydia.Indexers.CardigannLibrary, as: :add
-
-  defdelegate remove_cardigann_definition(definition),
-    to: Mydia.Indexers.CardigannLibrary,
-    as: :remove
-
-  defdelegate enable_cardigann_definition(definition),
-    to: Mydia.Indexers.CardigannLibrary,
-    as: :enable
-
-  defdelegate disable_cardigann_definition(definition),
-    to: Mydia.Indexers.CardigannLibrary,
-    as: :disable
-
-  @doc """
-  Updates the configuration for a Cardigann definition (credentials, etc.).
-
-  ## Examples
-
-      iex> configure_cardigann_definition(definition, %{username: "user", password: "pass"})
-      {:ok, %CardigannDefinition{config: %{username: "user", ...}}}
-  """
-  @spec configure_cardigann_definition(CardigannDefinition.t(), map()) ::
-          {:ok, CardigannDefinition.t()} | {:error, Ecto.Changeset.t()}
-  defdelegate configure_cardigann_definition(definition, config),
-    to: Mydia.Indexers.CardigannLibrary,
-    as: :configure
-
-  @doc """
-  Tests the connection to a Cardigann indexer definition.
-
-  This validates that the indexer is reachable and properly configured.
-
-  ## Examples
-
-      iex> test_cardigann_definition(definition)
-      {:ok, %{success: true, status: "healthy", ...}}
-  """
-  @spec test_cardigann_definition(CardigannDefinition.t()) :: {:ok, map()} | {:error, term()}
-  def test_cardigann_definition(%CardigannDefinition{} = definition) do
-    alias Mydia.Indexers.CardigannHealthCheck
-
-    CardigannHealthCheck.execute_health_check(definition)
-  end
-
-  @doc """
-  Tests connection to a Cardigann indexer by ID.
-
-  Performs a test search to verify connectivity, authentication, and response.
-  Updates the health status in the database.
-
-  ## Examples
-
-      iex> test_cardigann_connection("abc-123")
-      {:ok, %{success: true, status: "healthy", ...}}
-  """
-  @spec test_cardigann_connection(binary()) :: {:ok, map()} | {:error, term()}
-  def test_cardigann_connection(definition_id) when is_binary(definition_id) do
-    alias Mydia.Indexers.CardigannHealthCheck
-
-    CardigannHealthCheck.test_connection(definition_id)
-  end
-
-  @doc """
-  Counts Cardigann definitions by status.
-
-  Returns a map with counts for enabled, disabled, and total definitions.
-
-  ## Examples
-
-      iex> count_cardigann_definitions()
-      %{total: 100, enabled: 25, disabled: 75}
-  """
-  @spec count_cardigann_definitions() :: %{
-          total: non_neg_integer(),
-          enabled: non_neg_integer(),
-          disabled: non_neg_integer()
-        }
-  def count_cardigann_definitions do
-    total = Repo.aggregate(CardigannDefinition, :count, :id)
-    enabled = Repo.aggregate(from(d in CardigannDefinition, where: d.enabled), :count, :id)
-
-    %{
-      total: total,
-      enabled: enabled,
-      disabled: total - enabled
-    }
-  end
-
-  ## FlareSolverr Functions
-
-  @doc """
-  Updates the FlareSolverr settings for a Cardigann definition.
-
-  ## Examples
-
-      iex> update_flaresolverr_settings(definition, %{flaresolverr_enabled: true})
-      {:ok, %CardigannDefinition{flaresolverr_enabled: true}}
-  """
-  @spec update_flaresolverr_settings(CardigannDefinition.t(), map()) ::
-          {:ok, CardigannDefinition.t()} | {:error, Ecto.Changeset.t()}
-  def update_flaresolverr_settings(%CardigannDefinition{} = definition, attrs) do
-    definition
-    |> CardigannDefinition.flaresolverr_changeset(attrs)
-    |> Repo.update()
-  end
-
-  @doc """
-  Sets whether a Cardigann definition requires FlareSolverr.
-
-  This is typically set automatically when Cloudflare challenges are detected.
-
-  ## Examples
-
-      iex> set_flaresolverr_required(definition, true)
-      {:ok, %CardigannDefinition{flaresolverr_required: true}}
-  """
-  @spec set_flaresolverr_required(CardigannDefinition.t(), boolean()) ::
-          {:ok, CardigannDefinition.t()} | {:error, Ecto.Changeset.t()}
-  def set_flaresolverr_required(%CardigannDefinition{} = definition, required?)
-      when is_boolean(required?) do
-    update_flaresolverr_settings(definition, %{flaresolverr_required: required?})
-  end
-
-  @doc """
-  Lists all Cardigann definitions that have FlareSolverr enabled.
-
-  ## Examples
-
-      iex> list_flaresolverr_enabled_definitions()
-      [%CardigannDefinition{flaresolverr_enabled: true}, ...]
-  """
-  @spec list_flaresolverr_enabled_definitions() :: [CardigannDefinition.t()]
-  def list_flaresolverr_enabled_definitions do
-    from(d in CardigannDefinition,
-      where: d.flaresolverr_enabled == true,
-      order_by: [asc: d.name]
-    )
-    |> Repo.all()
-  end
-
-  @doc """
-  Lists all Cardigann definitions that require FlareSolverr.
-
-  ## Examples
-
-      iex> list_flaresolverr_required_definitions()
-      [%CardigannDefinition{flaresolverr_required: true}, ...]
-  """
-  @spec list_flaresolverr_required_definitions() :: [CardigannDefinition.t()]
-  def list_flaresolverr_required_definitions do
-    from(d in CardigannDefinition,
-      where: d.flaresolverr_required == true,
-      order_by: [asc: d.name]
-    )
-    |> Repo.all()
-  end
-
-  ## Private Cardigann Helpers
-
-  defp apply_cardigann_filters(query, []), do: query
-
-  defp apply_cardigann_filters(query, [{:type, type} | rest]) when is_binary(type) do
-    query
-    |> where([d], d.type == ^type)
-    |> apply_cardigann_filters(rest)
-  end
-
-  defp apply_cardigann_filters(query, [{:language, language} | rest]) when is_binary(language) do
-    query
-    |> where([d], d.language == ^language)
-    |> apply_cardigann_filters(rest)
-  end
-
-  defp apply_cardigann_filters(query, [{:enabled, enabled} | rest]) when is_boolean(enabled) do
-    query
-    |> where([d], d.enabled == ^enabled)
-    |> apply_cardigann_filters(rest)
-  end
-
-  defp apply_cardigann_filters(query, [{:in_library, in_library} | rest])
-       when is_boolean(in_library) do
-    query
-    |> where([d], d.in_library == ^in_library)
-    |> apply_cardigann_filters(rest)
-  end
-
-  defp apply_cardigann_filters(query, [{:search, search_term} | rest])
-       when is_binary(search_term) do
-    search_pattern = "%#{String.downcase(search_term)}%"
-
-    query
-    |> where(
-      [d],
-      like(fragment("lower(?)", d.name), ^search_pattern) or
-        like(fragment("lower(?)", d.description), ^search_pattern)
-    )
-    |> apply_cardigann_filters(rest)
-  end
-
-  defp apply_cardigann_filters(query, [_unknown | rest]) do
-    apply_cardigann_filters(query, rest)
-  end
 end

@@ -1,21 +1,12 @@
 <Layouts.app {assigns}>
-  <.admin_page page={:indexers} count={length(@indexers) + length(@library_indexers)}>
+  <.admin_page page={:indexers} count={length(@indexers)}>
     <:actions>
-      <MydiaWeb.AdminIndexersLive.Components.header_actions
-        cardigann_enabled={@cardigann_enabled}
-        library_indexer_stats={@library_indexer_stats}
-      />
+      <MydiaWeb.AdminIndexersLive.Components.header_actions />
     </:actions>
     <MydiaWeb.AdminIndexersLive.Components.indexers_tab
       display={@time_display}
       indexers={@indexers}
       indexer_health={@indexer_health}
-      library_indexers={@library_indexers}
-      library_indexer_stats={@library_indexer_stats}
-      cardigann_enabled={@cardigann_enabled}
-      cardigann_engine={@cardigann_engine}
-      cardigann_cache_bytes={@cardigann_cache_bytes}
-      cardigann_engine_expanded={@cardigann_engine_expanded}
       flaresolverr={@flaresolverr}
       flaresolverr_status={@flaresolverr_status}
       retesting_paused={@retesting_paused}
@@ -29,6 +20,5 @@
       failures={@search_failures}
       display={@time_display}
     />
-    <MydiaWeb.AdminIndexersLive.LoginComponents.login_prompt {assigns} />
   </.admin_page>
 </Layouts.app>

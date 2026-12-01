@@ -267,7 +267,6 @@ defmodule Mydia.Config.Loader do
       flaresolverr: Mydia.Config.Env.FlareSolverrEnv.load(),
       proxy: Mydia.Config.Env.ProxyEnv.load(),
       built_in_torrent: Mydia.Config.Env.BuiltInTorrentEnv.load(),
-      cardigann: Mydia.Config.Env.CardigannEnv.load(),
       remote_access: Mydia.Config.Env.RemoteAccessEnv.load(),
       download_clients: Mydia.Config.Loader.DownloadClientEnv.load(),
       indexers: load_indexers_env(),

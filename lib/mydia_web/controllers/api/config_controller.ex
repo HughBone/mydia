@@ -14,7 +14,6 @@ defmodule MydiaWeb.Api.ConfigController do
 
   use MydiaWeb, :controller
 
-  alias Mydia.Indexers.Cardigann.{EngineSetting, EngineSwitcher}
   alias Mydia.Player.RemoteAccess, as: RemoteAccessSwitch
   alias Mydia.Settings
   require Logger
@@ -124,9 +123,6 @@ defmodule MydiaWeb.Api.ConfigController do
         validated_data = Ecto.Changeset.apply_changes(changeset)
 
         cond do
-          key == EngineSetting.setting_key() ->
-            update_cardigann_engine(conn, validated_data.value)
-
           key == RemoteAccessSwitch.relay_setting_key() ->
             apply_relay_urls(
               conn,
@@ -164,7 +160,6 @@ defmodule MydiaWeb.Api.ConfigController do
       })
     else
       cond do
-        key == EngineSetting.setting_key() -> reset_cardigann_engine(conn)
         key == RemoteAccessSwitch.relay_setting_key() -> apply_relay_urls(conn, [])
         true -> delete_config_override(conn, key)
       end
@@ -238,61 +233,6 @@ defmodule MydiaWeb.Api.ConfigController do
 
   ## Private Functions
 
-  # The engine choice only takes effect through the switcher, which saves the
-  # row and applies it at runtime; a plain row write would wait for a restart.
-  defp update_cardigann_engine(conn, value) do
-    case parse_cardigann_engine(value) do
-      {:ok, engine} ->
-        user = Guardian.Plug.current_resource(conn)
-        apply_cardigann_engine(conn, engine, updated_by_id: user && user.id)
-
-      :error ->
-        conn
-        |> put_status(:unprocessable_entity)
-        |> json(%{
-          error: "Validation failed",
-          details: %{value: ["must be one of: builtin, prowlarr"]}
-        })
-    end
-  end
-
-  # Resets to the default engine. The switcher keeps a "builtin" row rather
-  # than deleting it, so the runtime and the stored choice stay in step.
-  defp reset_cardigann_engine(conn), do: apply_cardigann_engine(conn, :builtin, [])
-
-  defp apply_cardigann_engine(conn, engine, opts) do
-    case EngineSwitcher.switch(engine, opts) do
-      :ok ->
-        Logger.info("Cardigann engine switched", engine: engine)
-
-        json(conn, %{
-          message: "Cardigann engine set to #{engine}",
-          data: %{
-            key: EngineSetting.setting_key(),
-            value: Atom.to_string(engine),
-            category: :cardigann,
-            source: "database"
-          }
-        })
-
-      {:error, :env_locked} ->
-        conn
-        |> put_status(:forbidden)
-        |> json(%{
-          error:
-            "Cannot update setting controlled by environment variable. " <>
-              "Remove the environment variable to allow UI/API configuration."
-        })
-
-      {:error, reason} ->
-        Logger.error("Failed to switch Cardigann engine", reason: inspect(reason))
-
-        conn
-        |> put_status(:unprocessable_entity)
-        |> json(%{error: "Failed to switch engine"})
-    end
-  end
-
   # Through Mydia.Player.RemoteAccess rather than a plain row write, so a
   # non-https URL is refused before it can fail the next config reload, and
   # a running p2p node restarts onto the new relays. An empty list clears.
@@ -347,10 +287,6 @@ defmodule MydiaWeb.Api.ConfigController do
       }
     })
   end
-
-  defp parse_cardigann_engine("builtin"), do: {:ok, :builtin}
-  defp parse_cardigann_engine("prowlarr"), do: {:ok, :prowlarr}
-  defp parse_cardigann_engine(_), do: :error
 
   defp perform_update(conn, key, value, description) do
     path = parse_config_key(key)
@@ -535,8 +471,7 @@ defmodule MydiaWeb.Api.ConfigController do
       "media.tv_path" => "TV_PATH",
       "logging.level" => "LOG_LEVEL",
       "remote_access.enabled" => "ENABLE_REMOTE_ACCESS",
-      "remote_access.relay_urls" => "IROH_RELAY_URL",
-      "cardigann.engine" => "CARDIGANN_ENGINE"
+      "remote_access.relay_urls" => "IROH_RELAY_URL"
     }
 
     Map.get(mapping, key) || Map.get(@built_in_torrent_env_vars, key)
@@ -560,8 +495,7 @@ defmodule MydiaWeb.Api.ConfigController do
          :database,
          :logging,
          :oban,
-         :remote_access,
-         :cardigann
+         :remote_access
        ] do
       category_atom
     else

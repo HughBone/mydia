@@ -24,15 +24,15 @@
 #   `mix credo` as a subprocess, which runs the check itself.
 #
 # Then run Mix with the build's compile-time environment, or Mix recompiles
-# the app: MIX_ENV=test, MYDIA_PREBUILT_NIFS=1, MYDIA_PREBUILT_PLUGINS=1,
-# MYDIA_SKIP_CARDIGANN_FETCH=1 and no DATABASE_TYPE (SQLite), on the same
+# the app: MIX_ENV=test, MYDIA_PREBUILT_NIFS=1, MYDIA_PREBUILT_PLUGINS=1
+# and no DATABASE_TYPE (SQLite), on the same
 # Elixir and OTP. `nix develop .#ci` sets all of it; devenv has the same
 # Elixir and OTP (both resolve beam-version.nix on flake.lock's nixpkgs) and
 # the caller exports the variables. Do not run `mix deps.get`: deps/ is
 # complete, and the build is offline-compiled from deps.nix.
 #
 # What the build lacks: priv/static/assets (run `mix assets.deploy`, which
-# needs node_modules from `npm ci --prefix assets`) and the Cardigann guest.
+# needs node_modules from `npm ci --prefix assets`).
 set -euo pipefail
 
 # --mount (CI): bind-mount the current checkout at /build/source with sudo

@@ -12,7 +12,7 @@ defmodule Mydia.NoRawDownloadUrlTest do
   shows `Mydia.Downloads.Client.Helpers.redact_url/1` of it.
 
   Search and fetch URLs carry credentials too: an indexer's `apikey`, a
-  Prowlarr key, a tracker passkey in a Cardigann download link. So the log
+  Prowlarr key, a tracker passkey in a download link. So the log
   rule covers every URL, not only `download_url`.
 
   This test reads the source rather than exercising code paths, so it covers
@@ -47,18 +47,12 @@ defmodule Mydia.NoRawDownloadUrlTest do
     "lib/mydia/plugins.ex" => true,
     "lib/mydia/plugins/declared_sources.ex" => true,
     "lib/mydia/plugins/runtime_instances.ex" => true,
-    # Cardigann definitions come from a public GitHub repository.
-    "lib/mydia/indexers/definition_sync.ex" => true,
     # Relay and public-IP service URLs are Mydia's own or public endpoints.
     "lib/mydia/p2p/server.ex" => true,
     "lib/mydia/remote_access/direct_urls.ex" => true,
-    # The Flutter dev proxy points at a localhost dev server.
-    "lib/mydia_web/channels/player_dev_socket.ex" => true,
     # Crash reports and subtitles go to metadata-relay, which takes no key in the URL.
     "lib/mydia/crash_reporter/sender.ex" => true,
-    "lib/mydia/subtitles/client/metadata_relay.ex" => true,
-    # The Cardigann guest is downloaded from a public, pinned release URL.
-    "lib/mydia/indexers/cardigann/wasm/delivery.ex" => true
+    "lib/mydia/subtitles/client/metadata_relay.ex" => true
   }
 
   test "no Logger call or HEEx interpolation exposes a raw URL" do
@@ -108,7 +102,7 @@ defmodule Mydia.NoRawDownloadUrlTest do
                source_violations(~S"""
                Logger.debug("Jackett search: #{url}")
                Logger.debug("Newznab test connection: #{full_url}")
-               Logger.info("Cardigann http #{req.url}")
+               Logger.info("Indexer http #{req.url}")
                Logger.warning("fetch failed", release_url: release_url)
                """)
     end

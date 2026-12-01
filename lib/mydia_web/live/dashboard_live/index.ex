@@ -125,7 +125,6 @@ defmodule MydiaWeb.DashboardLive.Index do
     |> assign(:trash_summary, %{count: 0, bytes: 0})
     |> assign(:flaresolverr_enabled, false)
     |> assign(:flaresolverr_status, :checking)
-    |> assign(:cardigann_summary, nil)
   end
 
   defp load_widget(socket, :library_stats) do

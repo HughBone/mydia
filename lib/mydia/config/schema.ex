@@ -62,7 +62,6 @@ defmodule Mydia.Config.Schema do
           flaresolverr: __MODULE__.FlareSolverr.t() | nil,
           proxy: __MODULE__.Proxy.t() | nil,
           built_in_torrent: __MODULE__.BuiltInTorrent.t() | nil,
-          cardigann: __MODULE__.Cardigann.t() | nil,
           remote_access: __MODULE__.RemoteAccess.t() | nil,
           download_clients: [__MODULE__.DownloadClient.t()],
           indexers: [__MODULE__.Indexer.t()],
@@ -153,10 +152,8 @@ defmodule Mydia.Config.Schema do
       # NZB results carry no seeder count and are exempt from the filter.
       #
       # Read this before raising it. Some torrent adapters report 0 to mean
-      # "unknown" rather than "dead": Cardigann coerces a missing seeders
-      # selector to 0 (`Mydia.Indexers.CardigannResultParser`) and Jackett
-      # maps an empty field to 0 (`Mydia.Indexers.Adapter.Jackett`). Any
-      # nonzero floor therefore discards every result those indexers return
+      # "unknown" rather than "dead": Jackett maps an empty field to 0 (`Mydia.Indexers.Adapter.Jackett`). Any
+      # nonzero floor therefore discards every result such indexers return
       # without a parsed seeder count, which can look like an indexer that
       # stopped working.
       field :min_seeders, :integer, default: 0
@@ -312,7 +309,6 @@ defmodule Mydia.Config.Schema do
     embeds_one :flaresolverr, Mydia.Config.Schema.FlareSolverr, on_replace: :update
     embeds_one :proxy, Mydia.Config.Schema.Proxy, on_replace: :update
     embeds_one :built_in_torrent, Mydia.Config.Schema.BuiltInTorrent, on_replace: :update
-    embeds_one :cardigann, Mydia.Config.Schema.Cardigann, on_replace: :update
     embeds_one :ui, Mydia.Config.Schema.Ui, on_replace: :update
 
     embeds_one :remote_access, Mydia.Config.Schema.RemoteAccess, on_replace: :update
@@ -478,7 +474,6 @@ defmodule Mydia.Config.Schema do
     |> cast_embed(:flaresolverr)
     |> cast_embed(:proxy)
     |> cast_embed(:built_in_torrent)
-    |> cast_embed(:cardigann)
     |> cast_embed(:remote_access)
     |> cast_embed(:download_clients, with: &DownloadClientChangeset.changeset/2)
     |> cast_embed(:indexers, with: &indexer_changeset/2)
@@ -1024,7 +1019,6 @@ defmodule Mydia.Config.Schema do
       flaresolverr: %__MODULE__.FlareSolverr{},
       proxy: %__MODULE__.Proxy{},
       built_in_torrent: %__MODULE__.BuiltInTorrent{},
-      cardigann: %__MODULE__.Cardigann{},
       remote_access: %__MODULE__.RemoteAccess{}
     }
 

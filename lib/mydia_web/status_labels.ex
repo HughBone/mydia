@@ -13,7 +13,6 @@ defmodule MydiaWeb.StatusLabels do
 
   alias Mydia.Downloads.Client.FailureCategory
   alias Mydia.Health.Rollup
-  alias Mydia.Indexers.CardigannSummary
   alias Mydia.Media.AvailabilityStatus
   alias Mydia.Media.ContentRating
   alias Mydia.Media.Episode
@@ -175,22 +174,6 @@ defmodule MydiaWeb.StatusLabels do
 
   def rollup(%Rollup{healthy: healthy, total: total}) do
     gettext("%{healthy}/%{total} healthy", healthy: healthy, total: total)
-  end
-
-  @doc "Name of the indexer engine serving searches."
-  @spec cardigann_engine(CardigannSummary.engine()) :: String.t()
-  def cardigann_engine(:builtin), do: gettext("Built-in")
-  def cardigann_engine(:prowlarr), do: gettext("Prowlarr-based")
-  def cardigann_engine(other), do: to_string(other)
-
-  @doc "One-line Cardigann summary (\"Cardigann: Built-in · 2/5\")."
-  @spec cardigann(CardigannSummary.t()) :: String.t()
-  def cardigann(%CardigannSummary{engine: engine, enabled: enabled, installed: installed}) do
-    gettext("Cardigann: %{engine} · %{enabled}/%{installed}",
-      engine: cardigann_engine(engine),
-      enabled: enabled,
-      installed: installed
-    )
   end
 
   @doc """

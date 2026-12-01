@@ -1,11 +1,10 @@
 defmodule MydiaWeb.AdminIndexersLive.SearchStatsEvents do
   @moduledoc """
   The per-indexer search stats on the Indexers page, as LiveView hooks so
-  `AdminIndexersLive.Index` gains only a little wiring (the same pattern as
-  `CardigannEngineEvents`).
+  `AdminIndexersLive.Index` gains only a little wiring.
 
   Stats load on a window change and through `refresh/1`, which the page calls
-  whenever it reloads its library indexers (mount, Test, save, toggle). The
+  whenever it reloads its indexers (mount, Test, save, toggle). The
   cooldowns are also reread when the earliest shown one ends, so its badge
   goes away on time.
   """
@@ -90,8 +89,7 @@ defmodule MydiaWeb.AdminIndexersLive.SearchStatsEvents do
 
   defp handle_info(_message, socket), do: {:cont, socket}
 
-  defp all_indexers(socket),
-    do: Map.get(socket.assigns, :indexers, []) ++ Map.get(socket.assigns, :library_indexers, [])
+  defp all_indexers(socket), do: Map.get(socket.assigns, :indexers, [])
 
   defp window(socket), do: Map.get(socket.assigns, :search_stats_window, :day)
 

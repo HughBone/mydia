@@ -4,17 +4,14 @@ defmodule MydiaWeb.AdminIndexersLive.Index do
   alias Mydia.{Indexers, Settings}
   alias Mydia.Settings.IndexerConfig
   alias Mydia.Indexers.Health, as: IndexerHealth
-  alias Mydia.Indexers.{CardigannFeatureFlags, FlareSolverr}
+  alias Mydia.Indexers.FlareSolverr
 
   require Logger
   alias Mydia.Logger, as: MydiaLogger
   alias MydiaWeb.OperationErrors
 
   alias MydiaWeb.AdminIndexersLive.{
-    CardigannEngineEvents,
-    ErrorMessages,
     FlareSolverrMessages,
-    LoginFlow,
     Messages,
     SearchStatsEvents,
     TrackerTermsEvents
@@ -27,19 +24,15 @@ defmodule MydiaWeb.AdminIndexersLive.Index do
     {:ok,
      socket
      |> assign(:page_title, gettext("Configuration - Indexers"))
-     |> assign(:cardigann_enabled, CardigannFeatureFlags.enabled?())
      |> assign(:flaresolverr_status, %{configured: false, status: :loading})
      |> assign(:show_flaresolverr_modal, false)
      |> assign(:flaresolverr_sources, %{})
      |> assign(:flaresolverr_form, to_form(flaresolverr_changeset(%{}), as: :flaresolverr))
-     |> init_library_assigns()
      |> assign(:retesting_paused, MapSet.new())
      |> load_data()
      |> maybe_load_flaresolverr_status()
-     |> CardigannEngineEvents.attach()
      |> SearchStatsEvents.attach()
-     |> TrackerTermsEvents.attach()
-     |> LoginFlow.attach()}
+     |> TrackerTermsEvents.attach()}
   end
 
   @impl true
@@ -48,54 +41,6 @@ defmodule MydiaWeb.AdminIndexersLive.Index do
   end
 
   ## Handle info callbacks
-
-  @impl true
-  def handle_info(:reload_library_indexers, socket) do
-    {:noreply, reload_library_indexers(socket)}
-  end
-
-  @impl true
-  def handle_info({:sync_complete, result}, socket) do
-    socket =
-      case result do
-        {:ok, stats} ->
-          socket
-          |> assign(:library_syncing, false)
-          |> put_flash(:info, Messages.sync_completed(stats))
-          |> load_library_definitions()
-
-        {:error, reason} ->
-          Logger.error("[IndexerLibrary] Sync failed: #{inspect(reason)}")
-
-          socket
-          |> assign(:library_syncing, false)
-          |> put_flash(:error, ErrorMessages.sync_failed_message(reason))
-      end
-
-    {:noreply, reload_library_indexers(socket)}
-  end
-
-  @impl true
-  def handle_info({:library_config_test_complete, result}, socket) do
-    test_result =
-      case result do
-        {:ok, test_result} ->
-          test_result
-
-        {:error, reason} ->
-          %{
-            success: false,
-            message: gettext("Test failed"),
-            error: inspect(reason),
-            response_time_ms: nil
-          }
-      end
-
-    {:noreply,
-     socket
-     |> assign(:library_config_testing, false)
-     |> assign(:library_config_test_result, test_result)}
-  end
 
   @impl true
   def handle_info({:flaresolverr_status, status}, socket) do
@@ -358,22 +303,6 @@ defmodule MydiaWeb.AdminIndexersLive.Index do
   end
 
   @impl true
-  def handle_event("show_indexer_library", _params, socket) do
-    {:noreply,
-     socket
-     |> assign(:show_indexer_library_modal, true)
-     |> load_library_definitions()}
-  end
-
-  @impl true
-  def handle_event("close_indexer_library", _params, socket) do
-    {:noreply,
-     socket
-     |> assign(:show_indexer_library_modal, false)
-     |> init_library_assigns()}
-  end
-
-  @impl true
   def handle_event("test_indexer_connection", _params, socket) do
     changeset = socket.assigns.indexer_form.source
 
@@ -463,213 +392,6 @@ defmodule MydiaWeb.AdminIndexersLive.Index do
          _ = IndexerHealth.check_health(id, force: true)
          result
        end)}
-    end
-  end
-
-  @impl true
-  def handle_event("test_library_indexer", %{"id" => id}, socket) do
-    case Indexers.test_cardigann_connection(id) do
-      {:ok, result} ->
-        {flash_type, flash_message} = ErrorMessages.library_test_flash(result)
-        {:noreply, socket |> put_flash(flash_type, flash_message) |> load_data()}
-
-      {:error, reason} ->
-        MydiaLogger.log_error(:liveview, "Failed to test library indexer connection",
-          error: reason,
-          operation: :test_library_indexer,
-          definition_id: id,
-          user_id: socket.assigns.current_user.id
-        )
-
-        {:noreply,
-         put_flash(
-           socket,
-           :error,
-           gettext("Failed to test connection: %{reason}", reason: inspect(reason))
-         )}
-    end
-  end
-
-  @impl true
-  def handle_event("toggle_library_flaresolverr", %{"id" => id}, socket) do
-    definition = Indexers.get_cardigann_definition!(id)
-    new_enabled = !definition.flaresolverr_enabled
-
-    case Indexers.update_flaresolverr_settings(definition, %{flaresolverr_enabled: new_enabled}) do
-      {:ok, updated_definition} ->
-        {:noreply,
-         socket
-         |> put_flash(
-           :info,
-           Messages.library_flaresolverr_toggled(
-             updated_definition.flaresolverr_enabled,
-             definition.name
-           )
-         )
-         |> load_data()}
-
-      {:error, changeset} ->
-        MydiaLogger.log_error(:liveview, "Failed to toggle FlareSolverr",
-          error: changeset,
-          operation: :toggle_library_flaresolverr,
-          definition_id: id,
-          user_id: socket.assigns.current_user.id
-        )
-
-        error_msg = OperationErrors.user_error_message(:toggle_library_flaresolverr, changeset)
-        {:noreply, put_flash(socket, :error, error_msg)}
-    end
-  end
-
-  @impl true
-  def handle_event("toggle_library_indexer", %{"id" => id}, socket) do
-    definition = Indexers.get_cardigann_definition!(id)
-
-    result =
-      if definition.enabled,
-        do: Indexers.disable_cardigann_definition(definition),
-        else: Indexers.enable_cardigann_definition(definition)
-
-    case result do
-      {:ok, updated_definition} ->
-        {:noreply,
-         socket
-         |> put_flash(
-           :info,
-           Messages.library_indexer_toggled(updated_definition.enabled, definition.name)
-         )
-         |> reload_library_indexers()}
-
-      {:error, changeset} ->
-        MydiaLogger.log_error(:liveview, "Failed to toggle library indexer",
-          error: changeset,
-          operation: :toggle_library_indexer,
-          definition_id: id,
-          user_id: socket.assigns.current_user.id
-        )
-
-        error_msg = OperationErrors.user_error_message(:toggle_library_indexer, changeset)
-        {:noreply, put_flash(socket, :error, error_msg)}
-    end
-  end
-
-  @impl true
-  def handle_event("remove_library_indexer", %{"id" => id}, socket) do
-    definition = Indexers.get_cardigann_definition!(id)
-
-    case Indexers.remove_cardigann_definition(definition) do
-      {:ok, _removed} ->
-        {:noreply,
-         socket
-         |> put_flash(:info, gettext("%{name} removed", name: definition.name))
-         |> reload_library_indexers()}
-
-      {:error, changeset} ->
-        MydiaLogger.log_error(:liveview, "Failed to remove library indexer",
-          error: changeset,
-          operation: :remove_library_indexer,
-          definition_id: id,
-          user_id: socket.assigns.current_user.id
-        )
-
-        error_msg = OperationErrors.user_error_message(:remove_library_indexer, changeset)
-        {:noreply, put_flash(socket, :error, error_msg)}
-    end
-  end
-
-  @impl true
-  def handle_event("configure_library_indexer", %{"id" => id}, socket) do
-    alias Mydia.Indexers.CardigannParser
-
-    definition = Indexers.get_cardigann_definition!(id)
-
-    settings =
-      case CardigannParser.parse_definition(definition.definition) do
-        {:ok, parsed} -> parsed.settings
-        {:error, _} -> []
-      end
-
-    {:noreply,
-     socket
-     |> assign(:show_library_config_modal, true)
-     |> assign(:configuring_library_indexer, definition)
-     |> assign(:library_indexer_settings, settings)}
-  end
-
-  @impl true
-  def handle_event("close_library_config_modal", _params, socket) do
-    {:noreply,
-     socket
-     |> assign(:show_library_config_modal, false)
-     |> assign(:configuring_library_indexer, nil)
-     |> assign(:library_indexer_settings, [])
-     |> assign(:library_config_testing, false)
-     |> assign(:library_config_test_result, nil)}
-  end
-
-  @impl true
-  def handle_event(
-        "save_library_indexer_config",
-        %{"config" => config_params, "action" => "test"},
-        socket
-      ) do
-    definition = socket.assigns.configuring_library_indexer
-
-    case Indexers.configure_cardigann_definition(definition, config_params) do
-      {:ok, updated_definition} ->
-        parent = self()
-        definition_id = updated_definition.id
-
-        Task.start(fn ->
-          result = Indexers.test_cardigann_connection(definition_id)
-          send(parent, {:library_config_test_complete, result})
-        end)
-
-        {:noreply,
-         socket
-         |> assign(:library_config_testing, true)
-         |> assign(:library_config_test_result, nil)
-         |> assign(:configuring_library_indexer, updated_definition)}
-
-      {:error, changeset} ->
-        MydiaLogger.log_error(:liveview, "Failed to save config before test",
-          error: changeset,
-          operation: :configure_library_indexer,
-          definition_id: definition.id,
-          user_id: socket.assigns.current_user.id
-        )
-
-        error_msg = OperationErrors.user_error_message(:configure_library_indexer, changeset)
-        {:noreply, put_flash(socket, :error, error_msg)}
-    end
-  end
-
-  @impl true
-  def handle_event("save_library_indexer_config", %{"config" => config_params}, socket) do
-    definition = socket.assigns.configuring_library_indexer
-
-    case Indexers.configure_cardigann_definition(definition, config_params) do
-      {:ok, _updated_definition} ->
-        {:noreply,
-         socket
-         |> assign(:show_library_config_modal, false)
-         |> assign(:configuring_library_indexer, nil)
-         |> assign(:library_indexer_settings, [])
-         |> assign(:library_config_testing, false)
-         |> assign(:library_config_test_result, nil)
-         |> put_flash(:info, gettext("Configuration saved for %{name}", name: definition.name))
-         |> load_data()}
-
-      {:error, changeset} ->
-        MydiaLogger.log_error(:liveview, "Failed to configure library indexer",
-          error: changeset,
-          operation: :configure_library_indexer,
-          definition_id: definition.id,
-          user_id: socket.assigns.current_user.id
-        )
-
-        error_msg = OperationErrors.user_error_message(:configure_library_indexer, changeset)
-        {:noreply, put_flash(socket, :error, error_msg)}
     end
   end
 
@@ -785,133 +507,6 @@ defmodule MydiaWeb.AdminIndexersLive.Index do
     {:noreply, assign(socket, :show_flaresolverr_modal, false)}
   end
 
-  ## Indexer Library Events (flattened from IndexerLibraryComponent)
-
-  @impl true
-  def handle_event("filter_library_indexers", params, socket) do
-    {:noreply,
-     socket
-     |> assign(:library_filter_type, params["type"] || socket.assigns.library_filter_type)
-     |> assign(
-       :library_filter_language,
-       params["language"] || socket.assigns.library_filter_language
-     )
-     |> assign(
-       :library_filter_added,
-       params["added"] || socket.assigns.library_filter_added
-     )
-     |> load_library_definitions()}
-  end
-
-  @impl true
-  def handle_event("search_library_indexers", %{"search" => %{"query" => query}}, socket) do
-    {:noreply,
-     socket
-     |> assign(:library_search_query, query)
-     |> load_library_definitions()}
-  end
-
-  @impl true
-  def handle_event("toggle_library_definition", %{"id" => id}, socket) do
-    definition = Indexers.get_cardigann_definition!(id)
-
-    result =
-      if definition.in_library do
-        Indexers.remove_cardigann_definition(definition)
-      else
-        Indexers.add_cardigann_definition(definition)
-      end
-
-    case result do
-      {:ok, _updated_definition} ->
-        {:noreply,
-         socket
-         |> load_library_definitions()
-         |> reload_library_indexers()}
-
-      {:error, changeset} ->
-        MydiaLogger.log_error(:liveview, "Failed to toggle indexer",
-          error: changeset,
-          operation: :toggle_library_indexer,
-          definition_id: id,
-          user_id: socket.assigns.current_user.id
-        )
-
-        error_msg = OperationErrors.user_error_message(:toggle_library_indexer, changeset)
-        {:noreply, put_flash(socket, :error, error_msg)}
-    end
-  end
-
-  @impl true
-  def handle_event("sync_library_definitions", _params, socket) do
-    parent = self()
-
-    Task.start(fn ->
-      result = Mydia.Indexers.DefinitionSync.sync_from_github()
-      send(parent, {:sync_complete, result})
-    end)
-
-    {:noreply,
-     socket
-     |> assign(:library_syncing, true)
-     |> put_flash(:info, gettext("Sync started - this may take a few minutes..."))}
-  end
-
-  @impl true
-  def handle_event("configure_library_definition", %{"id" => id}, socket) do
-    definition = Indexers.get_cardigann_definition!(id)
-    config = definition.config || %{}
-
-    config_form =
-      to_form(%{
-        "username" => config["username"] || "",
-        "password" => config["password"] || ""
-      })
-
-    {:noreply,
-     socket
-     |> assign(:library_configuring_definition, definition)
-     |> assign(:library_config_form, config_form)}
-  end
-
-  @impl true
-  def handle_event("close_library_definition_config_modal", _params, socket) do
-    {:noreply,
-     socket
-     |> assign(:library_configuring_definition, nil)
-     |> assign(:library_config_form, nil)}
-  end
-
-  @impl true
-  def handle_event(
-        "library_save_config",
-        %{"definition_id" => id, "config" => config_params},
-        socket
-      ) do
-    definition = Indexers.get_cardigann_definition!(id)
-
-    case Indexers.configure_cardigann_definition(definition, config_params) do
-      {:ok, _updated} ->
-        {:noreply,
-         socket
-         |> assign(:library_configuring_definition, nil)
-         |> assign(:library_config_form, nil)
-         |> put_flash(:info, gettext("Configuration saved successfully"))
-         |> load_library_definitions()}
-
-      {:error, changeset} ->
-        MydiaLogger.log_error(:liveview, "Failed to save indexer config",
-          error: changeset,
-          operation: :save_indexer_config,
-          definition_id: id,
-          user_id: socket.assigns.current_user.id
-        )
-
-        error_msg = OperationErrors.user_error_message(:save_indexer_config, changeset)
-        {:noreply, put_flash(socket, :error, error_msg)}
-    end
-  end
-
   ## Private Helpers
 
   defp assign_indexers_and_health(socket) do
@@ -925,32 +520,13 @@ defmodule MydiaWeb.AdminIndexersLive.Index do
   defp load_data(socket) do
     socket
     |> assign_indexers_and_health()
-    |> reload_library_indexers()
+    |> reload_stats()
     |> assign(:show_indexer_modal, false)
-    |> assign(:show_indexer_library_modal, false)
-    |> assign(:show_library_config_modal, false)
-    |> assign(:configuring_library_indexer, nil)
-    |> assign(:library_indexer_settings, [])
-    |> assign(:library_config_testing, false)
-    |> assign(:library_config_test_result, nil)
     |> assign_flaresolverr()
   end
 
-  defp reload_library_indexers(socket) do
-    cardigann_enabled = CardigannFeatureFlags.enabled?()
-
-    library_indexers =
-      if cardigann_enabled,
-        do: Indexers.list_cardigann_definitions(in_library: true),
-        else: []
-
-    library_indexer_stats =
-      if cardigann_enabled,
-        do: Indexers.count_cardigann_definitions(),
-        else: %{total: 0, enabled: 0, disabled: 0}
-
+  defp reload_stats(socket) do
     socket
-    |> assign(library_indexers: library_indexers, library_indexer_stats: library_indexer_stats)
     |> TrackerTermsEvents.reload()
     |> SearchStatsEvents.refresh()
   end
@@ -1189,68 +765,6 @@ defmodule MydiaWeb.AdminIndexersLive.Index do
 
     {kind, message} = FlareSolverrMessages.test_flash(result)
     put_flash(socket, kind, message)
-  end
-
-  defp init_library_assigns(socket) do
-    socket
-    |> assign(:library_definitions, [])
-    |> assign(:library_available_languages, [])
-    |> assign(:library_filter_type, "all")
-    |> assign(:library_filter_language, "all")
-    |> assign(:library_filter_added, "all")
-    |> assign(:library_search_query, "")
-    |> assign(:library_syncing, false)
-    |> assign(:library_configuring_definition, nil)
-    |> assign(:library_config_form, nil)
-  end
-
-  defp load_library_definitions(socket) do
-    filters = build_library_filters(socket.assigns)
-    definitions = Indexers.list_cardigann_definitions(filters)
-
-    all_definitions = Indexers.list_cardigann_definitions()
-
-    languages =
-      all_definitions
-      |> Enum.map(& &1.language)
-      |> Enum.reject(&is_nil/1)
-      |> Enum.uniq()
-      |> Enum.sort()
-
-    socket
-    |> assign(:library_definitions, definitions)
-    |> assign(:library_available_languages, languages)
-  end
-
-  defp build_library_filters(assigns) do
-    filters = []
-
-    filters =
-      if assigns.library_filter_type != "all" do
-        [{:type, assigns.library_filter_type} | filters]
-      else
-        filters
-      end
-
-    filters =
-      if assigns.library_filter_language != "all" do
-        [{:language, assigns.library_filter_language} | filters]
-      else
-        filters
-      end
-
-    filters =
-      case assigns.library_filter_added do
-        "added" -> [{:in_library, true} | filters]
-        "not_added" -> [{:in_library, false} | filters]
-        _ -> filters
-      end
-
-    if assigns.library_search_query != "" do
-      [{:search, assigns.library_search_query} | filters]
-    else
-      filters
-    end
   end
 
   defp maybe_auto_fetch_prowlarr_indexers(socket, changeset) do

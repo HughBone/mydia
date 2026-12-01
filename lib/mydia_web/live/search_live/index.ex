@@ -36,7 +36,7 @@ defmodule MydiaWeb.SearchLive.Index do
       Phoenix.PubSub.subscribe(Mydia.PubSub, "downloads")
     end
 
-    # Load available indexers (both traditional and Cardigann)
+    # Load available indexers
     traditional_indexers =
       Settings.list_indexer_configs()
       |> Enum.filter(& &1.enabled)
@@ -44,17 +44,7 @@ defmodule MydiaWeb.SearchLive.Index do
         %{id: indexer.id, name: indexer.name, type: indexer.type, source: :traditional}
       end)
 
-    cardigann_indexers =
-      if Indexers.CardigannFeatureFlags.enabled?() do
-        Indexers.list_cardigann_definitions(enabled: true)
-        |> Enum.map(fn def ->
-          %{id: def.id, name: def.name, type: :cardigann, source: :cardigann}
-        end)
-      else
-        []
-      end
-
-    available_indexers = traditional_indexers ++ cardigann_indexers
+    available_indexers = traditional_indexers
 
     # By default, select all enabled indexers
     selected_indexer_ids =
@@ -75,7 +65,7 @@ defmodule MydiaWeb.SearchLive.Index do
      |> assign(:sort_by, :quality)
      |> assign(:results_empty?, false)
      |> assign(:indexer_errors, [])
-     |> assign(indexer_progress: %{}, cardigann_summary: nil)
+     |> assign(indexer_progress: %{})
      |> assign(:search_id, 0)
      |> assign(:show_disambiguation_modal, false)
      |> assign(:metadata_matches, [])
@@ -1058,7 +1048,6 @@ defmodule MydiaWeb.SearchLive.Index do
     |> assign(:searching, true)
     |> assign(:search_id, search_id)
     |> assign(:indexer_progress, %{})
-    |> assign(:cardigann_summary, Indexers.CardigannSummary.build())
     |> assign(:indexer_errors, [])
     |> assign(:search_results_map, %{})
     |> assign(:raw_search_results_map, %{})

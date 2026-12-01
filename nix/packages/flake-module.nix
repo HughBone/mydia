@@ -239,13 +239,6 @@
           inherit npmDeps;
           npmRoot = "assets";
 
-          # The Cardigann guest is not part of the package: installs that opt in
-          # (CARDIGANN_ENGINE=prowlarr or the Indexers page) download it at runtime, verified
-          # against native/cardigann_guest/ARTIFACT_SHA256, which the build
-          # compiles in. The compiler step that fetches it for development is
-          # skipped.
-          MYDIA_SKIP_CARDIGANN_FETCH = "1";
-
           # Set up Cargo vendoring for the Rust NIFs and plugin guests
           postConfigure = ''
             # Set up Cargo vendoring for the Rust p2p NIF

@@ -27,18 +27,9 @@ defmodule Mydia.Jobs.RateLimitDeferral do
     deferred
   end
 
-  @doc "Enabled indexer configs plus, when the feature is on, enabled Cardigann definitions."
+  @doc "The number of enabled indexer configs."
   @spec count_enabled_indexers() :: non_neg_integer()
   def count_enabled_indexers do
-    enabled_count = Enum.count(Mydia.Settings.list_indexer_configs(), & &1.enabled)
-
-    cardigann_count =
-      if Application.get_env(:mydia, :features, [])[:cardigann_indexers] do
-        Enum.count(Indexers.list_cardigann_definitions(), & &1.enabled)
-      else
-        0
-      end
-
-    enabled_count + cardigann_count
+    Enum.count(Mydia.Settings.list_indexer_configs(), & &1.enabled)
   end
 end

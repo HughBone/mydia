@@ -323,11 +323,6 @@ config :mydia, Oban,
        {"*/30 * * * *", Mydia.Jobs.TVShowSearch, args: %{"mode" => "all_monitored"}},
        # Clean up old events every Sunday at 2 AM
        {"0 2 * * 0", Mydia.Jobs.EventCleanup},
-       # Sync Cardigann definitions daily at 3 AM
-       {"0 3 * * *", Mydia.Jobs.DefinitionSync},
-       # Check Cardigann indexer health every hour at minute 45, away from the
-       # hourly movie search that already hits the same trackers at minute 0
-       {"45 * * * *", Mydia.Jobs.CardigannHealthCheck},
        # Check for import lists due for sync every 15 minutes
        {"*/15 * * * *", Mydia.Jobs.ImportListScheduler},
        # Enqueue scans for library paths whose scan_interval has elapsed (opt-in per path)
@@ -473,23 +468,10 @@ config :mydia, :indexer_search,
   # user is waiting, background jobs walk their items sequentially, and the
   # Oban :search queue has no execution timeout, so this is what bounds a
   # long sweep. See Mydia.Indexers.background_search_opts/0.
-  background_deadline_ms: 60_000,
-  # Default rate limit for Cardigann indexers (requests per minute per indexer)
-  # Cardigann indexers hit sites directly, so conservative limits prevent bans
-  default_cardigann_rate_limit: 3
-
-# How many Prowlarr-engine guest instances may run at once. Each instance
-# grows its own .NET heap (about 58 MB for a small search, more for a large
-# results page); see native/cardigann_guest/BENCH.md, "Memory per instance".
-config :mydia, :cardigann_wasm_max_instances, 2
+  background_deadline_ms: 60_000
 
 # Feature flags
 config :mydia, :features,
-  # Enable/disable Cardigann native indexer support
-  # When enabled, provides access to hundreds of torrent indexers without external Prowlarr/Jackett
-  # Set to false to disable Cardigann indexers
-  # Can be overridden via ENABLE_CARDIGANN environment variable
-  cardigann_enabled: true,
   # Enable/disable Import Lists feature
   # When enabled, runs the Import Lists UI and scheduled sync for external
   # lists (TMDB watchlists, etc.); when disabled, the admin route redirects

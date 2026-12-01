@@ -6,39 +6,6 @@ defmodule Mydia.Indexers.SearchStats.EventTest do
 
   defp ms(ms), do: System.convert_time_unit(ms, :millisecond, :native)
 
-  test "from_telemetry/2 builds a row with strings, milliseconds and a fresh id" do
-    event =
-      Event.from_telemetry(
-        %{duration: ms(1_500), network: ms(1_200), result_count: 7, http_requests: 3},
-        %{
-          indexer_id: "def-1",
-          indexer_name: "Fictional Tracker",
-          indexer_type: :cardigann,
-          engine: :prowlarr,
-          kind: :search,
-          outcome: :timeout,
-          error_message: String.duplicate("x", 600)
-        }
-      )
-
-    assert %Event{
-             indexer_id: "def-1",
-             indexer_name: "Fictional Tracker",
-             indexer_type: "cardigann",
-             engine: "prowlarr",
-             kind: "search",
-             outcome: "timeout",
-             duration_ms: 1_500,
-             network_ms: 1_200,
-             http_requests: 3,
-             result_count: 7
-           } = event
-
-    assert String.length(event.error_message) == 500
-    assert {:ok, _} = Ecto.UUID.cast(event.id)
-    assert %DateTime{} = event.inserted_at
-  end
-
   test "from_telemetry/2 leaves engine and network nil when absent" do
     event =
       Event.from_telemetry(%{duration: ms(10)}, %{

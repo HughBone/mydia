@@ -273,7 +273,7 @@ and you almost certainly need to change the other.
 
 ## Rust rules
 
-Every first-party crate (`server/`, `native/`, `player/rust/`, `plugins/`,
+Every first-party crate (`server/`, `native/`, `plugins/`,
 `plugins-extra/`) uses one lint set: clippy pedantic, no `dbg!` or printing, no
 `unsafe` outside generated code, no `unwrap`, `expect`, `panic!`, `todo!` or
 `unimplemented!` in non-test code, and a `reason` on every lint exception.
@@ -298,14 +298,14 @@ Every first-party crate (`server/`, `native/`, `player/rust/`, `plugins/`,
   `#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, reason = "...")]`.
   That allow is for test crates only, never for production code.
 - Adding a crate: copy the tables from `rust-lints.toml` into its `Cargo.toml`.
-  Crates under `native/`, `player/rust/`, `plugins/` and `plugins-extra/` are
+  Crates under `native/`, `plugins/` and `plugins-extra/` are
   linted automatically by the pre-commit hooks. CI's checks for a new crate
-  under `native/` or `player/rust/` need an entry in `nix/ci/rust.nix`'s
+  under `native/` need an entry in `nix/ci/rust.nix`'s
   crate list; the `ci-crate-list` check fails until it has one.
 
 Each group has its own gate, all running clippy with `-D warnings`:
 
-- `scripts/check-rust.sh` covers `native/*` and `player/rust/*` with
+- `scripts/check-rust.sh` covers `native/*` with
   `--all-targets --all-features`. The p2p core also gets a wasm32 clippy step in CI.
 - `scripts/check-plugins.sh` covers the plugins against `wasm32-wasip2`, test
   code included, and reports every failing crate instead of stopping at the first.

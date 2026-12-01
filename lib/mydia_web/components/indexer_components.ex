@@ -13,7 +13,6 @@ defmodule MydiaWeb.IndexerComponents do
 
   import MydiaWeb.CoreComponents, only: [button: 1, icon: 1]
 
-  alias Mydia.Indexers.CardigannSummary
   alias Mydia.Indexers.Structs.IndexerProgress
 
   @doc """
@@ -33,13 +32,10 @@ defmodule MydiaWeb.IndexerComponents do
   Prowlarr reported paused indexers for; it sends that event with `phx-value-id`
   set to the indexer id.
 
-  Pass `cardigann` (a `%Mydia.Indexers.CardigannSummary{}`) to show which
-  Cardigann engine runs the library trackers and how many are enabled.
   """
   attr :progress, :map, required: true
   attr :retry_event, :string, default: nil
   attr :retest_paused_event, :string, default: nil
-  attr :cardigann, CardigannSummary, default: nil
 
   def indexer_search_status(assigns) do
     now = DateTime.utc_now()
@@ -95,13 +91,6 @@ defmodule MydiaWeb.IndexerComponents do
               done: @done,
               total: @total
             )}
-          </span>
-          <span
-            :if={@cardigann && @cardigann.installed > 0}
-            id="indexer-search-cardigann"
-            class="badge badge-sm badge-ghost"
-          >
-            {MydiaWeb.StatusLabels.cardigann(@cardigann)}
           </span>
           <span :if={@failed > 0} class="badge badge-sm badge-error">
             {ngettext("%{count} failed", "%{count} failed", @failed)}

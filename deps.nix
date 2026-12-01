@@ -1360,19 +1360,6 @@ let
       beamDeps = [ bandit plug plug_cowboy websock ];
     };
 
-    websockex = buildMix rec {
-      name = "websockex";
-      version = "0.5.1";
-
-      src = fetchHex {
-        pkg = "websockex";
-        version = "${version}";
-        sha256 = "8ef39576ed56bc3804c9cd8626f8b5d6b5721848d2726c0ccd4f05385a3c9f14";
-      };
-
-      beamDeps = [ telemetry ];
-    };
-
     x509 = buildMix rec {
       name = "x509";
       version = "0.9.2";

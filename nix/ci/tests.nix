@@ -2,14 +2,8 @@
 #
 #   test-sqlite-{1..4}    `mix test --partitions 4`, SQLite (max_cases 1)
 #   test-postgres-{1..3}  `mix test --partitions 3`, PostgreSQL
-#   ci-cardigann-hash     the shards' Cardigann guest source hash equals
-#                         `mix mydia.cardigann_guest hash`
 #   e2e-browser           the Wallaby `:feature` suite in chromium, on top of
 #                         the SQLite test build and ciInternal.assets
-#
-# The shards carry the Cardigann guest pinned in
-# native/cardigann_guest/ARTIFACT_SHA256, so the :cardigann_wasm tests run
-# while that pin matches the guest sources.
 #
 # Each shard starts its own RustFS (the :s3 tests, MYDIA_TEST_S3_REQUIRED=1
 # so a dead server fails the shard) and, for PostgreSQL, its own server, all
@@ -51,88 +45,6 @@
       postgresql = pkgs.postgresql_17;
 
       root = ../..;
-
-      # The Cardigann wasm guest, pinned by native/cardigann_guest/ARTIFACT_SHA256
-      # ("<source hash> <sha256>"), the same pin the app compiles in to verify
-      # the guest it downloads (Mydia.Indexers.Cardigann.Wasm.Artifact). The
-      # shards install it only while the pin's source hash is the hash of the
-      # guest sources in this tree; otherwise it is absent and test_helper.exs
-      # excludes :cardigann_wasm, loudly. Bumping ARTIFACT_SHA256 to a
-      # published guest is what turns those tests on.
-      #
-      # The sources' hash is computed at build time, in cardigannSourceHash,
-      # not at eval time: it is SHA-256 over `path <> <<0>> <> contents` per
-      # file, and a Nix string cannot hold a NUL byte, so builtins.hashString
-      # cannot reproduce it. cardigannSourceHash runs the repo's own
-      # native/cardigann_guest/scripts/source-hash.sh instead, and the
-      # ci-cardigann-hash check proves it equals `mix mydia.cardigann_guest
-      # hash`, the value the compiled Artifact module names its file by.
-      # Because the comparison happens at build time, the shards depend on
-      # cardigannGuest even when the pin is stale, so the pinned release must
-      # stay published. The app downloads the same asset for installs on
-      # that pin, so those releases are permanent anyway.
-      #
-      # A pin the app reads as "no pin" (a word such as `unpublished`, as
-      # Artifact does for anything that is not "<hash> <64-hex sha>") means
-      # no guest here too: cardigannPin is null, nothing is fetched and the
-      # shards exclude :cardigann_wasm. Only a value made purely of hex
-      # tokens, an attempted pin that is malformed, fails evaluation.
-      cardigannPinFile = builtins.readFile (root + "/native/cardigann_guest/ARTIFACT_SHA256");
-      cardigannPinMatch = builtins.match "[[:space:]]*([0-9a-f]{16})[[:space:]]+([0-9a-f]{64})[[:space:]]*" cardigannPinFile;
-      cardigannPinLooksHex = builtins.match "[[:space:]]*[0-9a-fA-F]+([[:space:]]+[0-9a-fA-F]+)*[[:space:]]*" cardigannPinFile != null;
-      cardigannPin =
-        if cardigannPinMatch != null then
-          {
-            sourceHash = builtins.elemAt cardigannPinMatch 0;
-            sha256 = builtins.elemAt cardigannPinMatch 1;
-          }
-        else
-          assert lib.assertMsg (!cardigannPinLooksHex)
-            "nix/ci/tests.nix: native/cardigann_guest/ARTIFACT_SHA256 looks like a pin but is not \"<16-hex source hash> <64-hex sha256>\"";
-          null;
-
-      # Artifact's @default_base_url and file_name/0: the release
-      # cardigann-guest-<hash>, asset cardigann-<hash>.wasm.
-      # null when there is no pin, so nothing is fetched.
-      cardigannGuest = if cardigannPin == null then null else pkgs.fetchurl {
-        name = "cardigann-${cardigannPin.sourceHash}.wasm";
-        url = "https://github.com/getmydia/mydia/releases/download/cardigann-guest-${cardigannPin.sourceHash}/cardigann-${cardigannPin.sourceHash}.wasm";
-        inherit (cardigannPin) sha256;
-      };
-
-      # The script lists files with `git ls-files`. A flake source holds
-      # exactly the tracked files, so an index of all of them is the
-      # checkout's; -f keeps a tracked file that .gitignore matches.
-      cardigannSourceHash = pkgs.runCommand "cardigann-source-hash"
-        {
-          src = sources.toSource (root + "/native/cardigann_guest");
-          nativeBuildInputs = [ pkgs.git ];
-        }
-        ''
-          cp -r $src source
-          chmod -R u+w source
-          cd source
-          git init --quiet
-          git add -f -- native/cardigann_guest
-          bash native/cardigann_guest/scripts/source-hash.sh > $out
-        '';
-
-      # Lays the guest where `mix mydia.cardigann_guest fetch` would
-      # (Artifact.path/0: _build/test/lib/mydia/priv, Mix's symlink to
-      # priv/), with the .sha256 sidecar Artifact.load/1 checks it against.
-      installCardigannGuest = if cardigannPin == null then ''
-        echo "Cardigann guest: native/cardigann_guest/ARTIFACT_SHA256 holds no pin: not installing it"
-      '' else ''
-        cardigann_hash=$(cat ${cardigannSourceHash})
-        if [ "$cardigann_hash" = ${cardigannPin.sourceHash} ]; then
-          mkdir -p priv/cardigann
-          cp ${cardigannGuest} priv/cardigann/cardigann-$cardigann_hash.wasm
-          echo ${cardigannPin.sha256} > priv/cardigann/cardigann-$cardigann_hash.wasm.sha256
-          chmod u+w priv/cardigann/cardigann-$cardigann_hash.wasm*
-        else
-          echo "Cardigann guest pin (native/cardigann_guest/ARTIFACT_SHA256) is for ${cardigannPin.sourceHash}, these sources hash to $cardigann_hash: not installing it"
-        fi
-      '';
 
       # Files outside the app and test/ that tests read: parity and guard
       # tests over CSS, scripts, the BEAM pins, and the Nix Wasmex lock. A test that
@@ -231,7 +143,7 @@
           # Tools untagged tests run, all in devenv.nix's packages: ffmpeg
           # and ffprobe (Mydia.Library.Ffmpeg, media fixtures), fpcalc
           # (chromaprint, segment detection), pkill (procps, the ffprobe
-          # zombie test) and git (the Cardigann guest source hash).
+          # zombie test) and git.
           inputs = [
             rustfs
             pkgs.curl
@@ -259,18 +171,6 @@
             ${stopServices}
             ${startRustfs}
             ${lib.optionalString postgres startPostgres}
-
-            # Mydia.Indexers.Cardigann.Wasm.SourceHash and its shell twin list
-            # the guest's files with `git ls-files`. The sandbox holds exactly
-            # the tracked files (a flake source is the git tree), so an index
-            # of them is the checkout's. That makes artifact_test's walk-vs-git
-            # comparison vacuous here; `./dev test` in a real checkout exercises it.
-            # -f, as in cardigannSourceHash: a tracked file that .gitignore
-            # matches is still tracked.
-            git init --quiet
-            git add -f -- native/cardigann_guest
-
-            ${installCardigannGuest}
 
             mix do loadpaths --no-deps-check + ecto.create + ecto.migrate
             ${lib.optionalString postgres "mix do loadpaths --no-deps-check + ecto.migrations"}
@@ -419,25 +319,6 @@
           '';
         };
 
-        # The shards decide whether to install the pinned guest by
-        # cardigannSourceHash; the test build names the file it loads by
-        # Artifact.source_hash/0. They must agree, or a correct pin would
-        # sit unused under the wrong name.
-        ci-cardigann-hash = mkCheck {
-          name = "ci-cardigann-hash";
-          set = buildSet;
-          script = ''
-            ${copyBuild ciInternal.mydiaTestBuild-sqlite}
-            mix_hash=$(mix do loadpaths --no-deps-check + mydia.cardigann_guest hash | tail -n 1)
-            nix_hash=$(cat ${cardigannSourceHash})
-            echo "mix mydia.cardigann_guest hash: $mix_hash"
-            echo "cardigannSourceHash:            $nix_hash"
-            if [ "$mix_hash" != "$nix_hash" ]; then
-              echo "cardigannSourceHash disagrees with Mydia.Indexers.Cardigann.Wasm.SourceHash" >&2
-              exit 1
-            fi
-          '';
-        };
       };
 
       # Build-time inputs every shard shares. None is in a shard's output
@@ -446,7 +327,7 @@
       # assets is e2e-browser's alone, exposed so it is pinned and cached
       # like the rest.
       ciInternal = {
-        inherit rustfs cardigannSourceHash assets;
-      } // lib.optionalAttrs (cardigannGuest != null) { inherit cardigannGuest; };
+        inherit rustfs assets;
+      };
     };
 }

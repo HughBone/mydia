@@ -37,7 +37,7 @@ defmodule Mydia.Metrics.Tags do
     end)
   end
 
-  @doc "Indexer calls: name, engine (`none` outside Cardigann), kind and outcome."
+  @doc "Indexer calls: name, engine (`none` when unset), kind and outcome."
   @spec indexer_search(term()) :: %{
           indexer_name: String.t(),
           engine: String.t(),

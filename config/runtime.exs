@@ -273,13 +273,6 @@ if config_env() == :prod do
   config :logger, level: log_level
 
   # Feature flags configuration
-  cardigann_enabled =
-    case System.get_env("ENABLE_CARDIGANN") do
-      "true" -> true
-      "false" -> false
-      _ -> Application.get_env(:mydia, :features)[:cardigann_enabled] || false
-    end
-
   import_lists_enabled =
     case System.get_env("ENABLE_IMPORT_LISTS") do
       "true" ->
@@ -299,9 +292,7 @@ if config_env() == :prod do
         end
     end
 
-  config :mydia, :features,
-    cardigann_enabled: cardigann_enabled,
-    import_lists_enabled: import_lists_enabled
+  config :mydia, :features, import_lists_enabled: import_lists_enabled
 
   # Enable/disable public IP detection via external services
   # Default: true (enabled)
@@ -349,7 +340,7 @@ end
 
 # FlareSolverr configuration (all environments)
 # FlareSolverr is a proxy server to bypass Cloudflare and DDoS-GUARD protection
-# Used by Cardigann indexers that require browser-based challenge solving
+# Used for torrent downloads behind a browser challenge
 flaresolverr_url = System.get_env("FLARESOLVERR_URL")
 
 flaresolverr_enabled =
@@ -451,13 +442,6 @@ end
 
 # Feature flags configuration for dev/test (reads from environment variable)
 if config_env() in [:dev, :test] do
-  cardigann_enabled =
-    case System.get_env("ENABLE_CARDIGANN") do
-      "true" -> true
-      "false" -> false
-      _ -> Application.get_env(:mydia, :features)[:cardigann_enabled] || false
-    end
-
   import_lists_enabled =
     case System.get_env("ENABLE_IMPORT_LISTS") do
       "true" ->
@@ -477,9 +461,7 @@ if config_env() in [:dev, :test] do
         end
     end
 
-  config :mydia, :features,
-    cardigann_enabled: cardigann_enabled,
-    import_lists_enabled: import_lists_enabled
+  config :mydia, :features, import_lists_enabled: import_lists_enabled
 end
 
 # A custom-URL import list is fetched by the server, so an admin-supplied URL is
@@ -523,8 +505,7 @@ resolved_p2p_keypair_path =
 
 config :mydia, :p2p_keypair_path, resolved_p2p_keypair_path
 
-# Where state that is safe to lose but costly to rebuild goes (the Cardigann
-# engine download and its precompiled form). MYDIA_DATA_DIR when set, else the
+# Where state that is safe to lose but costly to rebuild goes. MYDIA_DATA_DIR when set, else the
 # directory of the database file, which is a volume in the image, else priv/data.
 data_dir =
   System.get_env("MYDIA_DATA_DIR") ||

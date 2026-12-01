@@ -21,10 +21,10 @@ niks3 binary cache. Design: `design/specs/2026-11-20-nix-ci-checks-design.md`.
   `devShells.ci`, the shell of the two CI jobs that run outside the
   sandbox (below).
 - `sources.nix`: the `lib.fileset` source sets (`elixirApp`, `mixProject`, `elixirTest`,
-  `gettext`, `patches`, `nativeCrate`, `playerCrate`, `plugins`,
+  `gettext`, `patches`, `nativeCrate`, `plugins`,
   `pluginsExtra`, `server`, `relay`) and the `toSource` helper.
 - `rust.nix`: `rust-<crate>-{fmt,clippy,test}` for every crate under
-  `native/` (minus `cardigann_guest`), `player/rust/` and `server/`, plus
+  `native/` and `server/`, plus
   `rust-p2p-core-wasm` and `rust-plugins`; and the `ciInternal` NIFs
   (`nifs-mydia_p2p`, `nifs-mydia_subsync`), `pluginWasm`, and
   `cargoDeps-<crate>` per crate (the crane `buildDepsOnly` its clippy and
@@ -63,29 +63,15 @@ niks3 binary cache. Design: `design/specs/2026-11-20-nix-ci-checks-design.md`.
   that tests read. `test/ci/workflow_triggers_test.exs`, the one test that
   reads `.github/workflows`, is left out of the shards and runs alone in
   `ci-workflow-triggers`, so a workflow edit reruns that check instead of
-  all seven shards. The shards carry the Cardigann guest pinned in
-  `native/cardigann_guest/ARTIFACT_SHA256` (the app's own pin), installed
-  only while its source hash matches the guest sources;
-  `ci-cardigann-hash` proves the Nix-side hash equals
-  `mix mydia.cardigann_guest hash`. What the sandbox means for tests: `test/README.md`,
-  "Sandboxed CI runs". The inputs every shard shares are `ciInternal.rustfs`
-  (devenv's RustFS override, a full Rust build), `ciInternal.cardigannGuest`
-  (the pinned guest fetch; absent when `ARTIFACT_SHA256` holds a value the
-  app reads as no pin, such as `unpublished`, and then no shard carries the
-  guest) and `ciInternal.cardigannSourceHash`.
+  all seven shards. What the sandbox means for tests: `test/README.md`,
+  "Sandboxed CI runs". The input every shard shares is `ciInternal.rustfs`
+  (devenv's RustFS override, a full Rust build).
   `tests.nix` also holds `e2e-browser`, the Wallaby `:feature` suite in
   nixpkgs chromium and chromedriver over `mydiaTestBuild-sqlite` and
   `ciInternal.assets` (the digested esbuild and Tailwind output the
   LiveView socket needs).
-- `player.nix`: the Flutter player (below, "The player checks"):
-  `ciInternal.player-pub-cache`, `ciInternal.player-codegen` and the checks
-  `player-analyze`, `player-l10n-test`, `player-icons`, `player-test`,
-  `player-test-web`, `player-web` and `player-linux`. `player-linux` takes
-  `ciInternal.player-p2p-so` from `rust.nix`.
 - `../checks/flake-module.nix`: the NixOS module VM tests `nixos-module` and
-  `nixos-module-postgres`, `player-e2e` (x86_64-linux only,
-  `../tests/player-e2e.nix`: relay, server and Flutter client VMs running
-  the player's integration tests), and the packages they boot as
+  `nixos-module-postgres`, and the packages they boot as
   `ciInternal.package-default`, `ciInternal.package-postgres` and
   `ciInternal.package-metadata-relay` (`packages.metadata-relay`, a
   `mixRelease` on the relay's BEAM pair and `deps.nix` from `relay.nix`'s
@@ -176,54 +162,6 @@ test itself (`nix/tests/player-e2e.nix`, `scripts/e2e/`). So a backend or
 player PR pays a cold package build plus the VM suite (about 20 to 25
 minutes), and a docs, `test/`, workflow or `design/` PR finds it cached. The
 NixOS module tests boot the same package and follow the same rule.
-
-## The player checks
-
-`nix/ci/player.nix` builds the player's Linux, web and VM checks in the
-sandbox. Android is not one of them (`.github/ci.md`, "Build / Android runs
-when its inputs change"), and Windows and macOS stay in `ci-player.yml`.
-
-- **Pub cache.** `player-pub-cache` is a `PUB_CACHE` holding every hosted
-  package in `player/pubspec.lock`, read from `player/pubspec.lock.json`
-  (Nix reads no YAML; `scripts/regenerate-derived.sh` writes the JSON and
-  `check-generated-freshness.sh` keeps it current). Each archive is fetched
-  by nixpkgs' `pub2nix`, fixed-output on the lock's sha256.
-- **Patched sources.** `pub2nix` applies nixpkgs' own package-source
-  builders, the ones `buildFlutterApplication` uses, so a few plugins come
-  in with nixpkgs' Linux patches rather than byte for byte from pub.dev:
-  `media_kit`, `media_kit_libs_linux`, `xdg_directories` and
-  `flutter_secure_storage_linux`. When one of those is bumped in
-  `pubspec.lock`, check that nixpkgs' builder still applies to the new
-  version (and still does what the player needs), or the checks build a
-  tree that differs from what developers and the release run.
-- **Writable `/build/pub-cache`.** Pub writes bookkeeping (`active_roots/`)
-  into `PUB_CACHE` even offline, so the cache every check sees is a writable
-  `/build/pub-cache` whose `hosted/` and `hosted-hashes/` link into the
-  store. The path is fixed in `player-codegen` and every check, because pub
-  writes it into `.dart_tool/package_config.json`.
-- **Codegen once.** `player-codegen` runs `flutter pub get --offline
-  --enforce-lockfile`, `flutter gen-l10n` and `flutter pub run build_runner
-  build` at `/build/source/player`, and every check copies that tree back to
-  `/build/source` (`mkPlayerCheck`), where the absolute paths build_runner
-  recorded under `.dart_tool` still hold.
-- **The `flutter` shim.** Each check's `flutter` is a PATH shim that adds
-  `--no-pub` to `test`, `analyze` and `build` (their implicit `pub get` is
-  not offline and hangs in the sandbox) and `--test-randomize-ordering-seed
-  0` to any `flutter test` that sets no seed. It matches only the first
-  argument: the subcommand must come first (`flutter test ...`, never
-  `flutter --suppress-analytics test ...`), or the call passes through
-  unchanged.
-- **The p2p library.** `player-linux` never runs cargokit: crane builds
-  `libmydia_player_p2p.so` as `ciInternal.player-p2p-so` (`rust.nix`), and
-  the check exports `MYDIA_PLAYER_P2P_PREBUILT` with its path.
-  `player/rust_builder/linux/CMakeLists.txt` bundles the file that variable
-  names and skips `apply_cargokit`. `cargo` and `rustup` on the check's PATH
-  refuse, so a fallback to cargokit fails loudly. The bundle's runpath points
-  into `/nix/store`, so CI does not upload it.
-- **very_good.** `player-test` does not run very_good_cli. It reproduces, in
-  bash, very_good_cli 1.5.0's test optimizer template and the `flutter test`
-  call very_good makes with it; developers run the real `very_good test`.
-  Bumping very_good_cli means re-reading its template and pre_gen hook.
 
 ## Outside the sandbox
 

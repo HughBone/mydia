@@ -65,26 +65,6 @@ defmodule MydiaWeb.Features.AdminMobileScrollTest do
       inserted_at: DateTime.utc_now()
     })
 
-    for {id, name} <- [
-          {"fictional-tracker-one", "The Fictional Lantern Mirror Network"},
-          {"fictional-tracker-two", "Saltmarsh Example Tracker"},
-          {"fictional-tracker-three", "Westmarch Example Semi-Private"}
-        ] do
-      Repo.insert!(%Mydia.Indexers.CardigannDefinition{
-        indexer_id: id,
-        name: name,
-        description: "A fictional tracker definition with a long description for wrapping",
-        language: "en-US",
-        type: "public",
-        links: %{},
-        capabilities: %{},
-        definition: "",
-        schema_version: "11",
-        enabled: true,
-        in_library: false
-      })
-    end
-
     seed_plugin_with_network_log()
 
     :ok

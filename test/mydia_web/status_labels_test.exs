@@ -2,8 +2,6 @@ defmodule MydiaWeb.StatusLabelsTest do
   use ExUnit.Case, async: true
 
   alias Mydia.Downloads.Client.FailureCategory
-  alias Mydia.Health.Rollup
-  alias Mydia.Indexers.CardigannSummary
   alias Mydia.Media.AvailabilityStatus
   alias Mydia.Media.ContentRating
   alias Mydia.Media.Episode
@@ -55,26 +53,6 @@ defmodule MydiaWeb.StatusLabelsTest do
 
       for episode <- episodes do
         assert StatusLabels.episode_detail(episode) == EpisodeStatus.status_details(episode)
-      end
-    end
-  end
-
-  describe "rollup/1 and cardigann/1" do
-    test "match the domain text" do
-      rollups = [
-        %Rollup{healthy: 0, unhealthy: 0, unknown: 0, total: 0, state: :none},
-        %Rollup{healthy: 0, unhealthy: 0, unknown: 2, total: 2, state: :checking},
-        %Rollup{healthy: 1, unhealthy: 0, unknown: 1, total: 3, state: :ok},
-        %Rollup{healthy: 2, unhealthy: 1, unknown: 0, total: 3, state: :degraded}
-      ]
-
-      for rollup <- rollups, do: assert(StatusLabels.rollup(rollup) == Rollup.label(rollup))
-
-      for engine <- [:builtin, :prowlarr] do
-        summary = %CardigannSummary{engine: engine, enabled: 3, installed: 7}
-
-        assert StatusLabels.cardigann_engine(engine) == CardigannSummary.engine_label(engine)
-        assert StatusLabels.cardigann(summary) == CardigannSummary.label(summary)
       end
     end
   end

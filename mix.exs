@@ -97,7 +97,7 @@ defmodule Mydia.MixProject do
     # priv/. Unlike `:unused` (which must wrap elixir, hence prepended) `:plugins`
     # is independent. It runs on every compile in every env, including the
     # test-env --warnings-as-errors compile.
-    base = [:phoenix_live_view] ++ Mix.compilers() ++ [:plugins, :cardigann_guest]
+    base = [:phoenix_live_view] ++ Mix.compilers() ++ [:plugins]
 
     if System.get_env("UNUSED_CHECK") == "true" and Mix.env() in [:dev, :test] do
       [:unused | base]
@@ -219,8 +219,6 @@ defmodule Mydia.MixProject do
       # HTTP Clients
       {:finch, "~> 0.22"},
       {:req, "~> 0.6"},
-      # WebSocket client for the Flutter dev-server proxy (PlayerDevSocket)
-      {:websockex, "~> 0.5"},
 
       # WASM plugin runtime (wasmtime via Rustler NIF) + pooling
       {:wasmex, "~> 0.14"},

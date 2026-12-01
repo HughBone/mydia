@@ -4,9 +4,9 @@ defmodule MydiaWeb.ProfileLive.Index do
   import MydiaWeb.ProfileLive.Components
 
   alias Mydia.Accounts
+  alias Mydia.Accounts.UserPreference
   alias Mydia.Accounts.Avatar
   alias Mydia.Accounts.Themes
-  alias Mydia.Accounts.UserPreference
   alias Mydia.Settings
   alias Mydia.Settings.LibraryPath
   alias MydiaWeb.Formatters
@@ -249,28 +249,6 @@ defmodule MydiaWeb.ProfileLive.Index do
 
       {:error, changeset} ->
         {:noreply, put_flash(socket, :error, Formatters.format_changeset_errors(changeset))}
-    end
-  end
-
-  @impl true
-  def handle_event("toggle_hide_player", _params, socket) do
-    if socket.assigns.player_enabled do
-      # @hide_player also folds in the server switch, so the flip must read
-      # the stored preference rather than the folded assign.
-      hidden = !UserPreference.hide_player?(socket.assigns.preference)
-
-      case Accounts.update_preference(socket.assigns.preference, %{"hide_player" => hidden}) do
-        {:ok, preference} ->
-          {:noreply,
-           socket
-           |> assign(:preference, preference)
-           |> assign(:hide_player, hidden)}
-
-        {:error, _changeset} ->
-          {:noreply, put_flash(socket, :error, gettext("Failed to update the player setting"))}
-      end
-    else
-      {:noreply, socket}
     end
   end
 

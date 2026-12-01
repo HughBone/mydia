@@ -72,16 +72,16 @@ defmodule Mydia.Config.BootstrapTest do
     test "skip: true does not perform the merge" do
       {:ok, _} =
         Settings.upsert_config_setting(%{
-          key: "flaresolverr.url",
-          value: "http://should-not-be-merged:8191",
-          category: :flaresolverr
+          key: "proxy.url",
+          value: "http://should-not-be-merged:3128",
+          category: :proxy
         })
 
       phase_one = Loader.load!(sources: [:yaml, :env])
       Application.put_env(:mydia, :runtime_config, phase_one)
 
       assert :ignore = Bootstrap.start_link(skip: true)
-      assert Settings.get_runtime_config().flaresolverr.url == nil
+      assert Settings.get_runtime_config().proxy.url == nil
     end
   end
 
@@ -89,16 +89,9 @@ defmodule Mydia.Config.BootstrapTest do
     test "a ConfigSetting written before boot reaches the cached runtime config" do
       {:ok, _} =
         Settings.upsert_config_setting(%{
-          key: "flaresolverr.enabled",
-          value: "true",
-          category: :flaresolverr
-        })
-
-      {:ok, _} =
-        Settings.upsert_config_setting(%{
-          key: "flaresolverr.url",
-          value: "http://fs.test:8191",
-          category: :flaresolverr
+          key: "proxy.url",
+          value: "http://proxy.test:3128",
+          category: :proxy
         })
 
       # Reproduce phase one: the load Mydia.Application.start/2 performs before
@@ -106,27 +99,25 @@ defmodule Mydia.Config.BootstrapTest do
       phase_one = Loader.load!(sources: [:yaml, :env])
       Application.put_env(:mydia, :runtime_config, phase_one)
 
-      refute Settings.get_runtime_config().flaresolverr.enabled,
+      assert Settings.get_runtime_config().proxy.url == nil,
              "phase one must not see the database layer"
 
       assert {:ok, _config} = Bootstrap.run()
 
-      assert Settings.get_runtime_config().flaresolverr.enabled
-      assert Settings.get_runtime_config().flaresolverr.url == "http://fs.test:8191"
+      assert Settings.get_runtime_config().proxy.url == "http://proxy.test:3128"
     end
 
     test "a failed merge leaves the phase-one config in place" do
       phase_one = Loader.load!(sources: [:yaml, :env])
       Application.put_env(:mydia, :runtime_config, phase_one)
 
-      # An enabled FlareSolverr with no URL fails schema validation
-      # (validate_flaresolverr_url/1), so the merge is rejected and reload/1
-      # must not clobber the cached config.
+      # A proxy URL that is not http(s) fails schema validation, so the merge
+      # is rejected and reload/1 must not clobber the cached config.
       {:ok, _} =
         Settings.upsert_config_setting(%{
-          key: "flaresolverr.enabled",
-          value: "true",
-          category: :flaresolverr
+          key: "proxy.url",
+          value: "ftp://proxy.test",
+          category: :proxy
         })
 
       assert {:error, _reason} = Bootstrap.run()

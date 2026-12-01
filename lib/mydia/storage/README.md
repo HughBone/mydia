@@ -42,10 +42,10 @@ keys), and `secret_access_key` is a Phoenix filtered parameter.
 
 ## Streaming
 
-- Clients are always proxied through Mydia, never redirected to a presigned URL.
-  p2p clients cannot reach the bucket directly, and a bucket on a LAN-only
-  server (MinIO, RustFS) is not reachable from the client either.
-- `RangeHelper.send_source_ranged/2` serves HTTP direct play. `stream_range`
+- Clients are always proxied through Mydia, never redirected to a presigned URL:
+  a bucket on a LAN-only server (MinIO, RustFS) is not reachable from the
+  client.
+- `RangeHelper.send_source_ranged/2` serves stream links. `stream_range`
   runs with retries off (a retry would resend bytes already written to the
   client); `read_range` and `stat` keep the default retries.
 - Bandit 1.12.5 keeps `content-length` when a response uses `send_chunked`
@@ -54,8 +54,7 @@ keys), and `secret_access_key` is a Phoenix filtered parameter.
 - HEAD requests are recorded by `MydiaWeb.Plugs.RecordHeadRequest` before
   `Plug.Head` rewrites them to GET, so an S3 HEAD answers from `stat` and never
   reads the object.
-- HLS and remux hand ffmpeg a presigned URL from `Storage.input/1`.
-  p2p streaming reads through `Storage.stream_range/5` as well.
+- ffmpeg and ffprobe get a presigned URL from `Storage.input/1`.
 
 ## Failure behaviour
 

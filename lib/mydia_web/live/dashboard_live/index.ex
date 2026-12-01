@@ -123,8 +123,6 @@ defmodule MydiaWeb.DashboardLive.Index do
     |> assign(:duplicates_state, :checking)
     |> assign(:duplicates_count, 0)
     |> assign(:trash_summary, %{count: 0, bytes: 0})
-    |> assign(:flaresolverr_enabled, false)
-    |> assign(:flaresolverr_status, :checking)
   end
 
   defp load_widget(socket, :library_stats) do
@@ -317,17 +315,6 @@ defmodule MydiaWeb.DashboardLive.Index do
   @impl true
   def handle_event("select_regional_source", %{"source" => param}, socket),
     do: {:noreply, select_regional(socket, param)}
-
-  def handle_event("dismiss_player_banner", _params, socket) do
-    case Accounts.dismiss_player_banner(socket.assigns.current_user) do
-      {:ok, _preference} ->
-        {:noreply, assign(socket, :player_banner_dismissed, true)}
-
-      {:error, _changeset} ->
-        {:noreply,
-         put_flash(socket, :error, gettext("Could not dismiss that. Please try again."))}
-    end
-  end
 
   def handle_event("open_add_config", params, socket) do
     {:noreply,
@@ -523,23 +510,6 @@ defmodule MydiaWeb.DashboardLive.Index do
   def handle_async(:duplicate_count, {:exit, reason}, socket) do
     Logger.warning("Duplicates plan failed in dashboard health widget: #{inspect(reason)}")
     {:noreply, assign(socket, :duplicates_state, :unavailable)}
-  end
-
-  def handle_async(:flaresolverr_status, {:ok, %{status: status}}, socket) do
-    if socket.assigns[:flaresolverr_enabled] do
-      {:noreply, assign(socket, :flaresolverr_status, status)}
-    else
-      {:noreply, socket}
-    end
-  end
-
-  def handle_async(:flaresolverr_status, {:exit, reason}, socket) do
-    if socket.assigns[:flaresolverr_enabled] do
-      Logger.warning("FlareSolverr probe failed in dashboard health widget: #{inspect(reason)}")
-      {:noreply, assign(socket, :flaresolverr_status, :unhealthy)}
-    else
-      {:noreply, socket}
-    end
   end
 
   @impl true

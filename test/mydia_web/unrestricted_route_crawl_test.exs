@@ -35,23 +35,12 @@ defmodule MydiaWeb.UnrestrictedRouteCrawlTest do
     "/auth/logout" => "ends the session the crawl runs on",
     "/auth/:provider" => "OAuth redirect",
     "/auth/:provider/callback" => "OAuth callback",
-    "/player" => "static Flutter shell, reads no media",
-    "/player/*path" => "static Flutter shell, reads no media",
     "/admin/errors" => "ErrorTracker's own LiveView",
     "/admin/errors/:id" => "ErrorTracker's own LiveView",
     "/admin/errors/:id/:occurrence_id" => "ErrorTracker's own LiveView",
     "/api/v1/downloads/clients/:id" => "admin config, reads no media",
     "/api/v1/indexers/:id" => "admin config, reads no media",
     "/api/v1/config/:key" => "admin config, reads no media",
-    "/api/v1/hls/:session_id/index.m3u8" => "needs a live HLS session",
-    "/api/v1/hls/:session_id/:track_id/index.m3u8" => "needs a live HLS session",
-    "/api/v1/hls/:session_id/:track_id/:segment" => "needs a live HLS session",
-    "/api/v1/hls/:session_id/:segment" => "needs a live HLS session",
-    "/api/v1/download/job/:job_id/status" => "needs a transcode job",
-    "/api/v1/download/job/:job_id/file" => "needs a transcode job",
-    "/admin/remote-access" =>
-      "reads no media; its render detects the public IP over the network, which " <>
-        "admin_remote_access_live_test.exs disables through global app env",
     "/admin/jobs" => "admin Oban dashboard; Oban is not started in tests"
   }
 
@@ -96,30 +85,13 @@ defmodule MydiaWeb.UnrestrictedRouteCrawlTest do
       "/tv/:id" => "/tv/#{s.show.id}",
       "/sections/:id" => "/sections/#{s.section.id}",
       "/collections/:id" => "/collections/#{s.collection.id}",
-      "/play/:type/:id" => "/play/movie/#{s.movie.id}",
       "/admin/config/*slug" => "/admin/config/general",
       # No candidate exists for the seeded movie, so this is a 404; the crawl
       # only needs it not to raise.
       "/media/:id/poster-candidates/:library_path_id/*path" =>
         "/media/#{s.movie.id}/poster-candidates/#{Ecto.UUID.generate()}/poster.jpg",
       "/api/v1/media/:id" => "/api/v1/media/#{s.movie.id}",
-      "/api/v1/playback/movie/:id" => "/api/v1/playback/movie/#{s.movie.id}",
-      "/api/v1/playback/episode/:id" => "/api/v1/playback/episode/#{s.episode.id}",
-      "/api/v1/playback/file/:id" => "/api/v1/playback/file/#{s.movie_file.id}",
-      "/api/v1/media/:id/thumbnails.vtt" => "/api/v1/media/#{s.movie_file.id}/thumbnails.vtt",
-      "/api/v1/media/:id/thumbnails.jpg" => "/api/v1/media/#{s.movie_file.id}/thumbnails.jpg",
-      "/api/v1/download/:content_type/:id/options" =>
-        "/api/v1/download/movie/#{s.movie.id}/options",
-      "/api/v1/stream/movie/:id" => "/api/v1/stream/movie/#{s.movie.id}",
-      "/api/v1/stream/episode/:id" => "/api/v1/stream/episode/#{s.episode.id}",
-      "/api/v1/stream/file/:id" => "/api/v1/stream/file/#{s.movie_file.id}",
-      "/api/v1/stream/:id" => "/api/v1/stream/#{s.movie_file.id}",
       "/stream/:token/:filename" => MydiaWeb.StreamLink.path(s.user.id, s.movie_file),
-      "/api/v1/stream/:content_type/:id/candidates" =>
-        "/api/v1/stream/episode/#{s.episode.id}/candidates",
-      "/api/player/v1/subtitles/:type/:id" => "/api/player/v1/subtitles/episode/#{s.episode.id}",
-      "/api/player/v1/subtitles/:type/:id/:track" =>
-        "/api/player/v1/subtitles/movie/#{s.movie.id}/0",
       # Plugin pages read no media. An unknown slug is enough: the crawl only
       # requires no 5xx and no raise. The two LiveViews redirect or render empty
       # for it, and the frame routes authenticate by frame token rather than

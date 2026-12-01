@@ -105,7 +105,7 @@ grep -q -- '--force-recurse' "$STUB_LOG" || note_failure "--force-recurse not pa
   job test-sqlite-2 notBuilt test-sqlite-2 mydia-test-build-sqlite mix-deps-compiled some-shared-tool
   job dialyzer notBuilt dialyzer dialyzer-plt mix-deps-compiled
   job test-postgres-1 notBuilt test-postgres-1 mydia-test-build-postgres
-  job rust-server-test local
+  job rust-plugins local
   job rust-mydia_subsync-test cached
   job relay-test notBuilt relay-test
   job nixos-module notBuilt nixos-module dialyzer-plt
@@ -121,7 +121,7 @@ expect_json "shared inputs" '{
   "checks": [
     {"name":"dialyzer","attr":"checks.x86_64-linux.dialyzer","group":"lint"},
     {"name":"relay-test","attr":"checks.x86_64-linux.relay-test","group":"relay"},
-    {"name":"rust-server-test","attr":"checks.x86_64-linux.rust-server-test","group":"server"},
+    {"name":"rust-plugins","attr":"checks.x86_64-linux.rust-plugins","group":"rust"},
     {"name":"test-postgres-1","attr":"checks.x86_64-linux.test-postgres-1","group":"postgres"},
     {"name":"test-sqlite-1","attr":"checks.x86_64-linux.test-sqlite-1","group":"sqlite"},
     {"name":"test-sqlite-2","attr":"checks.x86_64-linux.test-sqlite-2","group":"sqlite"},
@@ -191,14 +191,13 @@ write_internal
 # 4. Group classification of the real check name prefixes.
 {
   for name in test-sqlite-3 test-postgres-2 elixir-lint ci-fileset-coverage \
-    rust-mydia_p2p-clippy rust-p2p-core-wasm rust-plugins rust-server-fmt \
-    nixos-module-postgres; do
+    rust-mydia_subsync-clippy rust-plugins nixos-module-postgres; do
     job "$name" notBuilt "$name"
   done
 } > "$FIXTURES/checks.jsonl"
 out="$("$SCRIPT")" || note_failure "groups: exited non-zero"
 expect_json "groups" \
-  '{"ci-fileset-coverage":"lint","elixir-lint":"lint","nixos-module-postgres":"nixos","rust-mydia_p2p-clippy":"rust","rust-p2p-core-wasm":"rust","rust-plugins":"rust","rust-server-fmt":"server","test-postgres-2":"postgres","test-sqlite-3":"sqlite"}' \
+  '{"ci-fileset-coverage":"lint","elixir-lint":"lint","nixos-module-postgres":"nixos","rust-mydia_subsync-clippy":"rust","rust-plugins":"rust","test-postgres-2":"postgres","test-sqlite-3":"sqlite"}' \
   "$(jq -c '.checks + .nixos | map({(.name): .group}) | add' <<<"$out")"
 
 # 5. An evaluation error fails the plan and names the attribute.

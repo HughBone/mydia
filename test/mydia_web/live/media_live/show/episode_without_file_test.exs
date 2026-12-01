@@ -39,9 +39,7 @@ defmodule MydiaWeb.MediaLive.Show.EpisodeWithoutFileTest do
       season_number: 1,
       episodes: episodes,
       expanded?: true,
-      expanded_episodes: MapSet.new(Enum.map(episodes, & &1.id)),
-      player_enabled: false,
-      segment_detection_available: false
+      expanded_episodes: MapSet.new(Enum.map(episodes, & &1.id))
     )
   end
 

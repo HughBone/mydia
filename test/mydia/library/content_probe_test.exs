@@ -32,8 +32,7 @@ defmodule Mydia.Library.ContentProbeTest do
 
   # Generates a real, tiny video so classify/1, parse_fields/1, has_av_stream?/1,
   # and summarize/1 are exercised against actual ffprobe output instead of only
-  # the not_media/unknown paths. Mirrors
-  # ThumbnailGeneratorTest.create_test_video/0.
+  # the not_media/unknown paths.
   defp create_test_video(tmp_dir) do
     video_path = Path.join(tmp_dir, "test_video.mp4")
 

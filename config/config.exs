@@ -253,14 +253,6 @@ config :mydia, Mydia.Auth.Guardian,
   verify_issuer: true,
   secret_key: "REPLACE_IN_RUNTIME_CONFIG"
 
-# Configure Guardian for media tokens (remote device access)
-config :mydia, Mydia.RemoteAccess.MediaToken,
-  issuer: "mydia",
-  ttl: {24, :hours},
-  allowed_drift: 2000,
-  verify_issuer: true,
-  secret_key: "REPLACE_IN_RUNTIME_CONFIG"
-
 # Configure Oban for background job processing
 # Use Lite engine for SQLite, Basic engine for PostgreSQL
 oban_engine =
@@ -278,7 +270,6 @@ config :mydia, Oban,
     media: 3,
     search: 2,
     analysis: 2,
-    segments: 1,
     notifications: 1,
     maintenance: 1,
     import_lists: 2,
@@ -293,9 +284,7 @@ config :mydia, Oban,
     # 3 and also carries library, music and book scans.
     imports: 1,
     # Subtitle re-sync decodes a whole audio track per job. It gets its own slot
-    # rather than sharing :segments so a season of intro detection cannot delay
-    # a re-sync a user just requested by clicking a button, and rather than
-    # sharing :analysis so heavy decoding cannot starve file analysis.
+    # rather than sharing :analysis so heavy decoding cannot starve file analysis.
     subsync: 1,
     # Mydia.Jobs.RemoveDownload. One slot: Transmission answers one RPC at a
     # time and stops answering entirely while it deletes a torrent's data.
@@ -327,9 +316,6 @@ config :mydia, Oban,
        {"*/15 * * * *", Mydia.Jobs.ImportListScheduler},
        # Enqueue scans for library paths whose scan_interval has elapsed (opt-in per path)
        {"*/15 * * * *", Mydia.Jobs.LibraryScanScheduler},
-       # Look for seasons needing intro/credits detection. The work itself runs
-       # on the segments queue at concurrency 1, so this only ever queues.
-       {"*/5 * * * *", Mydia.Jobs.SegmentDetectionScheduler},
        # Refresh metadata for all monitored items weekly on Sunday at 5 AM
        {"0 5 * * 0", Mydia.Jobs.MetadataRefresh, args: %{"refresh_all" => true}},
        # Re-read seasons of airing shows whose episodes still carry placeholder
@@ -395,24 +381,6 @@ config :mydia, :trash_dir, nil
 # Mydia.Config.Schema.Upgrades for the defaults (sweep_enabled: true,
 # sweep_batch_size: 50) and lib/mydia/config/loader.ex for the
 # UPGRADE_SWEEP_ENABLED / UPGRADE_SWEEP_BATCH_SIZE env vars.
-
-# HLS Streaming configuration
-config :mydia, :streaming,
-  # Session timeout (30 minutes of inactivity)
-  session_timeout: :timer.minutes(30),
-  # Temp directory for HLS segments
-  temp_base_dir: "/tmp/mydia-hls",
-  # Transcoding policy: :copy_when_compatible or :always
-  # :copy_when_compatible - Use stream copy for compatible codecs (H.264/AAC) - 10-100x faster, zero quality loss
-  # :always - Always re-encode (original behavior, slower but ensures consistent output)
-  transcode_policy: :copy_when_compatible
-
-# The transcode height ceiling is deliberately NOT here. This file is
-# compile-time and baked into the release, so a key here is unreachable to an
-# operator running the published image. It lives in the layered runtime config
-# instead (lib/mydia/config/schema.ex, the :streaming embed), which makes it
-# settable through MAX_TRANSCODE_HEIGHT, config.yml, or the settings UI. See
-# Mydia.Streaming.FfmpegHlsTranscoder.effective_max_height/1.
 
 # Episode monitor search limits
 # Prevents excessive API usage that exhausts indexer quotas
@@ -480,19 +448,6 @@ config :mydia, :features,
   # Can be overridden via ENABLE_IMPORT_LISTS environment variable
   import_lists_enabled: true
 
-# P2P networking configuration (iroh)
-# UDP port for direct peer-to-peer connections (enables hole punching)
-# Required when running in Docker to allow direct connections without relay
-# Set to nil for random port (works via relay but higher latency)
-# Can be overridden via P2P_BIND_PORT environment variable
-config :mydia, :p2p_bind_port, nil
-
-# Path to store the P2P keypair for persistent node identity
-# REQUIRED: Without this, the node ID changes on restart and paired devices can't reconnect
-# Can be overridden via P2P_KEYPAIR_PATH environment variable
-# Set in dev.exs for development, runtime.exs reads from env var for production
-config :mydia, :p2p_keypair_path, nil
-
 # Configure Ueberauth with empty providers by default
 # This is overridden in dev.exs if OIDC is configured
 config :ueberauth, Ueberauth, providers: []
@@ -548,7 +503,6 @@ config :mydia, :downloads,
 # applies in every env. Unset (dev, test, the Nix package), Rustler builds them
 # as usual.
 if System.get_env("MYDIA_PREBUILT_NIFS") == "1" do
-  config :mydia, Mydia.P2p, skip_compilation?: true
   config :mydia, Mydia.Subsync, skip_compilation?: true
 end
 

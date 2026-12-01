@@ -16,20 +16,6 @@ defmodule MydiaWeb.Api.ConfigControllerTest do
 
       assert json_response(conn, 200)
     end
-
-    # The row's category is what the admin settings page groups by, and the
-    # admin toggle and the migration both file this key under remote_access.
-    test "files a new remote_access.enabled row under remote_access", %{conn: conn, token: token} do
-      conn =
-        conn
-        |> put_req_header("authorization", "Bearer #{token}")
-        |> put("/api/v1/config/remote_access.enabled", %{"value" => "false"})
-
-      assert json_response(conn, 200)
-
-      assert %{value: "false", category: :remote_access} =
-               Mydia.Settings.get_config_setting_by_key("remote_access.enabled")
-    end
   end
 
   describe "auth settings set by environment variable" do
@@ -74,65 +60,6 @@ defmodule MydiaWeb.Api.ConfigControllerTest do
 
       assert MydiaWeb.Api.ConfigController.config_key_to_env_var("server.port") == "PORT"
       assert MydiaWeb.Api.ConfigController.config_key_to_env_var("built_in_torrent.nope") == nil
-    end
-  end
-
-  describe "remote_access.relay_urls" do
-    @key "remote_access.relay_urls"
-
-    setup %{conn: conn, token: token} do
-      runtime = Application.get_env(:mydia, :runtime_config)
-      original_env = System.get_env("IROH_RELAY_URL")
-      System.delete_env("IROH_RELAY_URL")
-
-      on_exit(fn ->
-        Application.put_env(:mydia, :runtime_config, runtime)
-
-        case original_env do
-          nil -> System.delete_env("IROH_RELAY_URL")
-          value -> System.put_env("IROH_RELAY_URL", value)
-        end
-      end)
-
-      %{conn: put_req_header(conn, "authorization", "Bearer #{token}")}
-    end
-
-    test "PUT saves a list of https relays", %{conn: conn} do
-      conn =
-        put(conn, "/api/v1/config/#{@key}", %{
-          "value" => "https://a.test, https://b.test",
-          "description" => "home relay"
-        })
-
-      assert %{"data" => %{"value" => "https://a.test,https://b.test", "source" => "database"}} =
-               json_response(conn, 200)
-
-      assert %{value: "https://a.test,https://b.test", description: "home relay"} =
-               Mydia.Settings.get_config_setting_by_key(@key)
-
-      assert Mydia.Player.RemoteAccess.relay_urls() == ["https://a.test", "https://b.test"]
-    end
-
-    test "PUT rejects a relay that is not https and stores nothing", %{conn: conn} do
-      conn = put(conn, "/api/v1/config/#{@key}", %{"value" => "http://relay.test"})
-
-      assert %{"error" => "Validation failed"} = json_response(conn, 422)
-      assert Mydia.Settings.get_config_setting_by_key(@key) == nil
-    end
-
-    test "PUT is forbidden while IROH_RELAY_URL is set", %{conn: conn} do
-      System.put_env("IROH_RELAY_URL", "https://pinned.test")
-      conn = put(conn, "/api/v1/config/#{@key}", %{"value" => "https://a.test"})
-      assert json_response(conn, 403)
-    end
-
-    test "DELETE clears the relays", %{conn: conn} do
-      put(conn, "/api/v1/config/#{@key}", %{"value" => "https://a.test"})
-
-      conn = delete(conn, "/api/v1/config/#{@key}")
-      assert %{"data" => %{"source" => "yaml_or_default"}} = json_response(conn, 200)
-      assert Mydia.Settings.get_config_setting_by_key(@key) == nil
-      assert Mydia.Player.RemoteAccess.relay_urls() == []
     end
   end
 end

@@ -12,9 +12,8 @@ media files, so code gating on `media_file.media_item` drops nearly the whole
 library without raising anything.
 
 This has shipped twice. PR #430 fixed Recent Activity, which showed "Unknown
-Media" for every TV watch. PR #439 fixed `Streaming.list_active_sessions/0`,
-where `if media_file && media_file.media_item` made the admin dashboard report
-nobody watching during a live TV stream.
+Media" for every TV watch, and PR #439 fixed the same mistake in the (since
+removed) active-sessions list.
 
 The two associations are XOR by data shape, and reading the show off `media_item`
 finds nil rather than raising, so the failure is a silent empty list.
@@ -22,8 +21,7 @@ finds nil rather than raising, so the failure is a silent empty list.
 Preload `episode: :media_item` and match the episode clause first, since a file
 could carry both keys. When writing a test, use an episode fixture. A movie
 fixture passes either way, which is why both bugs shipped green. The same split
-applies to `Mydia.Playback.Progress` rows (`validate_one_parent/1`) and to
-`Streaming.progress_content_id/1`.
+applies to `Mydia.Playback.Progress` rows (`validate_one_parent/1`).
 
 The show itself never owns a version. `MediaFile.changeset/2` and
 `scan_changeset/2` refuse a row whose `media_item_id` is a `tv_show` and whose
@@ -165,11 +163,10 @@ bonus content reads as owned:
 Less catastrophically affected: `Media.get_media_status/1` (the movie clause is
 literally `has_files = media_item.media_files != []`, so the Downloaded badge
 lies), `owned_media_item_ids/1`, `Mydia.Media.LibraryListing`'s file and episode queries,
-`Playback.OnDeck.load_movie_files/1` and `load_episodes_with_files/1`,
 `Upgrades.analyzed_files_query/0` and its `analyzed_movie_ids/0` /
 `analyzed_episode_ids/0`, `TvShowSearch`'s three episode joins,
-`Media.list_episodes_by_air_date/3`'s raw `EXISTS` fragment, `Queue`'s episode
-checks, and `WatchStatus.load_shows/2`.
+`Media.list_episodes_by_air_date/3`'s raw `EXISTS` fragment, and `Queue`'s
+episode checks.
 
 Two traps when fixing these. The `count == 0` queries are LEFT joins, so the
 condition belongs in the join's `on:` clause; putting it in a `where:` filters the
@@ -625,10 +622,8 @@ provider's own answer.
   when set (an empty string counts as unset) and the metadata path otherwise. A
   surface that reads `metadata.poster_path` directly keeps showing the old poster.
 - **Hosted files are named `<media_item_id>-<sha8>.<ext>`**, where `sha8` is the
-  first 8 hex characters of the bytes' SHA-256. Only `PosterStore.path_for/1`
-  matches that shape with a regex; the p2p `artwork:` session
-  (`Mydia.P2p.FileStream.resolve_artwork/1`) resolves through it, so changing
-  the naming breaks serving. Identical bytes map to the same name, so
+  first 8 hex characters of the bytes' SHA-256. Identical bytes map to the
+  same name, so
   `PosterStore.write/2` leaves an existing file alone instead of rewriting a
   file a client may be reading, and a failed write only deletes a file the item
   was not already using.

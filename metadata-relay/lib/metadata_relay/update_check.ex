@@ -11,8 +11,8 @@ defmodule MetadataRelay.UpdateCheck do
   A row is keyed by install id and ISO week, so the number of rows for a week
   is the number of distinct installs that ran that week. The caller's address
   is never stored, and the install id is generated for this purpose alone:
-  Mydia sends it nowhere else, so it cannot be joined to feedback, crash
-  reports or pairing.
+  Mydia sends it nowhere else, so it cannot be joined to feedback or crash
+  reports.
 
   Mydia documents what it sends under "Update check" in
   `docs/using/reference/environment-variables.md`. Keep that page true if a

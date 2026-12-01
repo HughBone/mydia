@@ -7,8 +7,7 @@ defmodule Mydia.Subtitles.Format do
   inside this module, so callers never branch on format.
 
   Image formats (PGS, VobSub, DVB, XSUB) are bitmaps and cannot become text.
-  They are rejected rather than silently mangled. `Mydia.Subtitles.ImageTrack`
-  serves them to the native player as bitmaps instead.
+  They are rejected rather than silently mangled.
   """
 
   @image_formats ~w(pgs vobsub dvd_subtitle hdmv_pgs_subtitle dvb_subtitle xsub)

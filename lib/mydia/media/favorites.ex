@@ -68,35 +68,4 @@ defmodule Mydia.Media.Favorites do
     user = Mydia.Accounts.get_user!(user_id)
     Mydia.Collections.toggle_favorite(user, media_item_id)
   end
-
-  @doc """
-  Lists all favorite media items for a user.
-
-  Delegates to Collections context and returns the media items from
-  the user's Favorites collection.
-
-  ## Options
-    - `:preload` - List of associations to preload on media_items
-
-  ## Examples
-
-      iex> list_user_favorites(user_id)
-      [%MediaItem{}, ...]
-
-      iex> list_user_favorites(user_id, preload: [:media_files])
-      [%MediaItem{media_files: [...]}, ...]
-
-  """
-  @spec list_user_favorites(Scope.t(), binary(), keyword()) :: [MediaItem.t()]
-  def list_user_favorites(%Scope{} = scope, user_id, opts \\ []) do
-    user = Mydia.Accounts.get_user!(user_id)
-
-    case Mydia.Collections.get_or_create_favorites(user) do
-      {:ok, favorites} ->
-        Mydia.Collections.list_collection_items(scope, favorites, opts)
-
-      {:error, _} ->
-        []
-    end
-  end
 end

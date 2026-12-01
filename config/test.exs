@@ -18,9 +18,6 @@ database_adapter =
 # Set database_adapter for runtime helpers (used by Mydia.DB and migrations)
 config :mydia, :database_adapter, database_adapter
 
-# Records the HLS chunk NIF calls the p2p server makes for S3 files.
-config :mydia, :p2p_nif, Mydia.Test.RecordingP2pNif
-
 # Small enough that tests exercise multipart upload and UploadPartCopy with
 # 11 MiB fixtures. 5 MiB is the S3 minimum for every part but the last.
 config :mydia, Mydia.Storage.S3,
@@ -34,8 +31,6 @@ config :mydia, Mydia.Storage.S3,
 # inject their own getenv.
 config :mydia, :proxy_getenv, &Mydia.Test.ProxyEnv.getenv/1
 
-# FlareSolverr retries a crashed tab once; tests must not wait out the pause.
-config :mydia, :flaresolverr_retry_delay_ms, 0
 # Bypass reuses ports, so a cached qBittorrent cookie could outlive its test
 # and skip a later test's login. Tests that cover reuse opt back in per config.
 config :mydia, Mydia.Downloads.Client.QBittorrent.SessionCache, enabled: false
@@ -119,23 +114,6 @@ config :mydia, Mydia.Auth.Guardian,
   secret_key: "test-secret-key-for-jwt-signing",
   ttl: {30, :days},
   allowed_drift: 0
-
-config :mydia, Mydia.RemoteAccess.MediaToken,
-  issuer: "mydia",
-  secret_key: "test-secret-key-for-jwt-signing",
-  ttl: {24, :hours},
-  allowed_drift: 0
-
-# P2P keypair path for tests - use a temp directory
-config :mydia, :p2p_keypair_path, "/tmp/mydia_test_p2p_keypair.bin"
-
-# Remote access stays off in tests. With it on, the remote-access subtree starts
-# Mydia.P2p.Server for every test run, which loads the Rustler NIF, opens an
-# iroh endpoint and dials cae1-1.relay.mydia.dev. This keeps
-# Mydia.Player.RemoteAccess.enabled?/0 false and the subtree ignored at boot.
-# Tests that need remote access on set it through
-# Mydia.RemoteAccessHelpers.set_remote_access/1 instead.
-config :mydia, Mydia.Player, start_remote_access: false
 
 # Keep Tower from shipping crash reports during the test suite: register no
 # real reporter (the in-memory ephemeral reporter is a no-op for our purposes)

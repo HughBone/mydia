@@ -303,15 +303,6 @@ config :mydia, Mydia.Auth.Guardian,
   secret_key: guardian_secret,
   ttl: {30, :days}
 
-config :mydia, Mydia.RemoteAccess.MediaToken,
-  issuer: "mydia",
-  secret_key: guardian_secret,
-  ttl: {24, :hours}
-
-# P2P keypair path for persistent node identity in development
-# This ensures the node ID stays the same across restarts so paired devices can reconnect
-config :mydia, :p2p_keypair_path, "priv/p2p_keypair.bin"
-
 # Ueberauth OIDC configuration for development
 # These are read from environment variables set in Docker
 # Support both OIDC_ISSUER and OIDC_DISCOVERY_DOCUMENT_URI

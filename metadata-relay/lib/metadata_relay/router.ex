@@ -11,7 +11,6 @@ defmodule MetadataRelay.Router do
   alias MetadataRelay.Music.Handler, as: MusicHandler
   alias MetadataRelay.OpenLibrary.Handler, as: OpenLibraryHandler
   alias MetadataRelay.SubDL.Handler, as: SubtitlesHandler
-  alias MetadataRelay.Pairing.Handler, as: PairingHandler
   alias MetadataRelay.IngestRejection
 
   # No Plug.Logger: every request arrives through MetadataRelayWeb.Endpoint,
@@ -75,16 +74,6 @@ defmodule MetadataRelay.Router do
     conn
     |> put_resp_content_type("text/plain")
     |> send_resp(200, metrics)
-  end
-
-  # Client configuration. Read by mydia servers and players at boot to learn
-  # which iroh relays to use. See MetadataRelay.ClientConfig. Shared at the
-  # edge for an hour, so a relay list change lands within that window.
-  get "/client-config" do
-    conn
-    |> put_resp_content_type("application/json")
-    |> put_resp_header("cache-control", MetadataRelay.Plug.Cache.public_cache_control(3600))
-    |> send_resp(200, Jason.encode!(MetadataRelay.ClientConfig.document()))
   end
 
   # The caller's public address, as the relay sees it. Mydia's built-in
@@ -512,115 +501,12 @@ defmodule MetadataRelay.Router do
     handle_openlibrary_request(conn, fn -> OpenLibraryHandler.get_author(id, params) end)
   end
 
-  # ============================================================================
-  # Pairing API - Simplified iroh-based P2P pairing
-  # ============================================================================
-
-  # Create claim code for node_addr
-  post "/pairing/claim" do
-    with :ok <- check_pairing_rate_limit(conn, limit: 10, window_ms: 60_000) do
-      handle_pairing_request(conn, fn -> PairingHandler.create_claim(conn.body_params) end)
-    else
-      {:error, :rate_limited} -> send_rate_limited(conn, 60)
-    end
-  end
-
-  # Get node_addr for claim code
-  get "/pairing/claim/:code" do
-    conn = allow_web_player(conn)
-
-    with :ok <- check_pairing_rate_limit(conn, limit: 30, window_ms: 60_000) do
-      handle_pairing_request(conn, fn -> PairingHandler.get_claim(code) end)
-    else
-      {:error, :rate_limited} -> send_rate_limited(conn, 60)
-    end
-  end
-
-  # Preflight for the claim lookup, in case a future client adds a custom
-  # header that turns the request into a non-simple one requiring a preflight.
-  options "/pairing/claim/:code" do
-    conn
-    |> allow_web_player()
-    |> put_resp_header("access-control-allow-methods", "GET, DELETE")
-    |> send_resp(204, "")
-  end
-
-  # Delete claim code after successful pairing.
-  #
-  # T-253: this route had no rate limit at all, unlike its POST/GET
-  # siblings -- an unauthenticated caller who knows (or, per T-251's
-  # keyspace analysis, could in principle try to guess) a live code could
-  # delete another party's in-progress pairing claim with no throttle
-  # whatsoever. Same limit as the sibling GET lookup: this is a one-shot
-  # operation for a legitimate caller (delete the claim once pairing
-  # succeeds), so 30/minute is generous headroom for retries while still
-  # bounding a guessing attempt.
-  delete "/pairing/claim/:code" do
-    conn = allow_web_player(conn)
-
-    with :ok <- check_pairing_rate_limit(conn, limit: 30, window_ms: 60_000) do
-      handle_pairing_no_content(conn, fn -> PairingHandler.delete_claim(code) end)
-    else
-      {:error, :rate_limited} -> send_rate_limited(conn, 60)
-    end
-  end
-
-  # Pairing API v2 - the relay stores a blinded lookup key against a sealed
-  # blob and can read neither the claim code nor the server's node address.
-
-  post "/pairing/v2/claim" do
-    with :ok <- check_pairing_rate_limit(conn, limit: 10, window_ms: 60_000) do
-      handle_pairing_no_content(conn, fn ->
-        PairingHandler.store_sealed_claim(conn.body_params)
-      end)
-    else
-      {:error, :rate_limited} -> send_rate_limited(conn, 60)
-    end
-  end
-
-  get "/pairing/v2/claim/:lookup_key" do
-    conn = allow_web_player(conn)
-
-    with :ok <- check_pairing_rate_limit(conn, limit: 30, window_ms: 60_000) do
-      handle_pairing_request(conn, fn -> PairingHandler.get_sealed_claim(lookup_key) end)
-    else
-      {:error, :rate_limited} -> send_rate_limited(conn, 60)
-    end
-  end
-
-  options "/pairing/v2/claim/:lookup_key" do
-    conn
-    |> allow_web_player()
-    |> put_resp_header("access-control-allow-methods", "GET, DELETE")
-    |> send_resp(204, "")
-  end
-
-  # T-257: same missing-rate-limit gap as T-253, on the v2 sealed claim's
-  # delete route.
-  delete "/pairing/v2/claim/:lookup_key" do
-    conn = allow_web_player(conn)
-
-    with :ok <- check_pairing_rate_limit(conn, limit: 30, window_ms: 60_000) do
-      handle_pairing_no_content(conn, fn -> PairingHandler.delete_sealed_claim(lookup_key) end)
-    else
-      {:error, :rate_limited} -> send_rate_limited(conn, 60)
-    end
-  end
-
   # 404 catch-all
   match _ do
     send_resp(conn, 404, "Not found")
   end
 
   # Private helpers
-
-  # The web player is served from a different origin than this service, so the
-  # claim lookup needs CORS. Scoped to the pairing routes rather than applied
-  # as a global plug: the metadata proxy endpoints are called server-to-server
-  # by Mydia instances and have no reason to be browser-reachable.
-  defp allow_web_player(conn) do
-    put_resp_header(conn, "access-control-allow-origin", "*")
-  end
 
   defp handle_tmdb_request(conn, handler_fn) do
     case handler_fn.() do
@@ -1387,16 +1273,6 @@ defmodule MetadataRelay.Router do
     end
   end
 
-  defp check_pairing_rate_limit(conn, opts) do
-    client_ip = get_client_ip(conn)
-    key = "pairing:#{client_ip}"
-
-    case MetadataRelay.RateLimiter.check_rate_limit(key, opts) do
-      {:ok, _remaining} -> :ok
-      {:error, :rate_limited} -> {:error, :rate_limited}
-    end
-  end
-
   defp send_rate_limited(conn, retry_after_seconds) do
     MetadataRelay.Metrics.inc("metadata_relay_rate_limited_total")
 
@@ -1412,59 +1288,4 @@ defmodule MetadataRelay.Router do
     |> send_resp(429, Jason.encode!(error_response))
   end
 
-  # Pairing request handler
-  defp handle_pairing_request(conn, handler_fn) do
-    case handler_fn.() do
-      {:ok, body} ->
-        MetadataRelay.Metrics.inc("metadata_relay_pairing_requests_total")
-
-        conn
-        |> put_resp_content_type("application/json")
-        |> send_resp(200, Jason.encode!(body))
-
-      {:error, :not_found} ->
-        error_response = %{error: "Not found", message: "Claim code not found or expired"}
-
-        conn
-        |> put_resp_content_type("application/json")
-        |> send_resp(404, Jason.encode!(error_response))
-
-      {:error, {:validation, message}} ->
-        error_response = %{error: "Validation error", message: message}
-
-        conn
-        |> put_resp_content_type("application/json")
-        |> send_resp(400, Jason.encode!(error_response))
-
-      {:error, reason} ->
-        error_response = %{error: "Internal server error", message: inspect(reason)}
-
-        conn
-        |> put_resp_content_type("application/json")
-        |> send_resp(500, Jason.encode!(error_response))
-    end
-  end
-
-  # Pairing handler for endpoints that return 204 No Content
-  defp handle_pairing_no_content(conn, handler_fn) do
-    case handler_fn.() do
-      {:ok, :no_content} ->
-        MetadataRelay.Metrics.inc("metadata_relay_pairing_requests_total")
-        send_resp(conn, 204, "")
-
-      {:error, {:validation, message}} ->
-        error_response = %{error: "Validation error", message: message}
-
-        conn
-        |> put_resp_content_type("application/json")
-        |> send_resp(400, Jason.encode!(error_response))
-
-      {:error, reason} ->
-        error_response = %{error: "Internal server error", message: inspect(reason)}
-
-        conn
-        |> put_resp_content_type("application/json")
-        |> send_resp(500, Jason.encode!(error_response))
-    end
-  end
 end

@@ -208,15 +208,6 @@ defmodule MydiaWeb.SidebarComponents do
                 <.icon name="hero-puzzle-piece" class="w-4 h-4" /> {gettext("Integrations")}
               </.link>
             </li>
-            <li :if={Mydia.Player.enabled?()}>
-              <.link
-                id="user-menu-devices"
-                navigate={~p"/devices"}
-                class={[nav_active?(@current_path, "/devices", false) && "menu-active"]}
-              >
-                <.icon name="hero-device-phone-mobile" class="w-4 h-4" /> {gettext("Devices")}
-              </.link>
-            </li>
             <%!-- phx-update="ignore": the hook removes `hidden` client-side, and
                  without it any re-render of the account menu (e.g. the
                  changelog badge) would patch `hidden` back on. --%>

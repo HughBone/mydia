@@ -5,7 +5,6 @@ defmodule MydiaWeb.AdminIndexersLive.Components do
   alias Mydia.Settings
 
   alias MydiaWeb.AdminIndexersLive.{
-    FlareSolverrComponents,
     SearchStatsComponents,
     TrackerTermsComponents
   }
@@ -19,8 +18,6 @@ defmodule MydiaWeb.AdminIndexersLive.Components do
   attr :display, Mydia.TimeDisplay, required: true
   attr :indexers, :list, required: true
   attr :indexer_health, :map, required: true
-  attr :flaresolverr, :map, default: %{enabled: false, url: nil, configured: false, env?: false}
-  attr :flaresolverr_status, :map, default: %{configured: false, status: :loading}
   attr :retesting_paused, :any, default: MapSet.new()
 
   attr :search_stats, :map, default: %{}
@@ -30,11 +27,6 @@ defmodule MydiaWeb.AdminIndexersLive.Components do
 
   def indexers_tab(assigns) do
     ~H"""
-    <FlareSolverrComponents.flaresolverr_row
-      flaresolverr={@flaresolverr}
-      flaresolverr_status={@flaresolverr_status}
-    />
-
     <%= if @indexers == [] do %>
       <div class="alert alert-info">
         <.icon name="hero-information-circle" class="w-5 h-5" />
@@ -230,12 +222,6 @@ defmodule MydiaWeb.AdminIndexersLive.Components do
       <TrackerTermsComponents.tracker_rule_modal
         form={@tracker_rule_form}
         mode={@tracker_rule_mode}
-      />
-    <% end %>
-    <%= if assigns[:show_flaresolverr_modal] do %>
-      <MydiaWeb.AdminIndexersLive.FlareSolverrComponents.flaresolverr_modal
-        form={@flaresolverr_form}
-        sources={@flaresolverr_sources}
       />
     <% end %>
     <%= if assigns[:show_indexer_modal] do %>

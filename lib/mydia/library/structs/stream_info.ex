@@ -15,8 +15,7 @@ defmodule Mydia.Library.Structs.StreamInfo do
   are noise in a readout and would inflate the stored JSON.
 
   The disposition fields are named `is_default` / `is_forced` rather than
-  `default` / `forced` because `default` is a reserved word in Dart, and these
-  names reach the Flutter player verbatim through GraphQL codegen.
+  `default` / `forced`.
   """
 
   # The file details modal renders this as JSON. Without an encoder,

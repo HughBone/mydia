@@ -4,10 +4,6 @@ defmodule MydiaWeb.AdminNav.Page do
 
   The translated label and description come from `MydiaWeb.AdminNav.page_label/1`
   and `page_description/1`.
-
-  `requires` names the feature gate that hides the page: `:player`
-  (`Mydia.Player.enabled?/0`). It stays an atom so the struct is plain data;
-  `MydiaWeb.AdminNav.visible?/1` interprets it.
   """
 
   @type hub :: :configuration | :administration | :system
@@ -16,10 +12,9 @@ defmodule MydiaWeb.AdminNav.Page do
           key: atom(),
           hub: hub(),
           icon: String.t(),
-          path: String.t(),
-          requires: nil | :player
+          path: String.t()
         }
 
   @enforce_keys [:key, :hub, :icon, :path]
-  defstruct [:key, :hub, :icon, :path, requires: nil]
+  defstruct [:key, :hub, :icon, :path]
 end

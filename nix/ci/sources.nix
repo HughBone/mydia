@@ -61,7 +61,6 @@ let
   # Crate directories each crate path-depends on (its Cargo.toml `path =`
   # entries), so a crate's set holds everything cargo resolves.
   cratePathDeps = {
-    "native/mydia_p2p" = [ "native/mydia_p2p_core" ];
     "native/mydia_plugin_sdk" = [ "native/mydia_plugin_macros" ];
   };
 
@@ -85,69 +84,10 @@ let
   # also cover. Not bundled, so not part of `plugins`.
   pluginsExtra = at "plugins-extra";
 
-  # The server workspace path-depends on native/mydia_media_names, and its
-  # contract tests read priv/graphql/schema.graphql.
-  server = fs.unions [
-    (at "server")
-    (at "native/mydia_media_names")
-    (at "priv/graphql/schema.graphql")
-    toolchainFiles
-  ];
-
-  relay = fs.difference (at "metadata-relay") (fs.unions [
-    (maybe "metadata-relay/_build")
-    (maybe "metadata-relay/deps")
-  ]);
-
-  # metadata-relay's `MIX_ENV=test mix deps.compile` inputs (nix/ci/relay.nix),
-  # and what its test check reads: subsets of `relay`, leaving out
-  # priv/native (an unused tracked NIF from the libp2p era) and the
-  # packaging files.
-  relayProject = fs.unions [
-    (at "metadata-relay/mix.exs")
-    (at "metadata-relay/mix.lock")
-    (at "metadata-relay/config/config.exs")
-    (at "metadata-relay/config/test.exs")
-  ];
-
-  relayTest = fs.unions [
-    relayProject
-    (at "metadata-relay/.formatter.exs")
-    (at "metadata-relay/config")
-    (at "metadata-relay/lib")
-    (at "metadata-relay/priv/repo")
-    (at "metadata-relay/test")
-  ];
-
-  # What the production package (mkMydia in nix/packages/flake-module.nix)
-  # reads: the Elixir app without its lint configs, the assets the release
-  # bundles, the two Rustler NIF crates `mix compile` builds (lib/mydia/p2p.ex,
-  # lib/mydia/subsync.ex), the bundled plugin guests and their SDK (the
-  # `:plugins` compiler). The root
-  # .cargo/config.toml is the cargo config every crate build walks up to.
-  # Nothing else in the repository reaches the release, so a docs
-  # change leaves the package, and the VM tests built on it, cached.
-  mydiaPackage = fs.unions [
-    (fs.difference elixirApp (fs.unions [
-      (at ".formatter.exs")
-      (at ".credo.exs")
-    ]))
-    assets
-    (nativeCrate "mydia_p2p")
-    (nativeCrate "mydia_subsync")
-    plugins
-    (at ".cargo/config.toml")
-  ];
-
-  toSource = set: fs.toSource { inherit root; fileset = set; };
-
-  # Every crate directory under native/, for the coverage union.
-  nativeCrateNames = builtins.attrNames
-    (lib.filterAttrs (_: type: type == "directory") (builtins.readDir (at "native")));
 in
 {
   inherit elixirApp mixProject elixirTest assets gettext patches nativeCrate plugins
-    pluginsExtra server relay relayProject relayTest mydiaPackage toSource nativeCrateNames;
+    pluginsExtra relay relayProject relayTest mydiaPackage toSource nativeCrateNames;
 
   # Union of everything above, for the coverage check.
   all = fs.unions ([
@@ -156,7 +96,6 @@ in
     gettext
     patches
     plugins
-    server
     relay
   ] ++ map nativeCrate nativeCrateNames);
 }

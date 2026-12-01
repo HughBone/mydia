@@ -107,15 +107,6 @@ defmodule Mydia.Perf.Keys do
     end)
   end
 
-  @doc "p2p request span: the kind passed at the span site."
-  @spec p2p_request(term()) :: %{kind: String.t()}
-  def p2p_request(metadata) do
-    guard(%{kind: @unknown}, fn ->
-      %{kind: kind} = metadata
-      %{kind: to_string(kind)}
-    end)
-  end
-
   @doc """
   The first frame under `Mydia.` or `MydiaWeb.` other than `Mydia.Repo`, as
   `Module.fun/arity`.

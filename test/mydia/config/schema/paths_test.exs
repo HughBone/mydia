@@ -10,7 +10,7 @@ defmodule Mydia.Config.Schema.PathsTest do
       assert "server.port" in keys
       assert "auth.oidc_enabled" in keys
       assert "media.movies_path" in keys
-      assert "streaming.audio_language" in keys
+      assert "downloads.subtitle_language" in keys
       assert "downloads.audio_language" in keys
     end
 
@@ -64,8 +64,8 @@ defmodule Mydia.Config.Schema.PathsTest do
     end
 
     test "splits a comma-separated list into an array field" do
-      assert {:ok, [:streaming, :audio_language], ["en", "fr"]} =
-               Paths.cast_overlay("streaming.audio_language", "en, fr")
+      assert {:ok, [:downloads, :subtitle_language], ["en", "fr"]} =
+               Paths.cast_overlay("downloads.subtitle_language", "en, fr")
     end
 
     test "casts the download audio choice as a single string" do

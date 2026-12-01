@@ -49,7 +49,6 @@ defmodule Mydia.Ratchet.TemplateText do
     "OIDC",
     "TOTP",
     "HLS",
-    "FlareSolverr",
     "Profilarr",
     "TRaSH Guides",
     "iroh",

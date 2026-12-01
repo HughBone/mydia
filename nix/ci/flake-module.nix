@@ -57,7 +57,7 @@
       craneLib = (inputs.crane.mkLib pkgs).overrideToolchain rustToolchain;
 
       # Directories whose tracked files must belong to a source file set.
-      codeDirs = [ "lib" "config" "priv" "test" "native" "plugins" "server" "metadata-relay" ];
+      codeDirs = [ "lib" "config" "priv" "test" "native" "plugins" "metadata-relay" ];
 
       tracked = lib.fileset.intersection
         (lib.fileset.gitTracked root)

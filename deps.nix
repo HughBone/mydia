@@ -18,7 +18,7 @@ let
         sha256 = "b0672939fa75c24b6286c784edc01bec1bedfbe58885acdda5d097c7053b03c6";
       };
 
-      beamDeps = [ dataloader decimal nimble_parsec telemetry ];
+      beamDeps = [ decimal nimble_parsec telemetry ];
     };
 
     absinthe_plug = buildMix rec {
@@ -32,19 +32,6 @@ let
       };
 
       beamDeps = [ absinthe plug ];
-    };
-
-    absinthe_relay = buildMix rec {
-      name = "absinthe_relay";
-      version = "1.6.0";
-
-      src = fetchHex {
-        pkg = "absinthe_relay";
-        version = "${version}";
-        sha256 = "32d6397a7af3fd02678ef9bc8e2f574487f14593cb3e4f9110fb1c695d4d2ac0";
-      };
-
-      beamDeps = [ absinthe ecto ];
     };
 
     argon2_elixir = buildMix rec {
@@ -203,19 +190,6 @@ let
       beamDeps = [];
     };
 
-    corsica = buildMix rec {
-      name = "corsica";
-      version = "2.1.3";
-
-      src = fetchHex {
-        pkg = "corsica";
-        version = "${version}";
-        sha256 = "616c08f61a345780c2cf662ff226816f04d8868e12054e68963e95285b5be8bc";
-      };
-
-      beamDeps = [ plug telemetry ];
-    };
-
     cowboy = buildErlangMk rec {
       name = "cowboy";
       version = "2.21.0";
@@ -279,19 +253,6 @@ let
       };
 
       beamDeps = [ ecto ];
-    };
-
-    dataloader = buildMix rec {
-      name = "dataloader";
-      version = "2.0.2";
-
-      src = fetchHex {
-        pkg = "dataloader";
-        version = "${version}";
-        sha256 = "4c6cabc0b55e96e7de74d14bf37f4a5786f0ab69aa06764a1f39dda40079b098";
-      };
-
-      beamDeps = [ ecto telemetry ];
     };
 
     db_connection = buildMix rec {

@@ -22,11 +22,10 @@ niks3 binary cache. Design: `design/specs/2026-11-20-nix-ci-checks-design.md`.
   sandbox (below).
 - `sources.nix`: the `lib.fileset` source sets (`elixirApp`, `mixProject`, `elixirTest`,
   `gettext`, `patches`, `nativeCrate`, `plugins`,
-  `pluginsExtra`, `server`, `relay`) and the `toSource` helper.
+  `pluginsExtra`, `relay`) and the `toSource` helper.
 - `rust.nix`: `rust-<crate>-{fmt,clippy,test}` for every crate under
-  `native/` and `server/`, plus
-  `rust-p2p-core-wasm` and `rust-plugins`; and the `ciInternal` NIFs
-  (`nifs-mydia_p2p`, `nifs-mydia_subsync`), `pluginWasm`, and
+  `native/`, plus `rust-plugins`; and the `ciInternal` NIF
+  (`nifs-mydia_subsync`), `pluginWasm`, and
   `cargoDeps-<crate>` per crate (the crane `buildDepsOnly` its clippy and
   test checks share). Its crate list mirrors `scripts/check-rust.sh`.
 - `mix-deps.nix`: the test-env Mix dependencies from `deps.nix`:
@@ -115,7 +114,7 @@ its inputs changes. The intermediate derivations are `ciInternal` entries.
     Wasmex crates, nix/wasmex-Cargo.lock  ─► wasmexNif
     mixDepsSrc, wasmexNif                 ─► mixDepsCompiled-{sqlite,postgres}
     mixDepsCompiled                       ─► dialyzer-plt, elixir-format
-    native/mydia_p2p, native/mydia_subsync ─► nifs-mydia_p2p, nifs-mydia_subsync
+    native/mydia_subsync                  ─► nifs-mydia_subsync
     plugins/                              ─► pluginWasm
     mixDepsCompiled, NIFs, pluginWasm,
       lib/, config/, priv/, test/support  ─► mydiaTestBuild-{sqlite,postgres}
@@ -129,39 +128,20 @@ its inputs changes. The intermediate derivations are `ciInternal` entries.
       chromium, chromedriver              ─► e2e-browser
     each crate                            ─► cargoDeps-<crate>
                                              ─► rust-<crate>-{clippy,test}
-    player/rust/mydia_player_p2p,
-      native/mydia_p2p_core               ─► player-p2p-so
-    player/pubspec.lock.json              ─► player-pub-cache
-    player/ (playerCodegen), the GraphQL
-      schema, player-pub-cache            ─► player-codegen
-    player-codegen                        ─► player-analyze, player-l10n-test,
-                                             player-icons, player-test-web,
-                                             player-web
-    player-codegen, platform files, rustfs ─► player-test
-    player-codegen, player-p2p-so         ─► player-linux
     metadata-relay/                       ─► relayDepsCompiled ─► relay-test
     package-{default,postgres}            ─► nixos-module{,-postgres}
-    package-default, metadata-relay,
-      player-codegen, player-p2p-so       ─► player-e2e
     plain files                           ─► rust-<crate>-fmt, guards,
                                              ci-crate-list, ci-fileset-coverage
 
 So a `lib/` edit rebuilds `mydiaTestBuild` and everything under it, and
-leaves the dependency builds, the PLT, the NIFs, the player and every Rust
-and relay check cached. A `test/` edit reruns the shards and `e2e-browser`;
-a workflow edit reruns `ci-workflow-triggers` only. A player source edit
-rebuilds `player-codegen` and every player check from scratch: there is no
-incremental `.dart_tool`.
+leaves the dependency builds, the PLT, the NIFs and every Rust and relay
+check cached. A `test/` edit reruns the shards and `e2e-browser`; a workflow
+edit reruns `ci-workflow-triggers` only.
 
-`player-e2e` reruns when its closure changes: `packages.default` (the
-`mydiaPackage` file set: `lib/`, `config/`, `priv/`, `mix.exs`, `mix.lock`,
-`assets/`, the p2p and subsync NIF crates, `plugins/` with the plugin SDK,
-`native/cardigann_guest/`, the root `.cargo/config.toml`), the relay package
-(`metadata-relay/`'s app files), `player-codegen`, `player-p2p-so`, or the
-test itself (`nix/tests/player-e2e.nix`, `scripts/e2e/`). So a backend or
-player PR pays a cold package build plus the VM suite (about 20 to 25
-minutes), and a docs, `test/`, workflow or `design/` PR finds it cached. The
-NixOS module tests boot the same package and follow the same rule.
+The NixOS module tests boot `packages.default` (the `mydiaPackage` file set:
+`lib/`, `config/`, `priv/`, `mix.exs`, `mix.lock`, `assets/`, the subsync NIF
+crate, `plugins/` with the plugin SDK, the root `.cargo/config.toml`), so they
+rerun when it changes.
 
 ## Outside the sandbox
 
@@ -189,21 +169,6 @@ The NixOS module VM tests are checks, but `scripts/ci-plan.sh` lists them
 separately and ci.yml runs them outside the `Nix / Checks` verdict, on
 master pushes, manual dispatches and Dependabot PRs only (`.github/ci.md`,
 "The NixOS module tests skip human PRs and block nothing").
-
-`player-e2e` is a VM test too, but blocking (`Test / Player E2E` is
-required), so it is not `nixos-`-prefixed and builds in the `Nix / Checks`
-matrix, whose job enables KVM for it. Its client runs the Linux build
-outside the sandbox, so it sources an environment captured from a
-derivation with `player-linux`'s inputs (`clientEnv`) and recreates
-`/build/source` and `/build/pub-cache` through `ciPlayer.setupPlayerTree`,
-the helper `mkPlayerCheck` uses. It replaced the Docker-compose player E2E
-workflow outright. Run it locally with
-`nix build .#checks.x86_64-linux.player-e2e -L` (or `./dev player e2e`); it
-needs KVM, and the VM run itself takes about three minutes (149 s on
-2026-11-21) once its inputs are built. On failure
-the build log carries the relay, server and seed journals; on success they
-and the client's log are in `$out` (`./dev player e2e` links it as
-`result-player-e2e`).
 
 ## ciInternal and the CI planner
 
@@ -251,17 +216,16 @@ Every derivation `src` is built from these sets with `sources.toSource`.
 Never use `src = ../..`: one edit anywhere would rebuild every check.
 
 `checks.ci-fileset-coverage` enforces this. It fails, listing the paths, when
-a git-tracked file under `lib/ config/ priv/ test/ plugins/ server/
+a git-tracked file under `lib/ config/ priv/ test/ plugins/
 metadata-relay/` belongs to none of the sets (Markdown files are exempt). A
 new directory or file type there has to be added to `sources.nix`. `native/`
 is in the list too, but its coverage set includes every directory under it
 as a crate, so the check cannot flag a new crate there. A new Rust crate is
-caught by `ci-crate-list` instead, once it is under `native/*` or
-`player/rust/*`.
+caught by `ci-crate-list` instead, once it is under `native/*`.
 
 ## Building a check locally
 
     nix build .#checks.x86_64-linux.ci-fileset-coverage -L
-    nix build .#checks.x86_64-linux.player-test -L
+    nix build .#checks.x86_64-linux.test-sqlite-1 -L
 
 New files must be visible to git (`git add -N <path>`) before Nix sees them.

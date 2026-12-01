@@ -65,11 +65,6 @@ defmodule MydiaWeb.MediaLive.Show.FileActionsTest do
       refute present?(html, "#file-actions-menu-file-1 #subtitle-open-file-file-1")
       refute present?(html, "#file-actions-menu-file-1 #file-details-open-file-1")
     end
-
-    test "play shows only when a play url is given" do
-      refute present?(render_actions([]), "#play-file-1")
-      assert present?(render_actions(play_url: "/player/x"), "#play-file-1")
-    end
   end
 
   describe "more menu" do
@@ -90,12 +85,6 @@ defmodule MydiaWeb.MediaLive.Show.FileActionsTest do
                render_actions(demotable?: true),
                "#file-actions-menu-file-1 #demote-file-1"
              )
-    end
-
-    test "lists pre-transcode resolutions below the source resolution" do
-      html = render_actions([])
-
-      assert present?(html, "#file-actions-menu-file-1 #pre-transcode-file-1-1080p")
     end
   end
 

@@ -8,14 +8,10 @@ defmodule MydiaWeb.MediaLive.Show.Components do
   import MydiaWeb.MediaLive.Show.Helpers
   import MydiaWeb.MediaLive.Show.AudioTrackComponents, only: [audio_tracks: 1, shorten_codec: 1]
 
-  import MydiaWeb.MediaLive.Show.TranscodeComponents,
-    only: [transcode_controls: 1, transcode_badge: 1, available_transcode_resolutions: 2]
-
   alias MydiaWeb.MediaLive.Show.HeroRow
   alias MydiaWeb.MediaLive.Show.LibraryComponents
   alias MydiaWeb.MediaLive.Show.MonitoringMenu
   alias MydiaWeb.MediaLive.Show.PosterCard
-  alias MydiaWeb.MediaLive.Show.SegmentComponents
   alias MydiaWeb.MediaLive.Show.SeasonComponents
   alias MydiaWeb.MediaLive.Show.SeasonOrderComponents
   alias MydiaWeb.MediaLive.Show.SubtitleComponents
@@ -24,7 +20,6 @@ defmodule MydiaWeb.MediaLive.Show.Components do
   Hero section with backdrop image, poster, and quick action buttons.
   """
   attr :media_item, :map, required: true
-  attr :player_enabled, :boolean, required: true
   attr :next_episode, :map, default: nil
   attr :next_episode_state, :atom, default: nil
   attr :auto_searching, :boolean, required: true
@@ -77,45 +72,6 @@ defmodule MydiaWeb.MediaLive.Show.Components do
 
       <%!-- Quick Actions --%>
       <div class="flex flex-col gap-2">
-        <%!-- Play Button (for content with media files) --%>
-        <%= if @player_enabled && @media_item.type == "movie" && length(@media_item.media_files) > 0 do %>
-          <% best_file = get_best_media_file(@media_item.media_files) %>
-          <a
-            href={
-              flutter_player_url("movie", @media_item.id,
-                file_id: best_file.id,
-                title: @media_item.title
-              )
-            }
-            class="btn btn-primary btn-block"
-          >
-            <.icon name="hero-play-circle-solid" class="w-5 h-5" /> {gettext("Play Movie")}
-          </a>
-
-          <div class="divider my-1"></div>
-        <% end %>
-
-        <%!-- Play Next Button (for TV shows with next episode) --%>
-        <%= if @player_enabled && @media_item.type == "tv_show" && @next_episode do %>
-          <% next_best_file = get_best_media_file(@next_episode.media_files) %>
-          <%= if next_best_file do %>
-            <a
-              href={
-                flutter_player_url("episode", @next_episode.id,
-                  file_id: next_best_file.id,
-                  title: @next_episode.title
-                )
-              }
-              class="btn btn-primary btn-block"
-            >
-              <.icon name="hero-play-circle-solid" class="w-5 h-5" />
-              {next_episode_button_text(@next_episode_state)}
-            </a>
-
-            <div class="divider my-1"></div>
-          <% end %>
-        <% end %>
-
         <div class="grid grid-cols-2 gap-2">
           <div class="col-span-2">
             <div class="text-xs font-semibold text-base-content/50 uppercase tracking-wider mb-1">
@@ -326,12 +282,8 @@ defmodule MydiaWeb.MediaLive.Show.Components do
   attr :rescanning_season, :any, default: nil
   attr :fetching_season_subtitles, :any, default: nil
   attr :auto_searching_episode, :any, default: nil
-  attr :player_enabled, :boolean, required: true
   attr :current_user_id, :string, default: nil
-  attr :transcode_jobs, :map, default: %{}
   attr :media_file_subtitle_tracks, :map, default: %{}
-  attr :segment_statuses, :map, default: %{}
-  attr :segment_detection_available, :boolean, default: true
   attr :season_order_suggestion, :any, default: nil
   attr :season_order_options, :any, default: nil
   attr :can_update_media, :boolean, required: true
@@ -391,9 +343,6 @@ defmodule MydiaWeb.MediaLive.Show.Components do
               <MonitoringMenu.episode_monitoring_menu episodes={@media_item.episodes} />
             </div>
           </div>
-          <SegmentComponents.segment_unavailable_note :if={
-            @player_enabled and !@segment_detection_available
-          } />
         </div>
 
         <div class="card-body p-4 pb-0 pt-0">
@@ -419,12 +368,8 @@ defmodule MydiaWeb.MediaLive.Show.Components do
               rescanning_season={@rescanning_season}
               fetching_season_subtitles={@fetching_season_subtitles}
               auto_searching_episode={@auto_searching_episode}
-              player_enabled={@player_enabled}
               current_user_id={@current_user_id}
-              transcode_jobs={@transcode_jobs}
               media_file_subtitle_tracks={@media_file_subtitle_tracks}
-              segment_statuses={@segment_statuses}
-              segment_detection_available={@segment_detection_available}
             />
           <% end %>
         </div>
@@ -438,9 +383,7 @@ defmodule MydiaWeb.MediaLive.Show.Components do
   """
   attr :file, :map, required: true
   attr :episode, :map, required: true
-  attr :player_enabled, :boolean, required: true
   attr :current_user_id, :string, default: nil
-  attr :transcode_jobs, :list, default: []
   attr :subtitle_tracks, :list, default: []
 
   def episode_file_row(assigns) do
@@ -502,31 +445,15 @@ defmodule MydiaWeb.MediaLive.Show.Components do
         item_label="episode"
         subtitle_button_id={"subtitle-open-#{@file.id}"}
         current_user_id={@current_user_id}
-        transcode_jobs={@transcode_jobs}
-        play_url={
-          if(@player_enabled,
-            do: flutter_player_url("episode", @episode.id, file_id: @file.id, title: @episode.title)
-          )
-        }
       />
     </div>
-    <%!-- Transcode job badges --%>
-    <%= if @transcode_jobs != [] do %>
-      <div class="flex flex-wrap items-center gap-2 pl-0 mt-1 @md/eprow:pl-6">
-        <.transcode_badge
-          :for={job <- @transcode_jobs}
-          job={job}
-          file={@file}
-        />
-      </div>
-    <% end %>
     """
   end
 
   @doc """
   The action strip shared by movie version rows and episode file rows.
 
-  Visible: Play (when `play_url` is set), Copy stream link, Subtitles, Details.
+  Visible: Copy stream link, Subtitles, Details.
   Everything else sits in the more menu so the row stays readable. `container`
   picks the container-query size variants; the class strings are spelled out
   in full below because Tailwind cannot see interpolated class names.
@@ -536,37 +463,19 @@ defmodule MydiaWeb.MediaLive.Show.Components do
   attr :item_label, :string, required: true
   attr :subtitle_button_id, :string, required: true
   attr :current_user_id, :string, default: nil
-  attr :transcode_jobs, :list, default: []
-  attr :play_url, :string, default: nil
   attr :demotable?, :boolean, default: false
 
   def file_actions(assigns) do
-    resolutions =
-      available_transcode_resolutions(
-        assigns.file,
-        Map.new(assigns.transcode_jobs, fn j -> {j.resolution, j} end)
-      )
-
     assigns =
       assign(assigns,
         square: file_action_square_class(assigns.container),
         primary: file_action_primary_class(assigns.container),
         label: file_action_label_class(assigns.container),
-        icon: file_action_icon_class(assigns.container),
-        resolutions: resolutions
+        icon: file_action_icon_class(assigns.container)
       )
 
     ~H"""
     <div class="flex flex-wrap items-center justify-end gap-1 flex-shrink-0">
-      <a
-        :if={@play_url}
-        id={"play-#{@file.id}"}
-        href={@play_url}
-        class={@square}
-        title={gettext("Play this file")}
-      >
-        <.icon name="hero-play-solid" class={@icon} />
-      </a>
       <button
         :if={@current_user_id}
         id={"stream-link-#{@file.id}"}
@@ -644,23 +553,6 @@ defmodule MydiaWeb.MediaLive.Show.Components do
             <.icon name="hero-star" class="w-4 h-4" /> {gettext("Mark as preferred")}
           </button>
         </li>
-        <%= if @resolutions != [] do %>
-          <li class="menu-title">{gettext("Pre-transcode")}</li>
-          <li :for={res <- @resolutions}>
-            <button
-              id={"pre-transcode-#{@file.id}-#{res}"}
-              type="button"
-              popovertarget={"file-actions-menu-#{@file.id}"}
-              popovertargetaction="hide"
-              phx-click="pre_transcode"
-              phx-value-media-file-id={@file.id}
-              phx-value-resolution={res}
-              class="gap-2"
-            >
-              <.icon name="hero-wrench" class="w-4 h-4" /> {res}
-            </button>
-          </li>
-        <% end %>
         <li></li>
         <%!-- Not a tray/arrow icon: `hero-arrow-down-tray` is the download
                 icon everywhere else in the app. --%>
@@ -773,7 +665,6 @@ defmodule MydiaWeb.MediaLive.Show.Components do
   """
   attr :media_item, :map, required: true
   attr :refreshing_file_metadata, :boolean, required: true
-  attr :transcode_jobs, :map, default: %{}
   attr :media_file_subtitle_tracks, :map, default: %{}
   attr :current_user_id, :string, default: nil
 
@@ -909,15 +800,9 @@ defmodule MydiaWeb.MediaLive.Show.Components do
                     item_label={if @media_item.type == "movie", do: "movie", else: "show"}
                     subtitle_button_id={"subtitle-open-file-#{file.id}"}
                     current_user_id={@current_user_id}
-                    transcode_jobs={Map.get(@transcode_jobs, file.id, [])}
                     demotable?={true}
                   />
                 </div>
-                <%!-- Pre-transcode status and controls --%>
-                <.transcode_controls
-                  file={file}
-                  transcode_jobs={Map.get(@transcode_jobs, file.id, [])}
-                />
               </div>
             </li>
           </ul>

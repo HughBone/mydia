@@ -93,8 +93,6 @@ defmodule MydiaWeb.MobileLayoutManifest do
       "/profile" => page("/profile"),
       "/changelog" => page("/changelog"),
       "/integrations" => page("/integrations"),
-      "/devices" => page("/devices"),
-      "/admin/dashboard" => page("/admin/dashboard"),
       "/admin/status" => page("/admin/status"),
       "/admin/settings" => page("/admin/settings"),
       "/admin/quality" => page("/admin/quality"),
@@ -109,7 +107,6 @@ defmodule MydiaWeb.MobileLayoutManifest do
       "/admin/storage-backends" => page("/admin/storage-backends"),
       "/admin/plugins" => page("/admin/plugins"),
       "/admin/path-mappings" => page("/admin/path-mappings"),
-      "/admin/remote-access" => page("/admin/remote-access"),
       "/admin/api-keys" => page("/admin/api-keys"),
       "/admin/import-lists" => page("/admin/import-lists"),
       "/admin/jobs" => page("/admin/jobs"),
@@ -121,8 +118,6 @@ defmodule MydiaWeb.MobileLayoutManifest do
       "/admin/errors/:id/:occurrence_id" => error_tracker_exclusion(),
       "/setup" =>
         {:exclude, "renders only before the first admin exists; the sweep logs in as one"},
-      "/play/:type/:id" =>
-        {:exclude, "full-screen video player chrome, sized to the video, not a page layout"},
       "/plugins/:slug" =>
         {:exclude,
          "needs an enabled wasm plugin that declares a page; plugin frame is sized by the guest"},

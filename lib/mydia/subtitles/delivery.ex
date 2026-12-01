@@ -4,9 +4,7 @@ defmodule Mydia.Subtitles.Delivery do
 
   External sidecars are read from disk and converted. Embedded text tracks are
   extracted with ffmpeg and cached, because extracting from a large remux takes
-  seconds and the player would otherwise wait on every selection. Image tracks
-  are refused here because they cannot become text; `Mydia.Subtitles.ImageTrack`
-  serves them to the native player as bitmaps instead.
+  seconds. Image tracks are refused here because they cannot become text.
 
   The cache lives under the system temp directory. That needs no new
   configuration, and losing it on reboot costs one re-extraction. `MYDIA_DATA_DIR`
@@ -150,7 +148,6 @@ defmodule Mydia.Subtitles.Delivery do
   @doc false
   # The ffmpeg input for a media file (a local path or a presigned URL) with a
   # `Storage.Entry` carrying the size and mtime the cache keys are stamped with.
-  # Shared with `Mydia.Subtitles.ImageTrack`.
   @spec media_input(MediaFile.t()) ::
           {:ok, String.t(), Storage.Entry.t()} | {:error, :media_file_not_found}
   def media_input(media_file) do

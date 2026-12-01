@@ -5,7 +5,7 @@ defmodule MydiaWeb.Auth.SignIn do
 
   Guardian stores the token under `:guardian_default_token`, which
   `VerifySession` expects. It is also stored under `:guardian_token` for code
-  that reads that key directly (logout, Flutter cookie auth).
+  that reads that key directly (logout, the LiveView mount).
   """
 
   import Plug.Conn

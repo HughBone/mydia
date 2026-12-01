@@ -50,18 +50,12 @@ defmodule Mydia.Config.LoaderTest do
         "DEFAULT_UI_LANGUAGE",
         "LOG_LEVEL",
         "OBAN_POLL_INTERVAL",
-        "MAX_TRANSCODE_HEIGHT",
         "AUTO_SEARCH_MIN_SEEDERS",
         "DOWNLOAD_AUDIO_LANGUAGE",
         "TRASH_RETENTION_DAYS",
         "SUBTITLE_LANGUAGE",
         "DOWNLOAD_SUBTITLE_LANGUAGE",
-        "SUBTITLE_PLAYBACK_LANGUAGE",
-        "DEFAULT_SEASON_MONITORING",
-        "HWACCEL",
-        "HWACCEL_DEVICE",
-        "ENABLE_REMOTE_ACCESS",
-        "IROH_RELAY_URL"
+        "DEFAULT_SEASON_MONITORING"
       ] ++ download_client_vars ++ library_path_vars ++ indexer_vars
 
     # Store original values
@@ -878,43 +872,6 @@ defmodule Mydia.Config.LoaderTest do
       assert config.logging.level == "debug"
     end
 
-    test "the transcode height ceiling is reachable from every layer" do
-      # This setting is the stated escape hatch for operators whose hardware
-      # cannot encode a 4K file in realtime. It shipped once as a bare key in
-      # config/config.exs, which is compile-time and baked into the release,
-      # so the only way to set it was to rebuild the image.
-      File.mkdir_p!("test/fixtures")
-
-      File.write!(@test_yaml_path, """
-      streaming:
-        max_transcode_height: 1080
-      """)
-
-      {:ok, from_yaml} = Loader.load(config_file: @test_yaml_path)
-      assert from_yaml.streaming.max_transcode_height == 1080
-
-      {:ok, _} =
-        Repo.insert(%ConfigSetting{
-          key: "streaming.max_transcode_height",
-          value: "720",
-          category: :streaming
-        })
-
-      {:ok, from_db} = Loader.load(config_file: @test_yaml_path)
-      assert from_db.streaming.max_transcode_height == 720
-
-      System.put_env("MAX_TRANSCODE_HEIGHT", "480")
-
-      {:ok, from_env} = Loader.load(config_file: @test_yaml_path)
-      assert from_env.streaming.max_transcode_height == 480
-    end
-
-    test "the transcode height ceiling defaults to no ceiling" do
-      {:ok, config} = Loader.load(config_file: "nonexistent.yml")
-
-      assert config.streaming.max_transcode_height == nil
-    end
-
     test "SUBTITLE_LANGUAGE parses as a comma-separated list" do
       System.put_env("SUBTITLE_LANGUAGE", "en,es,pt")
 
@@ -938,80 +895,6 @@ defmodule Mydia.Config.LoaderTest do
       {:ok, config} = Loader.load(config_file: "nonexistent.yml")
 
       assert config.downloads.subtitle_language == ["en", "es"]
-    end
-
-    test "HWACCEL defaults to auto when the env var is absent" do
-      {:ok, config} = Loader.load(config_file: "nonexistent.yml")
-
-      assert config.streaming.hwaccel == :auto
-    end
-
-    test "reads HWACCEL as an atom" do
-      System.put_env("HWACCEL", "vaapi")
-
-      {:ok, config} = Loader.load(config_file: "nonexistent.yml")
-
-      assert config.streaming.hwaccel == :vaapi
-    end
-
-    test "accepts HWACCEL case-insensitively with surrounding whitespace" do
-      System.put_env("HWACCEL", "  Off ")
-
-      {:ok, config} = Loader.load(config_file: "nonexistent.yml")
-
-      assert config.streaming.hwaccel == :off
-    end
-
-    test "a blank HWACCEL is treated as unset and leaves the default in place" do
-      System.put_env("HWACCEL", "")
-
-      {:ok, config} = Loader.load(config_file: "nonexistent.yml")
-
-      assert config.streaming.hwaccel == :auto
-    end
-
-    test "rejects an unrecognised HWACCEL rather than falling back to auto" do
-      # Dropping the key would silently fall back to :auto, so an operator who
-      # typed "vappi" would get software transcoding while believing they had
-      # forced (or disabled) hardware acceleration. Failing loudly matches how
-      # a bad DOWNLOAD_CLIENT_<N>_EXTERNAL_TORRENTS already behaves.
-      #
-      # This is the regression test for the review finding that :invalid must
-      # NOT be a member of Streaming.hwaccel's Ecto.Enum values: including it
-      # there would make Ecto.Enum accept the atom parse_hwaccel/1 emits for a
-      # typo, producing a *valid* config carrying the sentinel with no error
-      # anywhere.
-      System.put_env("HWACCEL", "vappi")
-
-      assert {:error, _reason} = Loader.load(config_file: "nonexistent.yml")
-    end
-
-    test "an unrecognised HWACCEL does not mint a new atom" do
-      # parse_atom/1 falls back to String.to_atom/1, and atoms are never
-      # garbage collected. The dedicated parser must never reach that path.
-      System.put_env("HWACCEL", "definitely_not_a_backend_atom")
-
-      {:error, _reason} = Loader.load(config_file: "nonexistent.yml")
-
-      assert_raise ArgumentError, fn ->
-        String.to_existing_atom("definitely_not_a_backend_atom")
-      end
-    end
-
-    test "HWACCEL_DEVICE round-trips a render node path" do
-      System.put_env("HWACCEL_DEVICE", "/dev/dri/renderD129")
-
-      {:ok, config} = Loader.load(config_file: "nonexistent.yml")
-
-      assert config.streaming.hwaccel_device == "/dev/dri/renderD129"
-    end
-
-    test "a blank HWACCEL_DEVICE is treated as unset" do
-      System.put_env("HWACCEL_DEVICE", "")
-
-      {:ok, config} = Loader.load(config_file: "nonexistent.yml")
-
-      assert config.streaming.hwaccel_device == nil
     end
 
     test "the automatic-search seeder floor is reachable from every layer" do
@@ -1074,11 +957,10 @@ defmodule Mydia.Config.LoaderTest do
       assert config.downloads.audio_language == "ja"
     end
 
-    test "download audio defaults to original, separate from playback audio" do
+    test "download audio defaults to original" do
       {:ok, config} = Loader.load(config_file: "nonexistent.yml")
 
       assert config.downloads.audio_language == "original"
-      assert config.streaming.audio_language == ["original", "en"]
     end
 
     test "an unparseable AUTO_SEARCH_MIN_SEEDERS is ignored, not applied" do
@@ -1375,47 +1257,37 @@ defmodule Mydia.Config.LoaderTest do
     test "the default source list includes the database layer" do
       {:ok, _} =
         Mydia.Settings.upsert_config_setting(%{
-          key: "flaresolverr.url",
-          value: "http://from-the-database:8191",
-          category: :flaresolverr
+          key: "proxy.url",
+          value: "http://from-the-database:3128",
+          category: :proxy
         })
 
       assert {:ok, config} = Loader.load(config_file: "nonexistent.yml")
-      assert config.flaresolverr.url == "http://from-the-database:8191"
+      assert config.proxy.url == "http://from-the-database:3128"
     end
 
     test "sources: [:yaml, :env] skips the database layer entirely" do
       {:ok, _} =
         Mydia.Settings.upsert_config_setting(%{
-          key: "flaresolverr.url",
-          value: "http://from-the-database:8191",
-          category: :flaresolverr
+          key: "proxy.url",
+          value: "http://from-the-database:3128",
+          category: :proxy
         })
 
       assert {:ok, config} =
                Loader.load(config_file: "nonexistent.yml", sources: [:yaml, :env])
 
-      assert config.flaresolverr.url == nil
+      assert config.proxy.url == nil
     end
 
     test "sources: [:yaml, :env] still reads environment variables" do
-      System.put_env("FLARESOLVERR_URL", "http://from-the-environment:8191")
-      on_exit(fn -> System.delete_env("FLARESOLVERR_URL") end)
+      System.put_env("LOG_LEVEL", "debug")
+      on_exit(fn -> System.delete_env("LOG_LEVEL") end)
 
       assert {:ok, config} =
                Loader.load(config_file: "nonexistent.yml", sources: [:yaml, :env])
 
-      assert config.flaresolverr.url == "http://from-the-environment:8191"
-    end
-
-    test "FLARESOLVERR_MAX_CONCURRENT_REQUESTS sets the FlareSolverr concurrency cap" do
-      System.put_env("FLARESOLVERR_MAX_CONCURRENT_REQUESTS", "3")
-      on_exit(fn -> System.delete_env("FLARESOLVERR_MAX_CONCURRENT_REQUESTS") end)
-
-      assert {:ok, config} =
-               Loader.load(config_file: "nonexistent.yml", sources: [:yaml, :env])
-
-      assert config.flaresolverr.max_concurrent_requests == 3
+      assert config.logging.level == "debug"
     end
   end
 
@@ -1472,57 +1344,6 @@ defmodule Mydia.Config.LoaderTest do
     end
   end
 
-  describe "remote_access" do
-    test "defaults to on" do
-      assert {:ok, config} = Loader.load(config_file: "nonexistent.yml")
-      assert config.remote_access.enabled == true
-    end
-
-    test "ENABLE_REMOTE_ACCESS overrides it" do
-      System.put_env("ENABLE_REMOTE_ACCESS", "false")
-
-      assert {:ok, config} = Loader.load(config_file: "nonexistent.yml")
-      assert config.remote_access.enabled == false
-    end
-
-    test "an unreadable ENABLE_REMOTE_ACCESS fails validation instead of defaulting on" do
-      System.put_env("ENABLE_REMOTE_ACCESS", "flase")
-
-      assert {:error, %Ecto.Changeset{valid?: false}} =
-               Loader.load(config_file: "nonexistent.yml")
-    end
-
-    test "an empty ENABLE_REMOTE_ACCESS is treated as unset" do
-      System.put_env("ENABLE_REMOTE_ACCESS", "")
-
-      assert {:ok, config} = Loader.load(config_file: "nonexistent.yml")
-      assert config.remote_access.enabled == true
-    end
-
-    test "relay_urls defaults to empty" do
-      assert {:ok, config} = Loader.load(config_file: "nonexistent.yml")
-      assert config.remote_access.relay_urls == []
-    end
-
-    test "IROH_RELAY_URL sets relay_urls, comma-separated" do
-      System.put_env("IROH_RELAY_URL", "https://a.example.test, https://b.example.test")
-
-      assert {:ok, config} = Loader.load(config_file: "nonexistent.yml")
-
-      assert config.remote_access.relay_urls == [
-               "https://a.example.test",
-               "https://b.example.test"
-             ]
-    end
-
-    test "a non-https IROH_RELAY_URL fails validation" do
-      System.put_env("IROH_RELAY_URL", "http://relay.example.test")
-
-      assert {:error, %Ecto.Changeset{valid?: false}} =
-               Loader.load(config_file: "nonexistent.yml")
-    end
-  end
-
   describe "subtitle language acquisition and playback keys" do
     setup do
       # Config settings left behind by another test would otherwise merge into
@@ -1547,7 +1368,6 @@ defmodule Mydia.Config.LoaderTest do
       {:ok, config} = Loader.load(config_file: "nonexistent.yml")
 
       assert config.downloads.subtitle_language == ["de"]
-      assert config.streaming.subtitle_language == []
     end
 
     test "DOWNLOAD_SUBTITLE_LANGUAGE wins over the legacy variable" do
@@ -1559,25 +1379,9 @@ defmodule Mydia.Config.LoaderTest do
       assert config.downloads.subtitle_language == ["fr"]
     end
 
-    test "SUBTITLE_PLAYBACK_LANGUAGE sets the playback key only" do
-      System.put_env("SUBTITLE_PLAYBACK_LANGUAGE", "en")
-
-      {:ok, config} = Loader.load(config_file: "nonexistent.yml")
-
-      assert config.streaming.subtitle_language == ["en"]
-      assert config.downloads.subtitle_language == ["en"]
-    end
-
-    test "playback defaults to no auto-selection" do
-      {:ok, config} = Loader.load(config_file: "nonexistent.yml")
-
-      assert config.streaming.subtitle_language == []
-    end
-
     test "a YAML file written before the split keeps its value as acquisition" do
       # streaming.subtitle_language only ever meant acquisition, so a file that
-      # predates the split must not silently lose the languages it names -- nor
-      # start playing subtitles nobody asked for.
+      # predates the split must not silently lose the languages it names.
       File.mkdir_p!("test/fixtures")
 
       File.write!(@test_yaml_path, """
@@ -1590,25 +1394,6 @@ defmodule Mydia.Config.LoaderTest do
       {:ok, config} = Loader.load(config_file: @test_yaml_path)
 
       assert config.downloads.subtitle_language == ["de", "fr"]
-      assert config.streaming.subtitle_language == []
-    end
-
-    test "streaming.subtitle_language is taken as playback once downloads.subtitle_language is set" do
-      File.mkdir_p!("test/fixtures")
-
-      File.write!(@test_yaml_path, """
-      downloads:
-        subtitle_language:
-          - ja
-      streaming:
-        subtitle_language:
-          - en
-      """)
-
-      {:ok, config} = Loader.load(config_file: @test_yaml_path)
-
-      assert config.downloads.subtitle_language == ["ja"]
-      assert config.streaming.subtitle_language == ["en"]
     end
   end
 end

@@ -4,7 +4,7 @@ defmodule Mydia.Streaming.Codec do
 
   This module provides functions to normalize video and audio codec names
   from various formats (FFprobe output, filename parsing, etc.) into
-  canonical forms used for streaming compatibility checks.
+  canonical forms used for quality ranking.
   """
 
   @doc """
@@ -57,42 +57,6 @@ defmodule Mydia.Streaming.Codec do
 
   def normalize_audio_codec(codec) when is_binary(codec) do
     find_matching_codec(codec, audio_codec_patterns()) || String.downcase(codec)
-  end
-
-  @doc """
-  Checks if a video codec is browser-compatible for direct playback.
-
-  ## Examples
-
-      iex> browser_compatible_video?("h264")
-      true
-
-      iex> browser_compatible_video?("hevc")
-      false
-  """
-  @spec browser_compatible_video?(String.t() | nil) :: boolean()
-  def browser_compatible_video?(nil), do: false
-
-  def browser_compatible_video?(codec) do
-    normalize_video_codec(codec) in ["h264", "vp9", "vp8", "av1", "theora"]
-  end
-
-  @doc """
-  Checks if an audio codec is browser-compatible for direct playback.
-
-  ## Examples
-
-      iex> browser_compatible_audio?("aac")
-      true
-
-      iex> browser_compatible_audio?("dts")
-      false
-  """
-  @spec browser_compatible_audio?(String.t() | nil) :: boolean()
-  def browser_compatible_audio?(nil), do: false
-
-  def browser_compatible_audio?(codec) do
-    normalize_audio_codec(codec) in ["aac", "mp3", "opus", "vorbis", "flac", "pcm"]
   end
 
   # Video codec patterns - order matters, more specific patterns first

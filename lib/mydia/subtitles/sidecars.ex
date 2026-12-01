@@ -347,7 +347,7 @@ defmodule Mydia.Subtitles.Sidecars do
 
   @doc """
   The stored directory a media file's sidecars sit in, or `nil` when the file
-  has no resolvable location. Shared with `Mydia.Library.EdlSidecars`.
+  has no resolvable location.
   """
   @spec dir_for(MediaFile.t()) :: String.t() | nil
   def dir_for(media_file) do
@@ -359,7 +359,7 @@ defmodule Mydia.Subtitles.Sidecars do
 
   @doc """
   The filename a sidecar's name starts with: the media file's basename without
-  its extension. Shared with `Mydia.Library.EdlSidecars`.
+  its extension.
   """
   @spec basename_for(String.t()) :: String.t()
   def basename_for(path), do: path |> Path.basename() |> Path.rootname()
@@ -457,8 +457,8 @@ defmodule Mydia.Subtitles.Sidecars do
   # different container, e.g. `Movie.mkv` beside `Movie.mp4`), not two
   # merely-similar names. Name matching alone cannot break that tie, so it
   # is resolved by `Mydia.Library.FileRanking.best/1`, the same ranking this
-  # codebase already uses to pick the primary file for a media item
-  # (`MydiaWeb.Api.Player.V1.SubtitleController`). Every other sibling
+  # codebase already uses to pick the primary file for a media item. Every
+  # other sibling
   # tied at that length adopts nothing; the accepted cost is that a
   # secondary file shows no subtitle track for that sidecar even though the
   # file sits right next to it.

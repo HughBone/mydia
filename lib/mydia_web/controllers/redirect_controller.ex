@@ -11,7 +11,6 @@ defmodule MydiaWeb.RedirectController do
     "quality" => :quality,
     "library" => :library_paths,
     "media_servers" => :media_servers,
-    "remote_access" => :remote_access,
     "general" => :settings
   }
 
@@ -54,19 +53,6 @@ defmodule MydiaWeb.RedirectController do
   def profile(conn, _params) do
     redirect(conn, to: ~p"/profile")
   end
-
-  @doc """
-  Redirects /admin/devices to /devices (pairing is a user action, not an admin one).
-  """
-  def devices(conn, _params) do
-    redirect(conn, to: ~p"/devices")
-  end
-
-  @doc """
-  Redirects /admin/transcodes to the Dashboard, which lists and cancels active
-  transcode jobs.
-  """
-  def transcodes(conn, _params), do: moved_permanently(conn, ~p"/admin/dashboard")
 
   defp moved_permanently(conn, path) do
     conn

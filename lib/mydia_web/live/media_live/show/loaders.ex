@@ -105,24 +105,6 @@ defmodule MydiaWeb.MediaLive.Show.Loaders do
     end
   end
 
-  # Load transcode jobs for all media files in a media item
-  # Returns a map of media_file_id => list of transcode jobs
-  #
-  # "original" jobs are dropped: they carry no transcoded rendition (the source
-  # file is served as-is), so surfacing them would only report that someone once
-  # downloaded the file.
-  def load_transcode_jobs(media_item) do
-    episode_files = Enum.flat_map(media_item.episodes || [], & &1.media_files)
-    all_files = media_item.media_files ++ episode_files
-
-    all_files
-    |> Enum.flat_map(fn media_file ->
-      Downloads.list_transcode_jobs_for_media_file(media_file.id)
-    end)
-    |> Enum.reject(&(&1.resolution == "original"))
-    |> Enum.group_by(& &1.media_file_id)
-  end
-
   @doc """
   Every subtitle track for every media file of a media item, with its stored
   offset and last re-sync outcome attached.

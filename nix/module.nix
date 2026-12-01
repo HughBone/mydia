@@ -240,35 +240,12 @@ in
       '';
     };
 
-    # FlareSolverr options
-    flareSolverr = {
-      enable = mkEnableOption "FlareSolverr integration";
-
-      url = mkOption {
-        type = types.str;
-        default = "http://localhost:8191";
-        description = "FlareSolverr URL";
-      };
-
-      timeout = mkOption {
-        type = types.int;
-        default = 60000;
-        description = "FlareSolverr timeout in milliseconds";
-      };
-
-      maxTimeout = mkOption {
-        type = types.int;
-        default = 120000;
-        description = "FlareSolverr maximum timeout in milliseconds";
-      };
-    };
-
     extraEnvironment = mkOption {
       type = types.attrsOf types.str;
       default = { };
       description = "Extra environment variables to pass to the service";
       example = {
-        ENABLE_PLAYER = "false";
+        LOG_LEVEL = "debug";
       };
     };
   };
@@ -304,11 +281,6 @@ in
         OIDC_SCOPES = lib.concatStringsSep " " cfg.oidc.scopes;
       } // lib.optionalAttrs (cfg.oidc.enable && cfg.oidc.discoveryDocumentUri != null) {
         OIDC_DISCOVERY_DOCUMENT_URI = cfg.oidc.discoveryDocumentUri;
-      } // lib.optionalAttrs cfg.flareSolverr.enable {
-        FLARESOLVERR_ENABLED = "true";
-        FLARESOLVERR_URL = cfg.flareSolverr.url;
-        FLARESOLVERR_TIMEOUT = toString cfg.flareSolverr.timeout;
-        FLARESOLVERR_MAX_TIMEOUT = toString cfg.flareSolverr.maxTimeout;
       } // cfg.extraEnvironment;
 
       path = [ cfg.package pkgs.ffmpeg pkgs.openssl ];
@@ -448,12 +420,7 @@ in
         ProtectKernelTunables = true;
         ProtectKernelModules = true;
         ProtectControlGroups = true;
-        # AF_NETLINK: iroh (remote access) enumerates the host's interfaces
-        # over netlink. Without it the node advertises none of its interface
-        # (LAN) addresses and iroh's network-change detection breaks. With a
-        # reachable relay iroh still learns its public address; with none
-        # (the player-e2e VM test) the node has no address to offer at all.
-        RestrictAddressFamilies = [ "AF_INET" "AF_INET6" "AF_UNIX" "AF_NETLINK" ];
+        RestrictAddressFamilies = [ "AF_INET" "AF_INET6" "AF_UNIX" ];
         RestrictNamespaces = true;
         RestrictRealtime = true;
         RestrictSUIDSGID = true;

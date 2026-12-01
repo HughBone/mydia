@@ -106,13 +106,11 @@ defmodule MydiaWeb.CollectionComponents do
     * `:href` - Required. The link to the collection's detail page.
     * `:item_count` - The number of items in the collection. Defaults to 0.
     * `:poster_paths` - List of TMDB poster paths for creating a collage. Defaults to empty list.
-    * `:on_play` - Optional. Event name to trigger when Play All is clicked.
   """
   attr :collection, :map, required: true
   attr :href, :string, required: true
   attr :item_count, :integer, default: 0
   attr :poster_paths, :list, default: []
-  attr :on_play, :string, default: nil
   attr :can_edit, :boolean, default: false
 
   def collection_card(assigns) do
@@ -140,18 +138,6 @@ defmodule MydiaWeb.CollectionComponents do
         </.link>
         <%!-- Action buttons (appear on hover) --%>
         <div class="absolute bottom-14 right-2 flex flex-col gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200 z-20">
-          <%!-- Play button --%>
-          <%= if @on_play && @item_count > 0 do %>
-            <button
-              type="button"
-              phx-click={@on_play}
-              phx-value-id={@collection.id}
-              class="btn btn-circle btn-sm btn-primary shadow-lg"
-              title={gettext("Play All")}
-            >
-              <.icon name="hero-play-solid" class="w-4 h-4" />
-            </button>
-          <% end %>
           <%!-- Edit button (non-system collections only) --%>
           <%= if @can_edit and not @collection.is_system do %>
             <.link
@@ -270,13 +256,11 @@ defmodule MydiaWeb.CollectionComponents do
     * `:href` - Required. The link to the collection's detail page.
     * `:item_count` - The number of items in the collection. Defaults to 0.
     * `:poster_paths` - List of TMDB poster paths for creating a collage. Defaults to empty list.
-    * `:on_play` - Optional. Event name to trigger when Play All is clicked.
   """
   attr :collection, :map, required: true
   attr :href, :string, required: true
   attr :item_count, :integer, default: 0
   attr :poster_paths, :list, default: []
-  attr :on_play, :string, default: nil
   attr :can_edit, :boolean, default: false
 
   def collection_row(assigns) do
@@ -334,18 +318,6 @@ defmodule MydiaWeb.CollectionComponents do
       </div>
       <%!-- Actions column --%>
       <div class="w-20 flex justify-end gap-1 flex-shrink-0">
-        <%!-- Play button --%>
-        <%= if @on_play && @item_count > 0 do %>
-          <button
-            type="button"
-            phx-click={@on_play}
-            phx-value-id={@collection.id}
-            class="btn btn-circle btn-sm btn-ghost"
-            title={gettext("Play All")}
-          >
-            <.icon name="hero-play-solid" class="w-4 h-4" />
-          </button>
-        <% end %>
         <%!-- Edit button (non-system collections only) --%>
         <%= if @can_edit and not @collection.is_system do %>
           <.link

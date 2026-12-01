@@ -31,7 +31,7 @@ defmodule MydiaWeb.RedirectControllerTest do
           {"quality", "/admin/quality"},
           {"library", "/admin/library-paths"},
           {"media_servers", "/admin/media-servers"},
-          {"remote_access", "/admin/remote-access"},
+          {"remote_access", "/admin/quality"},
           {"general", "/admin/settings"},
           {"not-a-tab", "/admin/quality"}
         ] do
@@ -50,11 +50,6 @@ defmodule MydiaWeb.RedirectControllerTest do
       test "#{legacy} moves permanently to #{target}", %{conn: conn} do
         assert conn |> get(unquote(legacy)) |> redirected_to(301) == unquote(target)
       end
-    end
-
-    test "/admin/transcodes moved to the dashboard", %{conn: conn} do
-      conn = get(conn, ~p"/admin/transcodes")
-      assert redirected_to(conn, 301) == ~p"/admin/dashboard"
     end
 
     test "an /admin/config path that is not a registered page is a 404", %{conn: conn} do

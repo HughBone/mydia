@@ -10,7 +10,7 @@ defmodule Mydia.Indexers.SearchStats.Network do
 
   Requests are counted where they leave Mydia: the Newznab and Jackett
   searches through `count_dispatches/1` (each redirect hop is a request), and
-  FlareSolverr through `add_request/0`. Work done in another process hands its
+  other callers through `add_request/0`. Work done in another process hands its
   count back to the caller (`add_requests/1`).
   """
 

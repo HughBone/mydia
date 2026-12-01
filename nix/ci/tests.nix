@@ -291,10 +291,6 @@
       };
     in
     {
-      # The RustFS the shards run against, for checks outside this file (the
-      # player's S3 tests). Same derivation, same store path.
-      _module.args.ciTests = { inherit rustfs; };
-
       ciChecks = shards "sqlite" 4 // shards "postgres" 3 // {
         e2e-browser = e2eBrowser;
 

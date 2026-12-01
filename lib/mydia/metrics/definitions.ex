@@ -19,7 +19,7 @@ defmodule Mydia.Metrics.Definitions do
   @ms {:native, :millisecond}
 
   @spec all() :: [Telemetry.Metrics.t()]
-  def all, do: vm() ++ http() ++ oban() ++ library() ++ downloads() ++ streaming() ++ indexers()
+  def all, do: vm() ++ http() ++ oban() ++ library() ++ downloads() ++ indexers()
 
   defp vm do
     [
@@ -105,18 +105,6 @@ defmodule Mydia.Metrics.Definitions do
         :download_client_up,
         [:client],
         "1 when the client's last health check passed"
-      )
-    ]
-  end
-
-  defp streaming do
-    [
-      gauge("mydia.hls.sessions", :hls_sessions, [:mode], "Running HLS sessions"),
-      gauge(
-        "mydia.direct_play.sessions",
-        :direct_play_sessions,
-        [:kind],
-        "Running direct-play and remux sessions"
       )
     ]
   end

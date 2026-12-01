@@ -24,13 +24,8 @@ sed -i 's/^unsafe_code = "deny"/unsafe_code = "warn"/' "$TMP/plugins/plex/Cargo.
 if "$TMP/scripts/check-rust-lints.sh" >/dev/null 2>&1; then echo "FAIL: weakened entry accepted"; exit 1; fi
 copy_tree
 
-# A server member without `[lints] workspace = true` must fail.
-sed -i '/^\[lints\]$/,/^workspace = true$/d' "$TMP/server/crates/db/Cargo.toml"
-if "$TMP/scripts/check-rust-lints.sh" >/dev/null 2>&1; then echo "FAIL: unlinked member accepted"; exit 1; fi
-copy_tree
-
 # A second clippy.toml must fail.
-cp "$TMP/clippy.toml" "$TMP/server/clippy.toml"
+cp "$TMP/clippy.toml" "$TMP/native/mydia_subsync/clippy.toml"
 if "$TMP/scripts/check-rust-lints.sh" >/dev/null 2>&1; then echo "FAIL: nested clippy.toml accepted"; exit 1; fi
 copy_tree
 

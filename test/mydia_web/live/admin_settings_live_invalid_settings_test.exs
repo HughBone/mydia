@@ -32,16 +32,15 @@ defmodule MydiaWeb.AdminSettingsLiveInvalidSettingsTest do
   end
 
   test "an unusable row does not show a Database source badge", %{conn: conn} do
-    # streaming.max_transcode_height has no environment variable set in this
-    # test run, so its source badge is decided purely by whether the row
+    # downloads.min_seeders has no environment variable set in this test run, so its source badge is decided purely by whether the row
     # survives into `all_db_settings`. It keeps rendering the schema default
     # once the merge skips this row, so it must not also be tagged as coming
     # from the database: that would tell the operator two different things
     # about the same value on the same screen.
     Repo.insert!(%ConfigSetting{
-      key: "streaming.max_transcode_height",
+      key: "downloads.min_seeders",
       value: "not-a-number",
-      category: :streaming
+      category: :downloads
     })
 
     {:ok, _view, html} = live(conn, ~p"/admin/settings")
@@ -54,7 +53,7 @@ defmodule MydiaWeb.AdminSettingsLiveInvalidSettingsTest do
     row_html =
       html
       |> LazyHTML.from_fragment()
-      |> LazyHTML.query(~s([phx-value-key="streaming.max_transcode_height"]))
+      |> LazyHTML.query(~s([phx-value-key="downloads.min_seeders"]))
       |> LazyHTML.parent_node()
       |> LazyHTML.parent_node()
       |> LazyHTML.parent_node()

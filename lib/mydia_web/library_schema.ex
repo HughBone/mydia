@@ -4,10 +4,7 @@ defmodule MydiaWeb.LibrarySchema do
 
   BETA: breaking changes are possible and are announced in release notes.
 
-  Separate from `MydiaWeb.Schema` on purpose. The player schema is a shared
-  contract with the Rust server and the Flutter client, gated by
-  `server/crates/api/tests/sdl_parity.rs`; this schema is neither, so the two
-  must not share types or evolve together.
+  Its committed SDL contract is `priv/graphql/library.graphql`.
   """
 
   use Absinthe.Schema

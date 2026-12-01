@@ -295,18 +295,11 @@ defmodule Mydia.Accounts do
 
   @doc """
   Updates a user.
-
-  A role change revokes access the user's cached media tokens and live
-  sessions no longer have, the same as `update_user_role/2`.
   """
   def update_user(%User{} = user, attrs) do
     user
     |> User.changeset(attrs)
     |> Repo.update()
-    |> tap(fn
-      {:ok, updated} -> if updated.role != user.role, do: revoke_stale_access(updated)
-      _error -> :ok
-    end)
   end
 
   @doc """
@@ -320,10 +313,6 @@ defmodule Mydia.Accounts do
     user
     |> User.role_changeset(attrs)
     |> Repo.update()
-    |> tap(fn
-      {:ok, updated} -> revoke_stale_access(updated)
-      _error -> :ok
-    end)
   end
 
   @doc """
@@ -351,39 +340,19 @@ defmodule Mydia.Accounts do
   `user_id` FK cascades the connection rows on its own, but the KV keys are not
   user-scoped, so the application has to remove them.
 
-  Also invalidates any cached media tokens for the user's paired devices after
-  the delete succeeds: `remote_devices.user_id` cascades at the database level
-  (`on_delete: :delete_all`), which drops the rows without going through
-  `RemoteAccess.revoke_device/1` or `delete_device/1` -- and so without either
-  of those functions' own cache invalidation. Without this sweep, a device
-  belonging to a just-deleted user would keep authenticating off a stale
-  `Mydia.Media.TokenCache` entry for up to the cache's TTL.
-
-  Both sweeps follow the same shape: collect what is needed *before*
-  `Repo.delete/1`, since the rows are gone once the cascade runs, then act on it
-  only *after* the delete succeeds.
-
-  Acting first would be wrong in each case, for its own reason. Invalidating the
-  token cache first leaves a window where the device rows still exist, so a
-  concurrent media request could miss the cache, read the still-present row, and
-  re-cache it -- and that re-cached entry would survive the cascade for the full
-  cache TTL. Sweeping plugin KV first destroys state that nothing restores if the
-  delete then fails: `media_requests.requester_id` is `on_delete: :restrict`, so
-  a user who has ever requested media is rejected here, and none of this runs in
-  a transaction. That user would stay live with their plugin state already gone.
+  The connections are collected *before* `Repo.delete/1`, since the rows are
+  gone once the cascade runs, and the KV is swept only *after* the delete
+  succeeds: sweeping first destroys state that nothing restores if the delete
+  then fails. `media_requests.requester_id` is `on_delete: :restrict`, so a user
+  who has ever requested media is rejected here, and none of this runs in a
+  transaction. That user would stay live with their plugin state already gone.
   """
   def delete_user(%User{} = user) do
     connections = Mydia.Plugins.Connections.list_for_user(user.id)
 
-    device_ids =
-      user.id
-      |> Mydia.RemoteAccess.list_devices()
-      |> Enum.map(& &1.id)
-
     case Repo.delete(user) do
       {:ok, _deleted_user} = result ->
         Mydia.Plugins.Connections.sweep_kv(connections)
-        Enum.each(device_ids, &Mydia.Media.TokenCache.invalidate_for_device/1)
         result
 
       error ->
@@ -428,34 +397,6 @@ defmodule Mydia.Accounts do
     |> tap(&mark_restrictions_present/1)
     |> tap(&reset_shelves_after(&1, user_id))
     |> tap(&broadcast_restriction_change(&1, user_id))
-    |> tap(&revoke_after(&1, user))
-  end
-
-  defp revoke_after({:ok, _restriction}, user), do: revoke_stale_access(user)
-  defp revoke_after(_other, _user), do: :ok
-
-  @doc """
-  Brings a user's live access in line with their current role and
-  restriction. Called after either changes.
-
-  Drops the user's cached media tokens, whose cached device carries a snapshot
-  of the user and so of their role, and stops any playback session on a file
-  the new scope hides. Sessions on files that stay visible keep running, so
-  loosening a restriction interrupts nobody.
-  """
-  @spec revoke_stale_access(User.t()) :: :ok
-  def revoke_stale_access(%User{} = user) do
-    user.id
-    |> Mydia.RemoteAccess.list_devices()
-    |> Enum.each(&Mydia.Media.TokenCache.invalidate_for_device(&1.id))
-
-    scope = Mydia.Accounts.Scope.for_user(user)
-
-    Mydia.Streaming.HlsSessionSupervisor.stop_user_sessions(user.id, fn media_file_id ->
-      match?({:ok, _}, Mydia.Media.authorize_media_file_id(scope, media_file_id))
-    end)
-
-    :ok
   end
 
   @doc "PubSub topic carrying `:access_restriction_changed` for one user."
@@ -492,7 +433,6 @@ defmodule Mydia.Accounts do
         Repo.delete!(restriction)
         Shelves.reset_for_user(user_id)
         broadcast_restriction_change({:ok, nil}, user_id)
-        revoke_stale_access(user)
         :ok
     end
   end
@@ -1162,21 +1102,6 @@ defmodule Mydia.Accounts do
   """
   def change_preference(%UserPreference{} = preference, attrs \\ %{}) do
     UserPreference.changeset(preference, attrs)
-  end
-
-  @doc """
-  Records that the user closed the dashboard player banner.
-
-  Idempotent: a second call rewrites the same value. Separate from the
-  `hide_player` preference, so dismissing the banner never touches the
-  navigation and turning that setting off never brings a dismissed banner back.
-  """
-  @spec dismiss_player_banner(User.t()) ::
-          {:ok, UserPreference.t()} | {:error, Ecto.Changeset.t()}
-  def dismiss_player_banner(%User{} = user) do
-    user
-    |> get_user_preference!()
-    |> update_preference(%{"player_banner_dismissed" => true})
   end
 
   @doc """

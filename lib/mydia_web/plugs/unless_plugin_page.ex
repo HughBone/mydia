@@ -3,11 +3,9 @@ defmodule MydiaWeb.Plugs.UnlessPluginPage do
   Runs another plug on every request except plugin page requests
   (`/plugins/:slug/app/...`).
 
-  Two endpoint plugs are wrapped this way. `Plug.Parsers` must not consume a
-  page's body, because `MydiaWeb.PluginPageController` reads the raw bytes and
-  hands them to the guest untouched. `Corsica` must not answer a page's CORS
-  preflight, because the controller sets the page-specific headers (a sandboxed
-  frame sends `Origin: null` and a custom token header).
+  `Plug.Parsers` is wrapped this way: it must not consume a page's body,
+  because `MydiaWeb.PluginPageController` reads the raw bytes and hands them to
+  the guest untouched.
 
   Only the exact segment `app` under `/plugins/:slug` matches, so `/plugins/x/appx`
   and `/plugins/x/app%2Fy` are treated as ordinary requests.

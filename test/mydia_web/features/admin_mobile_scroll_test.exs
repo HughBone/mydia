@@ -180,7 +180,7 @@ defmodule MydiaWeb.Features.AdminMobileScrollTest do
   end
 
   defp admin_paths do
-    AdminNav.pages() |> Enum.filter(&AdminNav.visible?/1) |> Enum.map(& &1.path)
+    AdminNav.pages() |> Enum.map(& &1.path)
   end
 
   defp phone(session) do

@@ -44,11 +44,9 @@ defmodule MydiaWeb.AdminNav do
     :duplicates,
     :trash,
     :status,
-    :dashboard,
     :settings,
     :users,
     :api_keys,
-    :remote_access,
     :plugins
   ]
 
@@ -80,11 +78,9 @@ defmodule MydiaWeb.AdminNav do
   def page_label(:duplicates), do: gettext("Duplicates")
   def page_label(:trash), do: gettext("Trash")
   def page_label(:status), do: gettext("Status")
-  def page_label(:dashboard), do: gettext("Dashboard")
   def page_label(:settings), do: gettext("Settings")
   def page_label(:users), do: gettext("Users")
   def page_label(:api_keys), do: gettext("API Keys")
-  def page_label(:remote_access), do: gettext("Remote Access")
   def page_label(:plugins), do: gettext("Plugins")
 
   @doc "The translated one-line description of a page, given its `Page` or its key."
@@ -117,19 +113,14 @@ defmodule MydiaWeb.AdminNav do
   def page_description(:duplicates), do: gettext("Items with more than one file to review")
   def page_description(:trash), do: gettext("Deleted files waiting to be purged")
   def page_description(:status), do: gettext("Server, database and service health")
-  def page_description(:dashboard), do: gettext("Playback activity and active sessions")
   def page_description(:settings), do: gettext("Runtime server settings")
   def page_description(:users), do: gettext("Accounts, roles and sign-in")
   def page_description(:api_keys), do: gettext("Keys for the library API and automation")
-
-  def page_description(:remote_access),
-    do: gettext("Reach this server from the player outside your network")
-
   def page_description(:plugins), do: gettext("Sandboxed extensions and their capabilities")
 
   @doc """
-  Where the sidebar link for `hub` goes: the hub's first page whose feature gate
-  is on. Every hub has an ungated page, so there always is one.
+  Where the sidebar link for `hub` goes: the hub's first page. Every hub has
+  at least one.
   """
   @spec hub_landing_path(Page.hub()) :: String.t()
   def hub_landing_path(hub), do: hub |> visible_pages() |> hd() |> Map.fetch!(:path)
@@ -233,13 +224,6 @@ defmodule MydiaWeb.AdminNav do
         path: ~p"/admin/status"
       },
       %Page{
-        key: :dashboard,
-        hub: :system,
-        icon: "hero-chart-bar",
-        path: ~p"/admin/dashboard",
-        requires: :player
-      },
-      %Page{
         key: :settings,
         hub: :system,
         icon: "hero-cog-6-tooth",
@@ -258,13 +242,6 @@ defmodule MydiaWeb.AdminNav do
         path: ~p"/admin/api-keys"
       },
       %Page{
-        key: :remote_access,
-        hub: :system,
-        icon: "hero-signal",
-        path: ~p"/admin/remote-access",
-        requires: :player
-      },
-      %Page{
         key: :plugins,
         hub: :system,
         icon: "hero-puzzle-piece",
@@ -273,14 +250,9 @@ defmodule MydiaWeb.AdminNav do
     ]
   end
 
-  @doc "The pages in `hub` whose feature gate is on, in sidebar order."
+  @doc "The pages in `hub`, in sidebar order."
   @spec visible_pages(Page.hub()) :: [Page.t()]
-  def visible_pages(hub), do: Enum.filter(pages(), &(&1.hub == hub and visible?(&1)))
-
-  @doc "Whether a page's feature gate is on."
-  @spec visible?(Page.t()) :: boolean()
-  def visible?(%Page{requires: nil}), do: true
-  def visible?(%Page{requires: :player}), do: Mydia.Player.enabled?()
+  def visible_pages(hub), do: Enum.filter(pages(), &(&1.hub == hub))
 
   @doc "The page registered under `key`. Raises `ArgumentError` for an unknown key."
   @spec fetch!(atom()) :: Page.t()

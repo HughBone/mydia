@@ -12,7 +12,7 @@ defmodule Mydia.Jobs.LibraryScannerRelinkTest do
 
   alias Mydia.Jobs.LibraryScanner
   alias Mydia.Library
-  alias Mydia.Library.{FailingMatcher, MediaFile, MediaSegment}
+  alias Mydia.Library.{FailingMatcher, MediaFile}
   alias Mydia.Repo
 
   @moduletag :tmp_dir
@@ -69,20 +69,8 @@ defmodule Mydia.Jobs.LibraryScannerRelinkTest do
     Repo.all(from f in MediaFile, where: f.media_item_id == ^item.id)
   end
 
-  test "a rename within a library keeps the row and what hangs off it", %{a: a, item: item} do
+  test "a rename within a library keeps the row", %{a: a, item: item} do
     row = owned_file(a, item, "Film (2001)/a.mkv")
-
-    {:ok, segment} =
-      %MediaSegment{}
-      |> MediaSegment.changeset(%{
-        media_file_id: row.id,
-        type: "intro",
-        start_ms: 0,
-        end_ms: 1000,
-        source: "chapters",
-        confidence: 1.0
-      })
-      |> Repo.insert()
 
     move!(a, "Film (2001)/a.mkv", a, "Film (2001)/b.mkv")
     scan(a)
@@ -91,7 +79,6 @@ defmodule Mydia.Jobs.LibraryScannerRelinkTest do
     assert relinked.id == row.id
     assert relinked.relative_path == "Film (2001)/b.mkv"
     assert is_nil(relinked.trashed_at)
-    assert Repo.get(MediaSegment, segment.id)
   end
 
   test "a move between libraries relinks when the old library is scanned first",

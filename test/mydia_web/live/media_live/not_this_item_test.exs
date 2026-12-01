@@ -243,9 +243,7 @@ defmodule MydiaWeb.MediaLive.NotThisItemTest do
       html =
         render_component(&MydiaWeb.MediaLive.Show.Components.episode_file_row/1,
           file: file,
-          episode: %Mydia.Media.Episode{id: "ep-1", monitored: true, media_files: [file]},
-          player_enabled: false,
-          transcode_jobs: []
+          episode: %Mydia.Media.Episode{id: "ep-1", monitored: true, media_files: [file]}
         )
 
       refute html

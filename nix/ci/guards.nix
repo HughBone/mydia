@@ -129,8 +129,6 @@
       };
 
       # The two lists, one directory per line, compared as sorted text.
-      # server/ is not in the script's glob and is left out of rust.nix's
-      # side; it is a workspace with checks of its own.
       ciChecks.ci-crate-list = check {
         name = "ci-crate-list";
         set = fs.unions [

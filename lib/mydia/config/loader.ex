@@ -211,17 +211,8 @@ defmodule Mydia.Config.Loader do
   # A YAML file written before this key moved has streaming.subtitle_language
   # meaning acquisition, which is the only meaning it has ever had. Move it,
   # so an operator who has not edited their file keeps the subtitle languages
-  # they asked for instead of silently losing them.
-  #
-  # Presence of downloads.subtitle_language is the signal that the operator
-  # has migrated: from then on streaming.subtitle_language is taken at face
-  # value as the playback setting. Retire this shim one minor release after
-  # the one that introduces downloads.subtitle_language.
-  #
-  # The shape is checked rather than assumed: a `streaming:` entry that is not
-  # a map is left exactly as written, so schema validation reports it as an
-  # invalid embed instead of this shim raising on it, and an absent
-  # `downloads:` section means the move applies.
+  # they asked for instead of silently losing them. The rest of the
+  # `streaming:` section configured the removed player and is ignored.
   defp migrate_legacy_subtitle_language(%{streaming: streaming} = yaml) when is_map(streaming) do
     downloads = Map.get(yaml, :downloads, %{})
     legacy = Map.get(streaming, :subtitle_language)
@@ -231,14 +222,11 @@ defmodule Mydia.Config.Loader do
       require Logger
 
       Logger.warning(
-        "config: streaming.subtitle_language now selects the subtitle that plays. " <>
-          "Your value was read as downloads.subtitle_language, which is what it " <>
-          "meant before. Rename it in your YAML to silence this."
+        "config: streaming.subtitle_language was read as downloads.subtitle_language. " <>
+          "Rename it in your YAML to silence this."
       )
 
-      yaml
-      |> Map.put(:downloads, Map.put(downloads, :subtitle_language, legacy))
-      |> Map.put(:streaming, Map.delete(streaming, :subtitle_language))
+      Map.put(yaml, :downloads, Map.put(downloads, :subtitle_language, legacy))
     else
       yaml
     end
@@ -261,13 +249,10 @@ defmodule Mydia.Config.Loader do
       ui: Mydia.Config.Env.UiEnv.load(),
       downloads: load_downloads_env(),
       upgrades: load_upgrades_env(),
-      streaming: load_streaming_env(),
       logging: load_logging_env(),
       oban: load_oban_env(),
-      flaresolverr: Mydia.Config.Env.FlareSolverrEnv.load(),
       proxy: Mydia.Config.Env.ProxyEnv.load(),
       built_in_torrent: Mydia.Config.Env.BuiltInTorrentEnv.load(),
-      remote_access: Mydia.Config.Env.RemoteAccessEnv.load(),
       download_clients: Mydia.Config.Loader.DownloadClientEnv.load(),
       indexers: load_indexers_env(),
       media_servers: load_media_servers_env(),
@@ -385,17 +370,6 @@ defmodule Mydia.Config.Loader do
     )
   end
 
-  defp load_streaming_env do
-    load_env_table(
-      max_transcode_height: {"MAX_TRANSCODE_HEIGHT", &parse_integer/1},
-      audio_language: {"AUDIO_LANGUAGE", &parse_string_list/1},
-      prefer_default_audio_track: {"PREFER_DEFAULT_AUDIO_TRACK", &parse_boolean/1},
-      subtitle_language: {"SUBTITLE_PLAYBACK_LANGUAGE", &parse_string_list/1},
-      hwaccel: {"HWACCEL", &parse_hwaccel/1},
-      hwaccel_device: {"HWACCEL_DEVICE", &{:ok, &1}}
-    )
-  end
-
   defp load_logging_env do
     %{}
     |> put_if_present(:level, System.get_env("LOG_LEVEL"))
@@ -405,14 +379,6 @@ defmodule Mydia.Config.Loader do
     %{}
     |> put_if_present(:poll_interval, System.get_env("OBAN_POLL_INTERVAL"), &parse_integer/1)
     |> put_if_present(:max_age_days, System.get_env("OBAN_MAX_AGE_DAYS"), &parse_integer/1)
-  end
-
-  # One `key: {env var, parser}` row per setting, for sections that are a plain
-  # list of variables. A missing or empty variable leaves the key out.
-  defp load_env_table(specs) do
-    Enum.reduce(specs, %{}, fn {key, {var, parser}}, acc ->
-      put_if_present(acc, key, System.get_env(var), parser)
-    end)
   end
 
   defp load_indexers_env do
@@ -858,23 +824,6 @@ defmodule Mydia.Config.Loader do
   # A dedicated fixed-enum parser. parse_atom/1 must not be reused here: it
   # rescues into String.to_atom/1, which mints atoms from environment input.
   #
-  # An unrecognised value becomes :invalid rather than :error. put_if_present/4
-  # drops the key on :error, which would make a typo silently resolve to the
-  # schema default of :auto; :invalid is not a member of the Ecto.Enum, so
-  # config validation rejects it by name.
-  defp parse_hwaccel(value) when is_atom(value), do: {:ok, value}
-
-  defp parse_hwaccel(value) when is_binary(value) do
-    case value |> String.trim() |> String.downcase() do
-      "auto" -> {:ok, :auto}
-      "off" -> {:ok, :off}
-      "vaapi" -> {:ok, :vaapi}
-      _unrecognised -> {:ok, :invalid}
-    end
-  end
-
-  defp parse_hwaccel(_), do: :error
-
   defp parse_string_list(value) when is_list(value), do: {:ok, value}
 
   defp parse_string_list(value) when is_binary(value) do

@@ -42,7 +42,7 @@ defmodule MydiaWeb.AdminPageConventionsTest do
     pages = admin_pages()
     keys = Enum.map(pages, & &1.key)
 
-    assert length(keys) >= 22
+    assert length(keys) >= 20
     assert "jobs_live" in keys
     assert "admin_subtitle_providers_live" in keys
     assert Enum.all?(pages, &(&1.files != [])), "a page resolved to no files"

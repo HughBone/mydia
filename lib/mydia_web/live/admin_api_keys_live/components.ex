@@ -172,9 +172,7 @@ defmodule MydiaWeb.AdminApiKeysLive.Components do
       <div class="alert alert-warning mt-4">
         <.icon name="hero-exclamation-triangle" class="w-5 h-5" />
         <span>
-          {gettext(
-            "This key also authenticates on the player API as you. Treat it like your password."
-          )}
+          {gettext("This key also authenticates on the REST API as you. Treat it like your password.")}
         </span>
       </div>
       <:actions>
@@ -252,10 +250,10 @@ defmodule MydiaWeb.AdminApiKeysLive.Components do
   defp state_class(:active), do: "badge-success"
   defp state_class(_state), do: "badge-ghost"
 
-  # Keys minted elsewhere (the player API's createApiKey) default to read/write,
-  # which the Library API refuses.
+  # Keys minted by the removed player default to read/write, which the Library
+  # API refuses; they still authenticate the REST API.
   defp scope(%ApiKey{permissions: permissions}) do
-    if "admin" in (permissions || []), do: gettext("Library API"), else: gettext("Player API")
+    if "admin" in (permissions || []), do: gettext("Library API"), else: gettext("REST API")
   end
 
   defp date(nil, _display), do: nil

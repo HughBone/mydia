@@ -8,7 +8,6 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageComponents do
   alias MydiaWeb.AdminSettingsLive.LanguageSettings
 
   attr :settings, :map, required: true
-  attr :player_enabled?, :boolean, required: true
 
   def language_section(assigns) do
     ~H"""
@@ -30,36 +29,6 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageComponents do
           </.language_row>
 
           <.language_row
-            :if={@player_enabled?}
-            id="language-row-playback-audio"
-            label={gettext("Playback audio")}
-            key="streaming.audio_language"
-            source={@settings["streaming.audio_language"].source}
-            description={
-              gettext(
-                "Which audio track plays. Tries Preferred, then Fallback, then the track the file marks as default."
-              )
-            }
-          >
-            <.playback_audio_control setting={@settings["streaming.audio_language"]} />
-          </.language_row>
-
-          <.language_row
-            :if={@player_enabled?}
-            id="language-row-default-track"
-            label={gettext("Use the file's default track")}
-            key="streaming.prefer_default_audio_track"
-            source={@settings["streaming.prefer_default_audio_track"].source}
-            description={
-              gettext(
-                "Ignore the playback languages above and play the track the file marks as default."
-              )
-            }
-          >
-            <.default_track_control setting={@settings["streaming.prefer_default_audio_track"]} />
-          </.language_row>
-
-          <.language_row
             id="language-row-subtitles"
             label={gettext("Subtitle languages")}
             key="downloads.subtitle_language"
@@ -72,27 +41,6 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageComponents do
             stacked
           >
             <.subtitle_languages_control setting={@settings["downloads.subtitle_language"]} />
-          </.language_row>
-
-          <.language_row
-            :if={@player_enabled?}
-            id="language-row-subtitle-playback"
-            label={gettext("Playback subtitles")}
-            key="streaming.subtitle_language"
-            source={@settings["streaming.subtitle_language"].source}
-            description={
-              gettext(
-                "Subtitles switched on automatically for a show nobody has picked one for. Leave empty for none."
-              )
-            }
-            stacked
-          >
-            <.subtitle_languages_control
-              setting={@settings["streaming.subtitle_language"]}
-              field="subtitle_playback_language"
-              label={gettext("Playback subtitles")}
-              can_be_empty?
-            />
           </.language_row>
 
           <.language_row
@@ -199,108 +147,10 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageComponents do
 
   attr :setting, :map, required: true
 
-  defp playback_audio_control(assigns) do
-    languages = assigns.setting.value
-    shown = Enum.take(languages, 2)
-
-    assigns =
-      assigns
-      |> assign(:preferred, Enum.at(shown, 0))
-      |> assign(:fallback, Enum.at(shown, 1))
-      |> assign(:hidden_count, length(languages) - length(shown))
-      |> assign(:options, [
-        {"original", gettext("Original language")} | LanguageSettings.language_options(shown)
-      ])
-      |> assign(:locked?, assigns.setting.source == :env)
-
-    ~H"""
-    <div class="flex flex-col gap-1">
-      <div class="flex flex-col sm:flex-row gap-2">
-        <label class="flex flex-col gap-1">
-          <span class="text-xs opacity-60">{gettext("Preferred")}</span>
-          <select
-            id="language-playback-preferred"
-            name="playback_audio[preferred]"
-            class="select select-sm select-bordered w-full sm:w-44"
-            disabled={@locked?}
-          >
-            <option :if={is_nil(@preferred)} value="" selected>
-              {gettext("No preference")}
-            </option>
-            <option :for={{value, label} <- @options} value={value} selected={value == @preferred}>
-              {label}
-            </option>
-          </select>
-        </label>
-        <label class="flex flex-col gap-1">
-          <span class="text-xs opacity-60">{gettext("Fallback")}</span>
-          <select
-            id="language-playback-fallback"
-            name="playback_audio[fallback]"
-            class="select select-sm select-bordered w-full sm:w-44"
-            disabled={@locked?}
-          >
-            <option value="" selected={is_nil(@fallback)}>
-              {pgettext("fallback language", "None")}
-            </option>
-            <option :for={{value, label} <- @options} value={value} selected={value == @fallback}>
-              {label}
-            </option>
-          </select>
-        </label>
-      </div>
-      <p :if={@hidden_count > 0} id="language-playback-truncation" class="text-xs text-warning">
-        {ngettext(
-          "%{count} more configured language. Saving here keeps only these two.",
-          "%{count} more configured languages. Saving here keeps only these two.",
-          @hidden_count
-        )}
-      </p>
-    </div>
-    """
-  end
-
-  attr :setting, :map, required: true
-
-  defp default_track_control(assigns) do
-    ~H"""
-    <label class="label cursor-pointer gap-2">
-      <input
-        type="hidden"
-        name="prefer_default_audio_track"
-        value="false"
-        disabled={@setting.source == :env}
-      />
-      <input
-        id="language-prefer-default-track"
-        type="checkbox"
-        name="prefer_default_audio_track"
-        value="true"
-        class="toggle toggle-primary toggle-sm"
-        checked={@setting.value}
-        disabled={@setting.source == :env}
-      />
-    </label>
-    """
-  end
-
-  attr :setting, :map, required: true
-  attr :field, :string, default: "subtitle_language"
-  attr :label, :string, default: nil
-  attr :can_be_empty?, :boolean, default: false
-
   # Same chip set as the subtitle search modal: the common languages plus any
-  # selected one outside them, with the rest behind a picker.
-  #
-  # `field` names the settings field this row submits under. The acquisition
-  # and playback rows render the same control over different keys, so the
-  # input names and ids derive from it; a hardcoded name would make the two
-  # rows overwrite each other's value. `label` names the row for a screen
-  # reader, and `can_be_empty?` says whether an empty selection is a real
-  # state: acquisition must name a language for subtitle search to fetch, so
-  # its last selected chip is disabled and resubmitted by a hidden input
-  # (a disabled checkbox is never sent), while playback's empty default means
-  # "no automatic subtitle".
+  # selected one outside them, with the rest behind a picker. Subtitle search
+  # needs a language to fetch, so the last selected chip is disabled and
+  # resubmitted by a hidden input (a disabled checkbox is never sent).
   defp subtitle_languages_control(assigns) do
     selected = assigns.setting.value
     common = MydiaWeb.Languages.common()
@@ -317,9 +167,9 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageComponents do
     assigns =
       assigns
       |> assign(:selected, selected)
-      |> assign(:label, assigns.label || gettext("Subtitle languages"))
+      |> assign(:label, gettext("Subtitle languages"))
+      |> assign(:field, "subtitle_language")
       |> assign(:chips, chips)
-      |> assign(:lock_last?, not assigns.can_be_empty?)
       |> assign(
         :more,
         Enum.reject(MydiaWeb.Languages.all(), fn {code, _} -> code in chip_codes end)
@@ -329,12 +179,9 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageComponents do
     ~H"""
     <div class="flex flex-wrap items-center gap-2 justify-start">
       <div class="filter" role="group" aria-label={@label}>
-        <%!-- An empty selection is a state, not an absent field: without this
-        the browser sends no name at all and clearing could not be saved. --%>
-        <input :if={@can_be_empty? and not @locked?} type="hidden" name={"#{@field}[]"} value="" />
         <%= for {code, label} <- @chips do %>
           <input
-            :if={not @locked? and @lock_last? and @selected == [code]}
+            :if={not @locked? and @selected == [code]}
             type="hidden"
             name={"#{@field}[]"}
             value={code}
@@ -347,7 +194,7 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageComponents do
             value={code}
             aria-label={label}
             checked={code in @selected}
-            disabled={@locked? or (@lock_last? and @selected == [code])}
+            disabled={@locked? or @selected == [code]}
           />
         <% end %>
       </div>

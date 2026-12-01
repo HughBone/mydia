@@ -23,21 +23,6 @@ defmodule MydiaWeb.Router do
   pipeline :api do
     plug :accepts, ["json"]
     plug :fetch_session
-    plug MydiaWeb.Plugs.DeviceProfile
-  end
-
-  # Base graphql pipeline - authentication handled separately
-  pipeline :graphql do
-    plug :accepts, ["json"]
-    plug :fetch_session
-    plug MydiaWeb.Plugs.GraphQLLogger
-    plug MydiaWeb.Plugs.DeviceProfile
-  end
-
-  # Builds Absinthe context after authentication
-  # Must run AFTER api_auth so Guardian has the current_user
-  pipeline :graphql_context do
-    plug MydiaWeb.Plugs.AbsintheContext
   end
 
   # Authentication pipeline - verifies JWT tokens from session or header
@@ -56,51 +41,10 @@ defmodule MydiaWeb.Router do
     plug MydiaWeb.Plugs.EnsureRole, :admin
   end
 
-  # API authentication pipeline - real identity only (session, bearer access
-  # token, or API key). Deliberately does NOT accept media tokens: a media
-  # token is a low-trust, URL-exposed, always-full-permission credential
-  # (every paired device holds one, minted with no narrower tier in
-  # practice -- see Mydia.RemoteAccess.MediaToken), and this pipeline also
-  # guards the admin config API and the entire GraphQL schema (including
-  # mutations like createApiKey). MediaAuth used to be mounted here with no
-  # `permissions:` option, which made its permission check a structural
-  # no-op and let a media token satisfy :require_admin and mint a
-  # permanent API key for whichever user paired the device. Routes that
-  # genuinely need media-token compatibility (a URL a native player,
-  # download manager, or cast receiver fetches without custom headers) get
-  # their own narrowly-scoped pipeline below instead of a blanket accept
-  # here.
+  # API authentication pipeline: session, bearer access token, or API key.
   pipeline :api_auth do
     plug MydiaWeb.Plugs.AuthPipeline
     plug MydiaWeb.Plugs.ApiAuth
-  end
-
-  # Media API authentication pipeline - supports JWT, API keys, and media tokens
-  # Used for streaming endpoints that need to accept media tokens from remote devices
-  pipeline :media_api_auth do
-    plug MydiaWeb.Plugs.AuthPipeline
-    plug MydiaWeb.Plugs.ApiAuth
-    plug MydiaWeb.Plugs.MediaAuth, permissions: ["stream"]
-  end
-
-  # Media-token authentication scoped to the "download" permission. Used only
-  # for the one general-API endpoint (fetching a finished offline-download
-  # file) that a native download manager or cast receiver fetches directly by
-  # URL and cannot attach an Authorization header to. Everything else a media
-  # token could plausibly want lives under :media_api_auth (streaming) or this
-  # pipeline (download); nothing else in the general /api/v1 scope accepts a
-  # media token at all.
-  pipeline :media_download_auth do
-    plug MydiaWeb.Plugs.AuthPipeline
-    plug MydiaWeb.Plugs.ApiAuth
-    plug MydiaWeb.Plugs.MediaAuth, permissions: ["download"]
-  end
-
-  # The player's routes. With the player off (ENABLE_PLAYER=false) they answer
-  # 404 before authentication runs. Listed first in every pipe_through that
-  # uses it. See MydiaWeb.Plugs.RequirePlayer.
-  pipeline :player do
-    plug MydiaWeb.Plugs.RequirePlayer
   end
 
   # Library API pipeline - API keys only, supplied as a header.
@@ -116,9 +60,8 @@ defmodule MydiaWeb.Router do
 
   # External-player stream links (see MydiaWeb.StreamLink). No pipeline on
   # purpose: VLC, mpv and the OS video app send no cookie and no
-  # Authorization header, and this is a web UI feature, so neither the
-  # :player gate nor MediaAuth applies. The signed token in the path is the
-  # credential, and the controller re-authorizes on every request.
+  # Authorization header, so no auth pipeline applies. The signed token in
+  # the path is the credential, and the controller re-authorizes on every request.
   scope "/", MydiaWeb do
     get "/stream/:token/:filename", StreamLinkController, :show
   end
@@ -203,14 +146,6 @@ defmodule MydiaWeb.Router do
     post "/*path", PluginPageController, :serve
   end
 
-  # Flutter player web app (authenticated)
-  scope "/", MydiaWeb do
-    pipe_through [:player, :browser, :auth, :require_authenticated]
-
-    get "/player", PlayerController, :index
-    get "/player/*path", PlayerController, :index
-  end
-
   # Authenticated redirect routes
   scope "/", MydiaWeb do
     pipe_through [:browser, :auth, :require_authenticated]
@@ -255,9 +190,6 @@ defmodule MydiaWeb.Router do
       live "/collections", CollectionLive.Index, :index
       live "/collections/:id", CollectionLive.Show, :show
 
-      # Playback routes
-      live "/play/:type/:id", PlaybackLive.Show, :show
-
       # Guest request routes
       live "/requests", MyRequestsLive.Index, :index
 
@@ -269,10 +201,6 @@ defmodule MydiaWeb.Router do
 
       # Integrations (third-party plugin connections)
       live "/integrations", IntegrationsLive.Index, :index
-
-      # Paired players and player downloads. Deliberately user-scoped: pairing a
-      # device is a user's own action, not an administrator's.
-      live "/devices", DevicesLive.Index, :index
 
       # Plugin pages (surfaces:page)
       live "/plugins/:slug", PluginPageLive.Show, :show
@@ -290,13 +218,6 @@ defmodule MydiaWeb.Router do
     # /admin/<slug> URLs. These keep old bookmarks working.
     get "/config", RedirectController, :legacy_admin_config_root
     get "/config/*slug", RedirectController, :legacy_admin_config
-
-    # Device management is a user action now. This kept old bookmarks working;
-    # the page it replaced only ever listed the signed-in admin's own devices.
-    get "/devices", RedirectController, :devices
-
-    # The transcode list lives on the Dashboard; this page duplicated it.
-    get "/transcodes", RedirectController, :transcodes
   end
 
   # Admin LiveView routes
@@ -309,7 +230,6 @@ defmodule MydiaWeb.Router do
         {MydiaWeb.Live.UserAuth, {:ensure_role, :admin}},
         {MydiaWeb.Live.UserAuth, :load_navigation_data}
       ] do
-      live "/dashboard", AdminDashboardLive.Index, :index
       live "/status", AdminSystemLive.Index, :index
       live "/settings", AdminSettingsLive.Index, :index
       live "/quality", AdminQualityProfilesLive.Index, :index
@@ -324,7 +244,6 @@ defmodule MydiaWeb.Router do
       live "/storage-backends", AdminStorageBackendsLive.Index, :index
       live "/plugins", AdminPluginsLive.Index, :index
       live "/path-mappings", AdminPathMappingsLive.Index, :index
-      live "/remote-access", AdminRemoteAccessLive.Index, :index
       live "/api-keys", AdminApiKeysLive.Index, :index
       live "/import-lists", AdminImportListsLive.Index, :index
       live "/jobs", JobsLive.Index, :index
@@ -362,62 +281,6 @@ defmodule MydiaWeb.Router do
     post "/media/:id/match", MediaController, :match
   end
 
-  # The player's share of /api/v1: playback progress, trickplay thumbnails and
-  # offline downloads. Split from the scope above so the :player gate covers
-  # these and nothing else there.
-  scope "/api/v1", MydiaWeb.Api do
-    pipe_through [:player, :api, :api_auth, :require_authenticated]
-
-    # Playback progress
-    get "/playback/movie/:id", PlaybackController, :show_movie
-    get "/playback/episode/:id", PlaybackController, :show_episode
-    post "/playback/movie/:id", PlaybackController, :update_movie
-    post "/playback/episode/:id", PlaybackController, :update_episode
-
-    # Thumbnails
-    get "/media/:id/thumbnails.vtt", ThumbnailController, :show_vtt
-    get "/media/:id/thumbnails.jpg", ThumbnailController, :show_sprite
-
-    # Media downloads
-    get "/download/:content_type/:id/options", DownloadController, :options
-    post "/download/:content_type/:id/prepare", DownloadController, :prepare
-    get "/download/job/:job_id/status", DownloadController, :job_status
-    delete "/download/job/:job_id", DownloadController, :cancel_job
-  end
-
-  # Fetching the finished file for an offline-download job - the one general
-  # /api/v1 endpoint a media token may authenticate, since it is the URL a
-  # native OS download manager fetches directly (see :media_download_auth
-  # above). Kept in its own scope, deliberately apart from the download-job
-  # management routes above, which stay session/API-key only.
-  scope "/api/v1", MydiaWeb.Api do
-    pipe_through [:player, :api, :media_download_auth, :require_authenticated]
-
-    get "/download/job/:job_id/file", DownloadController, :download_file
-  end
-
-  # Streaming routes - supports JWT, API keys, and media tokens (for remote devices)
-  # Media tokens allow remote devices to stream content via direct HTTP requests
-  scope "/api/v1", MydiaWeb.Api do
-    pipe_through [:player, :api, :media_api_auth, :require_authenticated]
-
-    # Streaming
-    get "/stream/movie/:id", StreamController, :stream_movie
-    get "/stream/episode/:id", StreamController, :stream_episode
-    get "/stream/file/:id", StreamController, :stream
-    get "/stream/:id", StreamController, :stream
-    get "/stream/:content_type/:id/candidates", StreamController, :candidates
-
-    # HLS streaming
-    post "/hls/start", HlsController, :start_session
-    delete "/hls/:session_id", HlsController, :terminate_session
-    get "/hls/:session_id/index.m3u8", HlsController, :master_playlist
-    get "/hls/:session_id/:track_id/index.m3u8", HlsController, :variant_playlist
-    get "/hls/:session_id/:track_id/:segment", HlsController, :segment
-    # Support FFmpeg's flat structure (segments in root directory)
-    get "/hls/:session_id/:segment", HlsController, :root_segment
-  end
-
   # API routes - admin only
   scope "/api/v1", MydiaWeb.Api do
     pipe_through [:api, :api_auth, :require_authenticated, :require_admin]
@@ -433,37 +296,7 @@ defmodule MydiaWeb.Router do
     get "/library/export", LibraryExportController, :show
   end
 
-  # GraphQL API - authentication handled at resolver level
-  # The :api_auth pipeline populates current_user if a valid session/bearer
-  # access token/API key is provided. A media token does NOT authenticate
-  # here: :api_auth no longer mounts MediaAuth (see its pipeline comment),
-  # so createApiKey and every other mutation/query are unreachable with a
-  # media token alone. Individual resolvers check for authentication and
-  # return :unauthorized if needed.
-  scope "/api/graphql" do
-    pipe_through [:player, :graphql, :api_auth, :graphql_context]
-
-    forward "/", Absinthe.Plug,
-      schema: MydiaWeb.Schema,
-      analyze_complexity: true,
-      max_complexity: 200
-  end
-
-  # GraphiQL interface for development
-  if Application.compile_env(:mydia, :dev_routes) do
-    scope "/api" do
-      pipe_through [:player, :graphql, :api_auth, :graphql_context]
-
-      forward "/graphiql", Absinthe.Plug.GraphiQL,
-        schema: MydiaWeb.Schema,
-        interface: :playground
-    end
-  end
-
-  # Library API - a separate schema with its own authentication. The player
-  # schema above is a shared contract with the Rust server and the Flutter
-  # client; this one is neither, so it is not routed through Absinthe.Plug's
-  # player pipeline and is not covered by the Rust SDL parity gate.
+  # Library API - a GraphQL schema with its own authentication.
   #
   # No GraphiQL route is mounted here. Absinthe.Plug.GraphiQL cannot reach an
   # authenticated principal: the browser's initial GET carries no x-api-key and
@@ -476,23 +309,6 @@ defmodule MydiaWeb.Router do
       schema: MydiaWeb.LibrarySchema,
       analyze_complexity: true,
       max_complexity: 2000
-  end
-
-  # Player API routes - authenticated with JWT, API key, or media token
-  # (:media_api_auth, "stream" permission). Note: Browse, discover, and
-  # search endpoints have been migrated to GraphQL. Only subtitle
-  # streaming endpoints remain here (serving actual subtitle files). The
-  # cast/DLNA route builds these URLs with a media token appended as a
-  # query parameter for receivers that cannot send an Authorization
-  # header (see player/lib/core/cast/cast_route_resolver.dart), so this
-  # scope needs the same media-token compatibility as the streaming scope
-  # above rather than plain :api_auth.
-  scope "/api/player/v1", MydiaWeb.Api.Player.V1 do
-    pipe_through [:player, :api, :media_api_auth, :require_authenticated]
-
-    # Subtitles - serves actual subtitle files (URLs provided by GraphQL)
-    get "/subtitles/:type/:id", SubtitleController, :index
-    get "/subtitles/:type/:id/:track", SubtitleController, :show
   end
 
   # Enable LiveDashboard in development

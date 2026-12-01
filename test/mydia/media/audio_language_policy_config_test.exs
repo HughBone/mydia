@@ -5,7 +5,6 @@ defmodule Mydia.Media.AudioLanguagePolicyConfigTest do
 
   alias Mydia.Config.Schema
   alias Mydia.Media.AudioLanguagePolicy
-  alias Mydia.Media.MediaItem
 
   setup do
     original = Application.get_env(:mydia, :runtime_config)
@@ -25,19 +24,5 @@ defmodule Mydia.Media.AudioLanguagePolicyConfigTest do
     put_config(fn config -> %{config | downloads: %{config.downloads | audio_language: "de"}} end)
 
     assert AudioLanguagePolicy.server_language() == "de"
-  end
-
-  test "streaming.audio_language, which picks the playback track, never reaches ranking" do
-    put_config(fn config ->
-      %{
-        config
-        | downloads: %{config.downloads | audio_language: "original"},
-          streaming: %{config.streaming | audio_language: ["fr", "en"]}
-      }
-    end)
-
-    item = %MediaItem{download_audio_language: nil, metadata: %{original_language: "ja"}}
-
-    assert AudioLanguagePolicy.effective(item).languages == ["ja"]
   end
 end

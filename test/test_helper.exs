@@ -58,8 +58,7 @@ ExUnit.start(
       :external,
       :feature,
       :requires_relay,
-      :ffmpeg,
-      :hwaccel
+      :ffmpeg
     ] ++ s3_exclude
 )
 

@@ -161,16 +161,6 @@ defmodule MydiaWeb.AdminSettingsLiveTest do
       assert has_element?(view, "#language-settings h2", "Language")
     end
 
-    test "offers the transcode height ceiling", %{view: view} do
-      # The escape hatch for an operator whose hardware cannot encode a 4K
-      # file in realtime. It shipped once as a compile-time key in
-      # config/config.exs, reachable only by rebuilding the image.
-      assert has_element?(
-               view,
-               "input[phx-value-key='streaming.max_transcode_height']"
-             )
-    end
-
     test "persists a typed setting instead of crashing on blur", %{view: view} do
       # `phx-blur` sends the element's value and its phx-value-* metadata, not
       # a `settings` map. Every typed setting in this screen used to raise
@@ -178,14 +168,14 @@ defmodule MydiaWeb.AdminSettingsLiveTest do
       # toggles but not for anything an operator types.
       html =
         view
-        |> element("input[phx-value-key='streaming.max_transcode_height']")
-        |> render_blur(%{"value" => "720"})
+        |> element("input[phx-value-key='downloads.min_seeders']")
+        |> render_blur(%{"value" => "3"})
 
       assert html =~ "Setting updated successfully"
 
-      setting = Settings.get_config_setting_by_key("streaming.max_transcode_height")
-      assert setting.value == "720"
-      assert setting.category == :streaming
+      setting = Settings.get_config_setting_by_key("downloads.min_seeders")
+      assert setting.value == "3"
+      assert setting.category == :downloads
     end
 
     test "blurring an unchanged field writes nothing", %{view: view} do
@@ -216,10 +206,10 @@ defmodule MydiaWeb.AdminSettingsLiveTest do
       # Loader.reload/0 runs. Saving the row alone left the old value live
       # until the next boot.
       view
-      |> element("input[phx-value-key='streaming.max_transcode_height']")
-      |> render_blur(%{"value" => "720"})
+      |> element("input[phx-value-key='downloads.min_seeders']")
+      |> render_blur(%{"value" => "3"})
 
-      assert Mydia.Config.get().streaming.max_transcode_height == 720
+      assert Mydia.Config.get().downloads.min_seeders == 3
     end
 
     test "a toggle takes effect without a restart", %{view: view} do

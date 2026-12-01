@@ -10,9 +10,8 @@ defmodule Mydia.Downloads.Client.Debrid.Fetcher do
   treat it as a no-op. This is the only atomic-claim primitive needed —
   no separate ETS claim table.
 
-  Mirrors the `Mydia.Streaming.HlsSession` / `HlsSessionSupervisor` shape:
-  `DynamicSupervisor` strategy `:one_for_one` plus `restart: :temporary`,
-  so a crash takes only the affected download. The next cron tick
+  Supervised by a `DynamicSupervisor` (strategy `:one_for_one`) with
+  `restart: :temporary`, so a crash takes only the affected download. The next cron tick
   re-claims via the same `start_child` call.
 
   ## Recovery on init

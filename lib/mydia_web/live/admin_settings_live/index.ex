@@ -33,7 +33,7 @@ defmodule MydiaWeb.AdminSettingsLive.Index do
   # `settings` map the clause below expects. Without this clause every
   # typed setting in this screen raised FunctionClauseError on edit, so the
   # database layer was reachable for toggles and selects but not for
-  # anything you type, `streaming.max_transcode_height` included.
+  # anything you type.
   @impl true
   def handle_event(
         "update_setting_form",
@@ -444,27 +444,15 @@ defmodule MydiaWeb.AdminSettingsLive.Index do
 
   defp load_data(socket) do
     socket
-    |> assign(
-      :config_settings_with_sources,
-      drop_player_settings(get_all_settings_with_sources())
-    )
+    |> assign(:config_settings_with_sources, get_all_settings_with_sources())
     |> assign(:crash_report_stats, Mydia.CrashReporter.stats())
     |> assign(:invalid_config_settings, Settings.invalid_config_settings())
-    |> assign(:hwaccel, Mydia.Streaming.HardwareAccel.capabilities())
     |> assign(:language_settings, LanguageSettings.current())
     |> assign(:proxy_settings, ProxySettings.current())
-    |> assign(:player_enabled?, Mydia.Player.enabled?())
-  end
-
-  # The Streaming category, and the hardware-acceleration card the template
-  # renders inside it, only apply to player transcodes.
-  defp drop_player_settings(settings) do
-    if Mydia.Player.enabled?(), do: settings, else: Map.delete(settings, "Streaming")
   end
 
   defp get_all_settings_with_sources do
     config = Settings.get_runtime_config()
-    streaming = config.streaming || %Mydia.Config.Schema.Streaming{}
 
     all_db_settings = Settings.applied_config_settings_by_key()
 
@@ -577,19 +565,6 @@ defmodule MydiaWeb.AdminSettingsLive.Index do
             Settings.config_source(
               "AUTO_SEARCH_MIN_SEEDERS",
               "downloads.min_seeders",
-              all_db_settings
-            )
-        }
-      ],
-      "Streaming" => [
-        %{
-          key: "streaming.max_transcode_height",
-          type: :integer,
-          value: streaming.max_transcode_height,
-          source:
-            Settings.config_source(
-              "MAX_TRANSCODE_HEIGHT",
-              "streaming.max_transcode_height",
               all_db_settings
             )
         }
@@ -753,7 +728,6 @@ defmodule MydiaWeb.AdminSettingsLive.Index do
       "Authentication" -> :auth
       "Media" -> :media
       "Downloads" -> :downloads
-      "Streaming" -> :streaming
       "Crash Reporting" -> :crash_reporting
       "Feedback" -> :feedback
       "Notifications" -> :notifications

@@ -131,14 +131,9 @@ ways a test can trip over:
   non-loopback interface and no default route: a connect to anything else
   fails at once with `:enetunreach` rather than timing out. A test that
   genuinely needs the network or the host's interfaces is tagged
-  `@tag :external`, which `test_helper.exs` excludes. These four were tagged
-  for the sandbox and no longer run in CI; `./dev mix test --include
-  external <file>` runs them on a machine with a network:
-  - `test/mydia/remote_access/direct_urls_test.exs`, DirectUrlsTest
-    "includes local URLs": needs a non-loopback IPv4 interface.
-  - `test/mydia/remote_access/direct_url_refresher_test.exs`,
-    DirectUrlRefresherTest "detects URLs and stores them in config": same.
-  - the same file, DirectUrlRefresherTest "complete refresh flow": same.
+  `@tag :external`, which `test_helper.exs` excludes. This one was tagged
+  for the sandbox and no longer runs in CI; `./dev mix test --include
+  external <file>` runs it on a machine with a network:
   - `test/mydia/plugins/net/gate_test.exs`, Plugins.Net.GateTest "a host
     that never answers hits the connect timeout": needs a default route for
     the SYN to black-hole on; without one the connect fails with

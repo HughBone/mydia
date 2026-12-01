@@ -95,11 +95,6 @@ defmodule MydiaWeb.I18nSmokeTest do
     assert text(html, "#import-heading") == "Importar"
   end
 
-  test "devices", %{conn: conn} do
-    {:ok, _view, html} = live(conn, ~p"/devices")
-    assert text(html, "#confirm-revoke") == "Revocar"
-  end
-
   test "integrations", %{conn: conn} do
     {:ok, _view, html} = live(conn, ~p"/integrations")
     assert text(html, "#integrations-browse-plugins") == "Explorar complementos"
@@ -124,11 +119,9 @@ defmodule MydiaWeb.I18nSmokeTest do
     duplicates: "Duplicados",
     trash: "Papelera",
     status: "Estado",
-    dashboard: "Panel",
     settings: "Ajustes",
     users: "Usuarios",
     api_keys: "Claves de API",
-    remote_access: "Acceso remoto",
     plugins: "Complementos"
   }
 

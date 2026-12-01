@@ -18,8 +18,6 @@ defmodule MydiaWeb.DashboardLive.HealthComponents do
   attr :duplicates_state, :atom, required: true
   attr :duplicates_count, :integer, required: true
   attr :trash_summary, :map, required: true
-  attr :flaresolverr_enabled, :boolean, default: false
-  attr :flaresolverr_status, :atom, default: :checking
 
   def system_health_widget(assigns) do
     ~H"""
@@ -45,8 +43,6 @@ defmodule MydiaWeb.DashboardLive.HealthComponents do
           nav_key={:indexers}
           rollup={@indexers_rollup}
           empty_label={gettext("Not set up")}
-          flaresolverr_enabled={@flaresolverr_enabled}
-          flaresolverr_status={@flaresolverr_status}
         />
 
         <.health_tile
@@ -75,8 +71,6 @@ defmodule MydiaWeb.DashboardLive.HealthComponents do
   attr :id, :string, default: nil
   attr :nav_key, :atom, required: true
   attr :rollup, :map, required: true
-  attr :flaresolverr_enabled, :boolean, default: false
-  attr :flaresolverr_status, :atom, default: :checking
 
   attr :empty_label, :string,
     default: nil,
@@ -103,14 +97,6 @@ defmodule MydiaWeb.DashboardLive.HealthComponents do
             <span class={["badge badge-sm font-medium", state_badge_class(@rollup.state)]}>
               {if @rollup.state == :none, do: @empty_label, else: StatusLabels.rollup(@rollup)}
             </span>
-          </div>
-
-          <div
-            :if={@flaresolverr_enabled}
-            id="flaresolverr-subline"
-            class="text-xs text-base-content/60 mt-1.5 truncate"
-          >
-            {flaresolverr_text(@flaresolverr_status)}
           </div>
         </div>
       </div>
@@ -201,12 +187,6 @@ defmodule MydiaWeb.DashboardLive.HealthComponents do
   defp state_badge_class(:degraded), do: "badge-warning text-warning-content"
   defp state_badge_class(:down), do: "badge-error text-error-content"
   defp state_badge_class(_), do: "badge-ghost"
-
-  defp flaresolverr_text(:checking), do: gettext("FlareSolverr: checking…")
-  defp flaresolverr_text(:healthy), do: gettext("FlareSolverr: ok")
-  defp flaresolverr_text(:unhealthy), do: gettext("FlareSolverr: down")
-  defp flaresolverr_text(:disabled), do: gettext("FlareSolverr: disabled")
-  defp flaresolverr_text(_), do: gettext("FlareSolverr: unknown")
 
   defp format_bytes(bytes) when is_integer(bytes) do
     cond do

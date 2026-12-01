@@ -13,7 +13,6 @@ defmodule MetadataRelay.Application do
     Application.put_env(:metadata_relay, :cache_adapter, cache_adapter)
 
     log_subtitle_support()
-    MetadataRelay.ClientConfig.log_config()
 
     # Build children list
     children =
@@ -26,9 +25,7 @@ defmodule MetadataRelay.Application do
         {Task.Supervisor, name: MetadataRelay.TaskSupervisor},
         # Cache adapter (Redis or in-memory)
         {cache_adapter, cache_opts},
-        # Long-lived ETS owner for pairing fallback storage
-        MetadataRelay.PairingStore,
-        # Rate limiter for crash reports and pairing
+        # Rate limiter for crash reports
         MetadataRelay.RateLimiter,
         # Hourly retention and disk cap for uploaded player logs
         MetadataRelay.PlayerLogs.Sweeper,

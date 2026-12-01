@@ -6,9 +6,8 @@ defmodule Mydia.Media.AudioLanguagePolicy do
   A media item's releases are ranked by its download audio choice: the show's
   own `media_items.download_audio_language` when set, otherwise the operator's
   `downloads.audio_language`. That choice is one value, `"original"` or a
-  language code, and `expand/1` turns it into the ordered list ranking uses. It
-  is a different setting from `streaming.audio_language`, which picks the track
-  that plays, and nothing here reads that one. The sentinel `"original"`
+  language code, and `expand/1` turns it into the ordered list ranking uses.
+  The sentinel `"original"`
   resolves to the item's original language, which keeps a Japanese show
   Japanese-first under the default while an English choice still prefers a dub.
 
@@ -87,9 +86,9 @@ defmodule Mydia.Media.AudioLanguagePolicy do
   def expand(choice) when is_binary(choice), do: [choice, @original]
 
   @doc """
-  `downloads.audio_language` from the layered runtime config. Read through
-  `Mydia.Config.get/0` rather than a flat application env key, for the reason
-  `Mydia.Streaming.AudioTrackSelector.configured/0` documents.
+  `downloads.audio_language` from the layered runtime config, read through
+  `Mydia.Config.get/0` so a value saved in the settings UI applies without a
+  restart.
   """
   @spec server_language() :: String.t() | nil
   def server_language do

@@ -22,7 +22,7 @@ defmodule Mydia.Perf.Metrics do
 
   @spec all() :: [Telemetry.Metrics.Distribution.t()]
   def all do
-    live_view() ++ web() ++ repo() ++ oban() ++ p2p()
+    live_view() ++ web() ++ repo() ++ oban()
   end
 
   defp live_view do
@@ -104,17 +104,6 @@ defmodule Mydia.Perf.Metrics do
         unit: @unit,
         tags: [:worker],
         tag_values: &Keys.oban_job/1,
-        reporter_options: @long_running
-      )
-    ]
-  end
-
-  defp p2p do
-    [
-      distribution("mydia.p2p.request.stop.duration",
-        unit: @unit,
-        tags: [:kind],
-        tag_values: &Keys.p2p_request/1,
         reporter_options: @long_running
       )
     ]

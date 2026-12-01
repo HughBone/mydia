@@ -30,7 +30,6 @@ defmodule Mydia.Library do
   defdelegate verify_media_file(media_file), to: Mydia.Library.MediaFiles
   defdelegate change_media_file(media_file, attrs \\ %{}), to: Mydia.Library.MediaFiles
   defdelegate get_media_files_for_item(media_item_id, opts \\ []), to: Mydia.Library.MediaFiles
-  defdelegate get_media_files_for_episode(episode_id, opts \\ []), to: Mydia.Library.MediaFiles
 
   ## Analysis
 

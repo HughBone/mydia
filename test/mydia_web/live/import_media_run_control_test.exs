@@ -17,8 +17,7 @@ defmodule MydiaWeb.ImportMediaRunControlTest do
   setup %{conn: conn} do
     # The app skips Oban entirely in test env (see Mydia.Application), so
     # Oban.insert!/1 in the LiveView has nothing to resolve against unless we
-    # start an isolated, manual-mode instance here. Same pattern as
-    # test/mydia/jobs/segment_detection_test.exs.
+    # start an isolated, manual-mode instance here.
     engine = if Mydia.DB.postgres?(), do: Oban.Engines.Basic, else: Oban.Engines.Lite
     start_supervised!({Oban, repo: Mydia.Repo, engine: engine, testing: :manual})
 

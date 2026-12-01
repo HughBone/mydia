@@ -47,9 +47,6 @@ defmodule Mydia.NoRawDownloadUrlTest do
     "lib/mydia/plugins.ex" => true,
     "lib/mydia/plugins/declared_sources.ex" => true,
     "lib/mydia/plugins/runtime_instances.ex" => true,
-    # Relay and public-IP service URLs are Mydia's own or public endpoints.
-    "lib/mydia/p2p/server.ex" => true,
-    "lib/mydia/remote_access/direct_urls.ex" => true,
     # Crash reports and subtitles go to metadata-relay, which takes no key in the URL.
     "lib/mydia/crash_reporter/sender.ex" => true,
     "lib/mydia/subtitles/client/metadata_relay.ex" => true
@@ -121,7 +118,7 @@ defmodule Mydia.NoRawDownloadUrlTest do
                Logger.info("Downloading file from #{log_origin(url)}")
                Logger.debug("request: #{URI.parse(search_url).host}")
                Logger.info("Back up first: #{@docs_url}")
-               Logger.debug("FlareSolverr #{url_host(url)}")
+               Logger.debug("Fetching #{url_host(url)}")
                """)
     end
 

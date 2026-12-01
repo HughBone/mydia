@@ -110,47 +110,4 @@ defmodule Mydia.Streaming.CodecTest do
       assert Codec.normalize_audio_codec("SomeUnknownCodec") == "someunknowncodec"
     end
   end
-
-  describe "browser_compatible_video?/1" do
-    test "returns true for browser-compatible codecs" do
-      assert Codec.browser_compatible_video?("h264") == true
-      assert Codec.browser_compatible_video?("H.264") == true
-      assert Codec.browser_compatible_video?("vp9") == true
-      assert Codec.browser_compatible_video?("av1") == true
-      assert Codec.browser_compatible_video?("vp8") == true
-    end
-
-    test "returns false for incompatible codecs" do
-      assert Codec.browser_compatible_video?("hevc") == false
-      assert Codec.browser_compatible_video?("H.265") == false
-      assert Codec.browser_compatible_video?("mpeg4") == false
-      assert Codec.browser_compatible_video?("wmv3") == false
-    end
-
-    test "returns false for nil" do
-      assert Codec.browser_compatible_video?(nil) == false
-    end
-  end
-
-  describe "browser_compatible_audio?/1" do
-    test "returns true for browser-compatible codecs" do
-      assert Codec.browser_compatible_audio?("aac") == true
-      assert Codec.browser_compatible_audio?("AAC") == true
-      assert Codec.browser_compatible_audio?("mp3") == true
-      assert Codec.browser_compatible_audio?("opus") == true
-      assert Codec.browser_compatible_audio?("vorbis") == true
-      assert Codec.browser_compatible_audio?("flac") == true
-    end
-
-    test "returns false for incompatible codecs" do
-      assert Codec.browser_compatible_audio?("ac3") == false
-      assert Codec.browser_compatible_audio?("dts") == false
-      assert Codec.browser_compatible_audio?("truehd") == false
-      assert Codec.browser_compatible_audio?("dts-hd") == false
-    end
-
-    test "returns false for nil" do
-      assert Codec.browser_compatible_audio?(nil) == false
-    end
-  end
 end

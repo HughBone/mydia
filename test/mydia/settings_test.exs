@@ -2260,22 +2260,22 @@ defmodule Mydia.SettingsTest do
 
     test "returns :env when the environment variable is set" do
       System.put_env(@env_var, "http://example:8191")
-      assert Settings.config_source(@env_var, "flaresolverr.url", %{}) == :env
+      assert Settings.config_source(@env_var, "proxy.url", %{}) == :env
     end
 
     test "returns :database when no env var but the key is in the prefetched map" do
-      all_db_settings = %{"flaresolverr.url" => %{value: "http://db:8191"}}
-      assert Settings.config_source(@env_var, "flaresolverr.url", all_db_settings) == :database
+      all_db_settings = %{"proxy.url" => %{value: "http://db:8191"}}
+      assert Settings.config_source(@env_var, "proxy.url", all_db_settings) == :database
     end
 
     test "returns :default when neither env nor the map provides the key" do
-      assert Settings.config_source(@env_var, "flaresolverr.url", %{}) == :default
+      assert Settings.config_source(@env_var, "proxy.url", %{}) == :default
     end
 
     test "env takes precedence over a database row" do
       System.put_env(@env_var, "http://example:8191")
-      all_db_settings = %{"flaresolverr.url" => %{value: "http://db:8191"}}
-      assert Settings.config_source(@env_var, "flaresolverr.url", all_db_settings) == :env
+      all_db_settings = %{"proxy.url" => %{value: "http://db:8191"}}
+      assert Settings.config_source(@env_var, "proxy.url", all_db_settings) == :env
     end
   end
 
@@ -2301,51 +2301,51 @@ defmodule Mydia.SettingsTest do
     test "creates a row when the key is absent, persisting the supplied category" do
       assert {:ok, setting} =
                Settings.upsert_config_setting(%{
-                 key: "flaresolverr.url",
-                 value: "http://flaresolverr:8191",
-                 category: :flaresolverr
+                 key: "proxy.url",
+                 value: "http://proxy:3128",
+                 category: :proxy
                })
 
-      assert setting.key == "flaresolverr.url"
-      assert setting.value == "http://flaresolverr:8191"
-      assert setting.category == :flaresolverr
+      assert setting.key == "proxy.url"
+      assert setting.value == "http://proxy:3128"
+      assert setting.category == :proxy
     end
 
     test "updates the existing row without creating a duplicate" do
       {:ok, _} =
         Settings.upsert_config_setting(%{
-          key: "flaresolverr.timeout",
-          value: "60000",
-          category: :flaresolverr
+          key: "proxy.bypass",
+          value: "localhost",
+          category: :proxy
         })
 
       assert {:ok, updated} =
                Settings.upsert_config_setting(%{
-                 key: "flaresolverr.timeout",
-                 value: "90000",
-                 category: :flaresolverr
+                 key: "proxy.bypass",
+                 value: "localhost,nas",
+                 category: :proxy
                })
 
-      assert updated.value == "90000"
+      assert updated.value == "localhost,nas"
 
       assert [_only] =
                Settings.list_config_settings()
-               |> Enum.filter(&(&1.key == "flaresolverr.timeout"))
+               |> Enum.filter(&(&1.key == "proxy.bypass"))
     end
 
     test "an existing value can be cleared to an empty string" do
       {:ok, _} =
         Settings.upsert_config_setting(%{
-          key: "streaming.subtitle_language",
+          key: "downloads.subtitle_language",
           value: "en",
-          category: :streaming
+          category: :downloads
         })
 
       {:ok, cleared} =
         Settings.upsert_config_setting(%{
-          key: "streaming.subtitle_language",
+          key: "downloads.subtitle_language",
           value: "",
-          category: :streaming
+          category: :downloads
         })
 
       # `cast/3` defaults to `empty_values: [""]`, so an empty value never
@@ -2354,7 +2354,7 @@ defmodule Mydia.SettingsTest do
       # "". The scoped second cast in `ConfigSetting.changeset/2` makes "" a
       # real value. Nothing else stores "", which is why this went unnoticed.
       assert cleared.value == ""
-      assert Settings.get_config_setting_by_key("streaming.subtitle_language").value == ""
+      assert Settings.get_config_setting_by_key("downloads.subtitle_language").value == ""
     end
   end
 

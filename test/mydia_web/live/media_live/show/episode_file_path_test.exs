@@ -39,9 +39,7 @@ defmodule MydiaWeb.MediaLive.Show.EpisodeFilePathTest do
   defp file_row_assigns(file) do
     [
       file: file,
-      episode: %Episode{id: "ep-1", monitored: true, media_files: [file]},
-      player_enabled: false,
-      transcode_jobs: []
+      episode: %Episode{id: "ep-1", monitored: true, media_files: [file]}
     ]
   end
 

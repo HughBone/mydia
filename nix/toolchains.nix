@@ -20,7 +20,7 @@ let
 
   # Pinned Rust toolchain (rust-overlay, same construction as the dev
   # shells, pinned by flake.lock) with the wasm32-wasip2 std, so the
-  # release build compiles both the p2p NIF and the bundled wasip2 plugin
+  # release build compiles both the subsync NIF and the bundled wasip2 plugin
   # guests under plugins/*/ (the guest's WASI world tracks the Rust
   # version; keep in lockstep with CI/Docker, see ci.yml).
   rustPkgs = import inputs.nixpkgs {
@@ -33,13 +33,13 @@ let
 
   # The CI checks' toolchain: the version rust-toolchain.toml pins (the one
   # devenv, and so the pre-commit hooks and the old CI jobs, used), with fmt
-  # and clippy, and wasm32-unknown-unknown for the p2p core's browser build.
+  # and clippy.
   # Never name a Rust version here; the channel is read from the file.
   rustChannel =
     (builtins.fromTOML (builtins.readFile ../rust-toolchain.toml)).toolchain.channel;
   rustToolchainCi = rustPkgs.rust-bin.stable.${rustChannel}.minimal.override {
     extensions = [ "clippy" "rustfmt" ];
-    targets = [ "wasm32-wasip2" "wasm32-unknown-unknown" ];
+    targets = [ "wasm32-wasip2" ];
   };
 in
 { inherit beamPin beamPackages rustToolchain rustToolchainCi; }

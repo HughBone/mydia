@@ -39,12 +39,10 @@ defmodule Mydia.Library.FileRanking do
     "360p" => 360
   }
 
-  # Deliberately unanchored at the start. Originally matched the player's
-  # `MediaFileSelector.parseToPixels` (media_file_selector.dart:46) for odd
-  # values like "1920x1080" -> 1080. Additionally accepts interlaced suffixes
-  # because ReleaseParser persists them (e.g. "1080i") and the Dart parser
-  # does not yet handle them. Treats interlaced as equal to progressive at
-  # the same height.
+  # Deliberately unanchored at the start, so odd values like "1920x1080" parse
+  # to 1080. Accepts interlaced suffixes because ReleaseParser persists them
+  # (e.g. "1080i"), and treats interlaced as equal to progressive at the same
+  # height.
   @numeric_resolution ~r/(\d+)[pi]?$/
 
   @doc """

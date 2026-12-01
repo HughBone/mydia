@@ -45,23 +45,6 @@ defmodule Mydia.Subtitles.TrackSettingsTest do
     end
   end
 
-  describe "offsets_for_media_file/1" do
-    test "returns a map keyed by track_ref", %{media_file: media_file} do
-      {:ok, _} = TrackSettings.set_offset(media_file.id, "3", 100)
-      {:ok, _} = TrackSettings.set_offset(media_file.id, "4", -200)
-
-      assert TrackSettings.offsets_for_media_file(media_file.id) == %{"3" => 100, "4" => -200}
-    end
-
-    test "returns an empty map when nothing is stored", %{media_file: media_file} do
-      assert TrackSettings.offsets_for_media_file(media_file.id) == %{}
-    end
-
-    test "returns an empty map for an unparseable media file id" do
-      assert TrackSettings.offsets_for_media_file("not-a-uuid") == %{}
-    end
-  end
-
   describe "resync_states_for_media_file/1" do
     test "returns a map keyed by track_ref, omitting tracks never attempted", %{
       media_file: media_file

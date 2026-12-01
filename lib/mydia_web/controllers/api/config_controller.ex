@@ -14,7 +14,6 @@ defmodule MydiaWeb.Api.ConfigController do
 
   use MydiaWeb, :controller
 
-  alias Mydia.Player.RemoteAccess, as: RemoteAccessSwitch
   alias Mydia.Settings
   require Logger
 
@@ -121,18 +120,7 @@ defmodule MydiaWeb.Api.ConfigController do
       true ->
         # Schemaless: a field the request left out is absent, not nil.
         validated_data = Ecto.Changeset.apply_changes(changeset)
-
-        cond do
-          key == RemoteAccessSwitch.relay_setting_key() ->
-            apply_relay_urls(
-              conn,
-              String.split(validated_data.value, ","),
-              Map.get(validated_data, :description)
-            )
-
-          true ->
-            perform_update(conn, key, validated_data.value, Map.get(validated_data, :description))
-        end
+        perform_update(conn, key, validated_data.value, Map.get(validated_data, :description))
     end
   end
 
@@ -159,10 +147,7 @@ defmodule MydiaWeb.Api.ConfigController do
             "Remove the environment variable to allow UI/API configuration."
       })
     else
-      cond do
-        key == RemoteAccessSwitch.relay_setting_key() -> apply_relay_urls(conn, [])
-        true -> delete_config_override(conn, key)
-      end
+      delete_config_override(conn, key)
     end
   end
 
@@ -232,61 +217,6 @@ defmodule MydiaWeb.Api.ConfigController do
   end
 
   ## Private Functions
-
-  # Through Mydia.Player.RemoteAccess rather than a plain row write, so a
-  # non-https URL is refused before it can fail the next config reload, and
-  # a running p2p node restarts onto the new relays. An empty list clears.
-  defp apply_relay_urls(conn, urls, description \\ nil) do
-    user = Guardian.Plug.current_resource(conn)
-    opts = [updated_by_id: user && user.id, description: description]
-
-    case RemoteAccessSwitch.set_relay_urls(urls, opts) do
-      :ok ->
-        relay_saved(conn, nil)
-
-      {:error, {:restart_failed, reason}} ->
-        Logger.error("Relay saved but the P2P node did not restart", reason: inspect(reason))
-        relay_saved(conn, "Saved, but the P2P node did not restart. Restart Mydia to apply it.")
-
-      {:error, {:invalid_url, url}} ->
-        conn
-        |> put_status(:unprocessable_entity)
-        |> json(%{error: "Validation failed", details: %{value: ["#{url} is not an https URL"]}})
-
-      {:error, :env_locked} ->
-        conn
-        |> put_status(:forbidden)
-        |> json(%{
-          error:
-            "Cannot update setting controlled by environment variable. " <>
-              "Remove the environment variable to allow UI/API configuration."
-        })
-
-      {:error, reason} ->
-        Logger.error("Failed to save relay URLs", reason: inspect(reason))
-
-        conn
-        |> put_status(:unprocessable_entity)
-        |> json(%{error: "Failed to save relay URLs"})
-    end
-  end
-
-  # Read back after the save: a cleared override falls through to YAML or the
-  # default, and the response says so the way delete_config_override/2 does.
-  defp relay_saved(conn, warning) do
-    key = RemoteAccessSwitch.relay_setting_key()
-    source = if Settings.get_config_setting_by_key(key), do: "database", else: "yaml_or_default"
-
-    json(conn, %{
-      message: warning || "Relay URLs saved",
-      data: %{
-        key: key,
-        value: serialize_value(RemoteAccessSwitch.relay_urls()),
-        category: :remote_access,
-        source: source
-      }
-    })
-  end
 
   defp perform_update(conn, key, value, description) do
     path = parse_config_key(key)
@@ -469,9 +399,7 @@ defmodule MydiaWeb.Api.ConfigController do
       "auth.local_enabled" => "LOCAL_AUTH_ENABLED",
       "media.movies_path" => "MOVIES_PATH",
       "media.tv_path" => "TV_PATH",
-      "logging.level" => "LOG_LEVEL",
-      "remote_access.enabled" => "ENABLE_REMOTE_ACCESS",
-      "remote_access.relay_urls" => "IROH_RELAY_URL"
+      "logging.level" => "LOG_LEVEL"
     }
 
     Map.get(mapping, key) || Map.get(@built_in_torrent_env_vars, key)
@@ -494,8 +422,7 @@ defmodule MydiaWeb.Api.ConfigController do
          :general,
          :database,
          :logging,
-         :oban,
-         :remote_access
+         :oban
        ] do
       category_atom
     else

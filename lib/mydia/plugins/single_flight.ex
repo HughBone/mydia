@@ -38,10 +38,8 @@ defmodule Mydia.Plugins.SingleFlight do
   schedule handler can race (a lost update).
 
   Despite the namespace this GenServer is a plain named-lock server with no
-  plugin-specific behaviour. `Mydia.Streaming.SessionSubtitles` runs a second
-  instance under `Mydia.Streaming.SubtitleLock` to serialize subtitle
-  extraction. Keep it generic; anything plugin-specific belongs in
-  `Mydia.Plugins.Host`.
+  plugin-specific behaviour. Keep it generic; anything plugin-specific belongs
+  in `Mydia.Plugins.Host`.
 
   Keys are arbitrary terms. The plugin host locks on `{slug, instance_id}`, so
   two instances of one plugin never block each other.

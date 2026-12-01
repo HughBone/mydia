@@ -102,7 +102,7 @@ defmodule Mydia.Settings.RuntimeConfig do
 
   Accepts an attrs map (or struct) carrying `:key`, `:value`, `:category`, and
   optionally `:updated_by_id` and `:description`. The caller supplies
-  `:category` directly (e.g. `:flaresolverr`); this function does not derive
+  `:category` directly (e.g. `:proxy`); this function does not derive
   it from a display string. A missing `:description` leaves a stored one alone.
   """
   def upsert_config_setting(attrs) do

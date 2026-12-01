@@ -67,14 +67,12 @@ jobs:
 
       # The required contexts in the Master ruleset must never conclude
       # `skipped` (.github/ci-flakes.md, "Why the list was short"). Each lives on
-      # an aggregator whose only job-level condition is always(). Build /
-      # Android is not required: the plan skips it when its stamp is cached.
+      # an aggregator whose only job-level condition is always().
       - name: Guard the required-check aggregators
         run: |
           set -euo pipefail
           FAIL=0
-          for name in "Test" "Test / PostgreSQL" "Test / E2E Browser" \
-                      "Test / Player" "Test / Player E2E" "Build / Web" "Build / Linux" "Check / Web icons"; do
+          for name in "Test" "Test / PostgreSQL" "Test / E2E Browser"; do
             count=$(yq -r "[.jobs[] | select(.name == \"$name\")] | length" .github/workflows/ci.yml)
             cond=$(yq -r ".jobs[] | select(.name == \"$name\") | .if" .github/workflows/ci.yml)
             if [ "$count" != "1" ] || [ "$cond" != "always()" ]; then

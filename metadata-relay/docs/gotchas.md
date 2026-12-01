@@ -51,8 +51,7 @@ Fixed in PR #436. The plug now caches exactly one POST, matched on a
 `@cacheable_post` literal path equality rather than a prefix, keyed on the path
 plus a sha256 of the canonicalised parsed body.
 
-The relay serves other POSTs: `/crashes/report`, `/feedback` and
-`/pairing/claim`. Caching any of those would silently swallow requests, and
+The relay serves other POSTs: `/crashes/report` and `/feedback`. Caching any of those would silently swallow requests, and
 crash-report ingestion runs its own IP rate limiter inside the route that a cache
 hit would skip. Any change here must stay an exact-path match.
 

@@ -86,24 +86,4 @@ defmodule Mydia.Media.PosterStoreTest do
     refute File.regular?(final)
     assert File.ls!(dir) == [Path.basename(final)]
   end
-
-  test "path_for refuses a name with a trailing newline" do
-    id = Ecto.UUID.generate()
-    {:ok, url} = PosterStore.write(id, @png)
-    name = Path.basename(url) <> "\n"
-    File.write!(Path.join(PosterStore.storage_dir(), name), @png)
-
-    assert PosterStore.path_for(name) == {:error, :not_found}
-  end
-
-  test "path_for only serves well-formed existing filenames" do
-    id = Ecto.UUID.generate()
-    {:ok, url} = PosterStore.write(id, @png)
-    name = Path.basename(url)
-    assert {:ok, path} = PosterStore.path_for(name)
-    assert File.exists?(path)
-    assert PosterStore.path_for("../avatars/x.png") == {:error, :not_found}
-    assert PosterStore.path_for("avatar-1.png") == {:error, :not_found}
-    assert PosterStore.path_for("#{id}-deadbeef.png") == {:error, :not_found}
-  end
 end

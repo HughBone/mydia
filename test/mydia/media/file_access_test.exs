@@ -38,18 +38,4 @@ defmodule Mydia.Media.FileAccessTest do
       assert :denied = FileAccess.authorize(nil, hidden_movie_file())
     end
   end
-
-  describe "authorize_id/2" do
-    test "returns the file when visible" do
-      file = hidden_movie_file()
-      assert {:ok, %{id: id}} = FileAccess.authorize_id(Scope.unrestricted(), file.id)
-      assert id == file.id
-    end
-
-    test "a hidden, a missing and a malformed id all read as :denied" do
-      assert :denied = FileAccess.authorize_id(restricted_scope(), hidden_movie_file().id)
-      assert :denied = FileAccess.authorize_id(Scope.unrestricted(), Ecto.UUID.generate())
-      assert :denied = FileAccess.authorize_id(Scope.unrestricted(), "not-a-uuid")
-    end
-  end
 end

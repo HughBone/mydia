@@ -55,14 +55,11 @@ defmodule Mydia.Config.Schema do
           ui: __MODULE__.Ui.t() | nil,
           downloads: __MODULE__.Downloads.t() | nil,
           upgrades: __MODULE__.Upgrades.t() | nil,
-          streaming: __MODULE__.Streaming.t() | nil,
           logging: __MODULE__.Logging.t() | nil,
           oban: __MODULE__.Oban.t() | nil,
           plugins: __MODULE__.Plugins.t() | nil,
-          flaresolverr: __MODULE__.FlareSolverr.t() | nil,
           proxy: __MODULE__.Proxy.t() | nil,
           built_in_torrent: __MODULE__.BuiltInTorrent.t() | nil,
-          remote_access: __MODULE__.RemoteAccess.t() | nil,
           download_clients: [__MODULE__.DownloadClient.t()],
           indexers: [__MODULE__.Indexer.t()],
           media_servers: [__MODULE__.MediaServer.t()],
@@ -161,8 +158,7 @@ defmodule Mydia.Config.Schema do
       # Which audio a release should carry for search and upgrades to prefer:
       # "original", the item's own language, or a language code, which prefers
       # that dub and falls back to the original. nil means no preference. A show
-      # can override it with media_items.download_audio_language. This is not
-      # streaming.audio_language, which picks the track that plays; see
+      # can override it with media_items.download_audio_language. See
       # Mydia.Media.AudioLanguagePolicy.
       field :audio_language, :string, default: "original"
 
@@ -173,10 +169,6 @@ defmodule Mydia.Config.Schema do
       # Unlike audio_language this takes no "original" sentinel. It names
       # languages to acquire, and resolving "original" per item would make a
       # bulk run's target set depend on metadata that may be absent.
-      #
-      # This is not streaming.subtitle_language, which picks the track that
-      # plays. The pairing mirrors downloads.audio_language against
-      # streaming.audio_language.
       field :subtitle_language, {:array, :string}, default: ["en"]
     end
 
@@ -188,81 +180,6 @@ defmodule Mydia.Config.Schema do
       # Caps indexer searches (not items) a single sweep run may cost, since
       # upgrade-eligible items can be the whole library.
       field :sweep_batch_size, :integer, default: 50
-    end
-
-    embeds_one :streaming, Streaming, on_replace: :update, primary_key: false do
-      @type t :: %__MODULE__{}
-      # Ceiling, in pixels, on the output height of any HLS transcode. nil
-      # means no ceiling: a transcode keeps the source resolution.
-      #
-      # This exists because a forced transcode no longer downgrades to 720p
-      # on its own, so a 4K file with an incompatible codec now encodes at 4K,
-      # which a small home server may not sustain in realtime. An operator on
-      # constrained hardware sets this once instead of configuring every
-      # client. It composes with the per-request height a player asks for by
-      # taking whichever is lower. See
-      # Mydia.Streaming.FfmpegHlsTranscoder.effective_max_height/1.
-      field :max_transcode_height, :integer
-
-      # Which audio language a playback picks when a file carries several, most
-      # preferred first. Codes are matched loosely, so "en" matches a track
-      # tagged "eng" or "en-US" (see Mydia.Metadata.LanguageCode).
-      #
-      # The literal "original" resolves per item to the show's or film's
-      # original language from TMDB metadata, which is why it leads the
-      # default: a US series then plays English, and anime plays Japanese
-      # rather than an English dub. Set ["en"] for English wherever it exists,
-      # or ["de", "original"] to prefer a German dub and fall back to the
-      # original.
-      #
-      # Composes with the per-device preference a player sends and with the
-      # per-show preference a viewer sets by picking a track; see
-      # Mydia.Streaming.AudioTrackSelector.resolve_preferences/2 for the
-      # precedence.
-      field :audio_language, {:array, :string}, default: ["original", "en"]
-
-      # Honour the container's own "default" disposition flag ahead of
-      # audio_language. Off, because a flag that says Russian on an English
-      # show is exactly the thing audio_language exists to override. An
-      # operator who tags their own files and trusts those flags turns this on
-      # to get the muxer's choice back. Jellyfin ships the same escape hatch
-      # ("Play default audio track regardless of language") for the same
-      # reason.
-      field :prefer_default_audio_track, :boolean, default: false
-
-      # Which subtitle language to switch on by default for a show nobody has
-      # made a choice for, most preferred first. The operator tier of
-      # Mydia.Streaming.SubtitlePreferences.resolve/2; a viewer's own per-show
-      # pick outranks it.
-      #
-      # Empty by default, which means no automatic subtitle. Most libraries
-      # are watched in their own language without subtitles, and switching
-      # them on for every show on upgrade would be a worse surprise than the
-      # setting is worth.
-      #
-      # This is not downloads.subtitle_language, which picks what gets
-      # acquired.
-      field :subtitle_language, {:array, :string}, default: []
-
-      # Which hardware video backend to use. :auto probes and uses whatever
-      # works; :off forces software even on a capable box; :vaapi names a
-      # backend explicitly, which skips auto-selection so the operator learns
-      # whether the one they asked for actually worked rather than silently
-      # receiving a different answer.
-      #
-      # :invalid is deliberately absent from `values:`. Mydia.Config.Loader's
-      # parse_hwaccel/1 emits {:ok, :invalid} for an unrecognised HWACCEL so
-      # that put_if_present/4 does not drop the key and fall back to :auto;
-      # Ecto.Enum then rejects that atom at cast time because it is not a
-      # member of this list. Adding :invalid here would make it a valid
-      # selection and defeat the whole mechanism -- see the
-      # DownloadClient.external_torrents field below (and
-      # parse_external_torrents/1 in the loader) for the working precedent.
-      field :hwaccel, Ecto.Enum, values: [:auto, :off, :vaapi], default: :auto
-
-      # Render node to use on a multi-GPU host. nil means "pick the first one
-      # that probes successfully".
-      field :hwaccel_device, :string
     end
 
     embeds_one :logging, Mydia.Config.Schema.Logging, on_replace: :update
@@ -306,12 +223,9 @@ defmodule Mydia.Config.Schema do
       field :override_dir, :string
     end
 
-    embeds_one :flaresolverr, Mydia.Config.Schema.FlareSolverr, on_replace: :update
     embeds_one :proxy, Mydia.Config.Schema.Proxy, on_replace: :update
     embeds_one :built_in_torrent, Mydia.Config.Schema.BuiltInTorrent, on_replace: :update
     embeds_one :ui, Mydia.Config.Schema.Ui, on_replace: :update
-
-    embeds_one :remote_access, Mydia.Config.Schema.RemoteAccess, on_replace: :update
 
     embeds_many :download_clients, DownloadClient, on_replace: :delete, primary_key: false do
       @type t :: %__MODULE__{}
@@ -467,14 +381,11 @@ defmodule Mydia.Config.Schema do
     |> cast_embed(:ui)
     |> cast_embed(:downloads, with: &downloads_changeset/2)
     |> cast_embed(:upgrades, with: &upgrades_changeset/2)
-    |> cast_embed(:streaming, with: &streaming_changeset/2)
     |> cast_embed(:logging)
     |> cast_embed(:oban)
     |> cast_embed(:plugins, with: &plugins_changeset/2)
-    |> cast_embed(:flaresolverr)
     |> cast_embed(:proxy)
     |> cast_embed(:built_in_torrent)
-    |> cast_embed(:remote_access)
     |> cast_embed(:download_clients, with: &DownloadClientChangeset.changeset/2)
     |> cast_embed(:indexers, with: &indexer_changeset/2)
     |> cast_embed(:subtitle_providers, with: &subtitle_provider_changeset/2)
@@ -575,11 +486,8 @@ defmodule Mydia.Config.Schema do
     # rather than silently behaving like 0.
     |> validate_number(:min_seeders, greater_than_or_equal_to: 0)
     |> validate_download_audio_language()
-    # Same scoped cast and validator as streaming_changeset/2 below: the
-    # default empty_values would drop a stray "" from the array before
-    # validate_subtitle_language/1 could reject it, and this field shares that
-    # validator because the shape it accepts -- non-empty language codes -- is
-    # the same on both sides of the acquisition/playback split.
+    # A scoped cast with empty_values disabled: the default would drop a stray
+    # "" from the array before validate_subtitle_language/1 could reject it.
     |> cast(attrs, [:subtitle_language], empty_values: [])
     |> validate_subtitle_language()
   end
@@ -603,65 +511,7 @@ defmodule Mydia.Config.Schema do
     |> validate_number(:sweep_batch_size, greater_than: 0)
   end
 
-  defp streaming_changeset(schema, attrs) do
-    schema
-    |> cast(attrs, [
-      :max_transcode_height,
-      :audio_language,
-      :prefer_default_audio_track,
-      :hwaccel,
-      :hwaccel_device
-    ])
-    # cast/3's default empty_values ([""]) silently drops blank entries from
-    # array fields before validate_subtitle_language/1 ever sees them, which
-    # is also why validate_audio_language/1's blank-entry branch below is
-    # unreachable through this pipeline. Cast subtitle_language on its own
-    # with empty_values disabled so a stray "" survives to be rejected
-    # in the below check rather than being silently dropped. downloads_changeset/2
-    # does the same for the acquisition key.
-    |> cast(attrs, [:subtitle_language], empty_values: [])
-    # Not validate_required: nil is the default and means "no ceiling". A
-    # zero or negative ceiling would scale every transcode to nothing, so it
-    # is rejected here rather than discovered as a dead encoder later.
-    |> validate_number(:max_transcode_height, greater_than: 0)
-    |> validate_audio_language()
-    |> validate_subtitle_language()
-  end
-
-  # An empty list is allowed and means "no language preference": selection
-  # falls through to the container's default flag, which is the behaviour
-  # every mydia before this field had.
-  #
-  # The blank-entry branch below is currently unreachable through this
-  # pipeline: cast/3's default empty_values ([""]) silently drops blank
-  # entries from array fields before this ever runs, for the same reason
-  # subtitle_language needed a second, scoped cast/3 call with empty_values
-  # disabled (see streaming_changeset/2 above). AUDIO_LANGUAGE's own parser
-  # also strips blanks, so no path reaches this branch today. audio_language
-  # therefore has the same latent gap as subtitle_language would have had;
-  # fixing it (a second scoped cast, like subtitle_language's) is deliberately
-  # left out of scope for this change.
-  defp validate_audio_language(changeset) do
-    case get_field(changeset, :audio_language) do
-      nil ->
-        changeset
-
-      codes when is_list(codes) ->
-        if Enum.all?(codes, &(is_binary(&1) and String.trim(&1) != "")) do
-          changeset
-        else
-          add_error(changeset, :audio_language, "must contain only non-empty language codes")
-        end
-
-      _ ->
-        add_error(changeset, :audio_language, "must be a list of language codes")
-    end
-  end
-
-  # Same shape as validate_audio_language/1 above, shared by
-  # streaming_changeset/2 and downloads_changeset/2: playback takes a list of
-  # languages to select among, acquisition a list to go and get, and both are
-  # most-preferred-first lists of non-empty codes.
+  # A most-preferred-first list of non-empty language codes.
   defp validate_subtitle_language(changeset) do
     case get_field(changeset, :subtitle_language) do
       nil ->
@@ -1012,14 +862,11 @@ defmodule Mydia.Config.Schema do
       ui: %__MODULE__.Ui{},
       downloads: %__MODULE__.Downloads{},
       upgrades: %__MODULE__.Upgrades{},
-      streaming: %__MODULE__.Streaming{},
       logging: %__MODULE__.Logging{},
       oban: %__MODULE__.Oban{},
       plugins: %__MODULE__.Plugins{},
-      flaresolverr: %__MODULE__.FlareSolverr{},
       proxy: %__MODULE__.Proxy{},
-      built_in_torrent: %__MODULE__.BuiltInTorrent{},
-      remote_access: %__MODULE__.RemoteAccess{}
+      built_in_torrent: %__MODULE__.BuiltInTorrent{}
     }
 
     # Run through changeset to apply defaults from field definitions

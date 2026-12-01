@@ -3,13 +3,13 @@ defmodule MydiaWeb.Plugs.LibraryApiAuth do
   Authenticates a Library API request from the `x-api-key` header.
 
   Deliberately narrower than `MydiaWeb.Plugs.ApiAuth`, which this does not use:
-  a session, a Guardian bearer token, a media token, and the `api_key` query
-  parameter are all refused. A query string reaches proxy and access logs, and
+  a session, a Guardian bearer token, and the `api_key` query parameter are
+  all refused. A query string reaches proxy and access logs, and
   the Library API can add and remove media, so only a key sent as a header is
   accepted.
 
-  The failure counter is shared with the player API's limiter but namespaced
-  under its own bucket, so guesses here cannot lock a player out and vice versa.
+  The failure counter is shared with `ApiAuth`'s limiter but namespaced under
+  its own bucket, so guesses here cannot lock out the other API and vice versa.
   Only a failed lookup is charged; a valid key that lacks the scope is not a
   guess.
   """

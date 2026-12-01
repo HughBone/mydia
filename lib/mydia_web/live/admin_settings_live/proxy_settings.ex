@@ -5,8 +5,7 @@ defmodule MydiaWeb.AdminSettingsLive.ProxySettings do
 
   The URL shown is `Mydia.Net.Proxy.current/0`, the proxy requests actually
   use, never a `config_settings` row: a second reader is how a row comes to
-  contradict the client behind it (see `flaresolverr_values_and_sources` in
-  `MydiaWeb.AdminIndexersLive.Index`). Its password is always masked
+  contradict the client behind it. Its password is always masked
   (`http://user:****@host:port`), so the modal is prefilled with the masked
   form and `save/3` puts the stored password back when it is submitted
   unchanged.

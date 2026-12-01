@@ -9,11 +9,10 @@ defmodule MydiaWeb.MediaLive.Show.FileEvents do
   alias Mydia.Media
   alias Mydia.Media.ProviderSwitch
   alias Mydia.Library
-  alias Mydia.Downloads
   alias MydiaWeb.Live.Authorization
 
   import MydiaWeb.MediaLive.Show.Loaders,
-    only: [load_media_item: 2, load_transcode_jobs: 1]
+    only: [load_media_item: 2]
 
   import MydiaWeb.MediaLive.Show.Helpers,
     only: [
@@ -544,58 +543,6 @@ defmodule MydiaWeb.MediaLive.Show.FileEvents do
      |> assign(:show_file_details_modal, false)
      |> assign(:file_details, nil)
      |> assign(:file_origin, nil)}
-  end
-
-  def pre_transcode(
-        %{"media-file-id" => media_file_id, "resolution" => resolution},
-        socket
-      ) do
-    media_item = socket.assigns.media_item
-
-    case Mydia.Media.authorize_media_file_id(socket.assigns.current_scope, media_file_id) do
-      {:ok, _file} ->
-        case Downloads.DownloadService.prepare_by_file(media_file_id, resolution) do
-          {:ok, _job_info} ->
-            {:noreply,
-             socket
-             |> assign(:transcode_jobs, load_transcode_jobs(media_item))
-             |> put_flash(
-               :info,
-               gettext("Pre-transcode started for %{resolution}", resolution: resolution)
-             )}
-
-          {:error, reason} ->
-            {:noreply,
-             put_flash(
-               socket,
-               :error,
-               gettext("Failed to start pre-transcode: %{reason}", reason: inspect(reason))
-             )}
-        end
-
-      :denied ->
-        {:noreply, put_flash(socket, :error, gettext("Media file not found"))}
-    end
-  end
-
-  def cancel_transcode(%{"job-id" => job_id}, socket) do
-    case Downloads.DownloadService.cancel_job(socket.assigns.current_scope, job_id) do
-      {:ok, :cancelled} ->
-        media_item = socket.assigns.media_item
-
-        {:noreply,
-         socket
-         |> assign(:transcode_jobs, load_transcode_jobs(media_item))
-         |> put_flash(:info, gettext("Transcode cancelled"))}
-
-      {:error, reason} ->
-        {:noreply,
-         put_flash(
-           socket,
-           :error,
-           gettext("Failed to cancel: %{reason}", reason: inspect(reason))
-         )}
-    end
   end
 
   def mark_file_preferred(%{"file-id" => file_id}, socket) do

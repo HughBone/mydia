@@ -65,14 +65,12 @@ defmodule MydiaWeb.MediaLive.Show.EpisodeRowTest do
     )
   end
 
-  defp render_season(episodes, opts \\ []) do
+  defp render_season(episodes) do
     render_component(&SeasonComponents.season_section/1,
       season_number: 1,
       episodes: episodes,
       expanded?: true,
-      expanded_episodes: MapSet.new(),
-      player_enabled: Keyword.get(opts, :player_enabled, true),
-      segment_detection_available: Keyword.get(opts, :segment_detection_available, false)
+      expanded_episodes: MapSet.new()
     )
   end
 
@@ -88,48 +86,10 @@ defmodule MydiaWeb.MediaLive.Show.EpisodeRowTest do
     test "every action carries a stable DOM id" do
       html = render_season([episode(media_files: [media_file()])])
 
-      for suffix <- ~w(status play auto-search manual-search monitor) do
+      for suffix <- ~w(status auto-search manual-search monitor) do
         assert has_selector?(html, "#episode-ep-1-#{suffix}"),
                "expected #episode-ep-1-#{suffix} to render"
       end
-    end
-
-    test "play is a link when the episode has a file" do
-      html = render_season([episode(media_files: [media_file()])])
-
-      assert has_selector?(html, "a#episode-ep-1-play")
-      refute has_selector?(html, "button#episode-ep-1-play")
-    end
-
-    test "play is a disabled button when the episode has no file" do
-      html = render_season([episode(media_files: [])])
-
-      assert has_selector?(html, "button#episode-ep-1-play[disabled]")
-      refute has_selector?(html, "a#episode-ep-1-play")
-    end
-
-    test "the play slot is absent entirely when the player is off, for every row" do
-      html = render_season([episode(media_files: [media_file()])], player_enabled: false)
-
-      refute has_selector?(html, "#episode-ep-1-play")
-      assert has_selector?(html, "#episode-ep-1-auto-search")
-    end
-
-    test "the segment row is absent when the player is off" do
-      html =
-        render_season([episode(media_files: [media_file()])],
-          player_enabled: false,
-          segment_detection_available: true
-        )
-
-      refute has_selector?(html, "#segment-status-season-1")
-    end
-
-    test "the segment row renders when the player is on and detection is available" do
-      html =
-        render_season([episode(media_files: [media_file()])], segment_detection_available: true)
-
-      assert has_selector?(html, "#segment-status-season-1")
     end
 
     test "the status chip stays a 16px dot, with no visible label" do
@@ -155,13 +115,13 @@ defmodule MydiaWeb.MediaLive.Show.EpisodeRowTest do
       assert html |> query("#episode-ep-1-status .sr-only") |> LazyHTML.text() =~ "Missing"
     end
 
-    test "the four actions sit in one join group" do
+    test "the three actions sit in one join group" do
       html = render_season([episode(media_files: [media_file()])])
 
       # Scoped to the episode toolbar's own id. `season_section/1` also renders
       # the season header's join group, so an unscoped `.join > .join-item`
       # count passes on the header alone even if this toolbar were removed.
-      assert html |> query("#episode-ep-1-actions > .join-item") |> Enum.count() == 4
+      assert html |> query("#episode-ep-1-actions > .join-item") |> Enum.count() == 3
     end
 
     test "the row grid is driven by the eprow container, not the viewport" do

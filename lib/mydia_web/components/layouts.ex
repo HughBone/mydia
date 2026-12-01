@@ -63,10 +63,6 @@ defmodule MydiaWeb.Layouts do
     default: nil,
     doc: "unread release notes, as %{version: String.t(), older_count: non_neg_integer()}"
 
-  attr :hide_player, :boolean,
-    default: false,
-    doc: "when true, suppress the player entry points in the sidebar and mobile dock"
-
   attr :current_path, :string,
     default: nil,
     doc: "the current request path for active nav highlighting"
@@ -157,16 +153,6 @@ defmodule MydiaWeb.Layouts do
                 <img src={~p"/images/logo.svg"} alt="Mydia" class="w-8 h-8" />
                 <h1 class="text-2xl font-bold">Mydia</h1>
               </div>
-              <a
-                :if={!@hide_player and Mydia.Player.enabled?()}
-                id="sidebar-player-link"
-                href="/player"
-                class="btn btn-primary btn-sm gap-1.5 rounded-full shadow-sm hover:shadow-md transition-shadow"
-                title={gettext("Open Player")}
-              >
-                <.icon name="hero-play-solid" class="w-4 h-4" />
-                <span class="text-sm font-semibold">{gettext("Player")}</span>
-              </a>
             </div>
           </div>
 

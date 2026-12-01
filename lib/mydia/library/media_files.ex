@@ -331,27 +331,6 @@ defmodule Mydia.Library.MediaFiles do
     |> reject_extras(include_extras)
   end
 
-  @doc """
-  Gets all media files for an episode.
-
-  Extras are excluded by default, mirroring `get_media_files_for_item/2`. Pass
-  `include_extras: true` to get both.
-
-  Same inventory-versus-ownership rule as `get_media_files_for_item/2`: the
-  default suits "does this episode have a file" callers, not "what rows
-  already exist on disk for this episode" callers. See that function's doc
-  for why getting this wrong is a data-integrity bug, not just a display one.
-  """
-  @spec get_media_files_for_episode(binary(), keyword()) :: [MediaFile.t()]
-  def get_media_files_for_episode(episode_id, opts \\ []) do
-    {include_extras, opts} = Keyword.pop(opts, :include_extras, false)
-
-    [episode_id: episode_id]
-    |> Kernel.++(opts)
-    |> list_media_files()
-    |> reject_extras(include_extras)
-  end
-
   defp reject_extras(files, true), do: files
   defp reject_extras(files, false), do: Enum.filter(files, &is_nil(&1.extra_kind))
 

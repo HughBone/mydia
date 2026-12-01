@@ -17,8 +17,8 @@ set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-# Every host crate under native/. server/ has its own rust-server-* checks in nix/ci/rust.nix and
-# its own hooks; the wasm plugins are linted by scripts/check-plugins.sh.
+# Every host crate under native/. The wasm plugins are linted by
+# scripts/check-plugins.sh.
 ROOT_DIR="$(dirname "$SCRIPT_DIR")"
 MANIFESTS=()
 for manifest in "$ROOT_DIR"/native/*/Cargo.toml; do

@@ -31,7 +31,7 @@ defmodule Mydia.Metrics.Supervisor do
   def children do
     [
       {Peep, name: Mydia.Metrics.Peep, metrics: Mydia.Metrics.Definitions.all()},
-      poller(Mydia.Metrics.FastPoller, @fast_period, [:vm, :streaming]),
+      poller(Mydia.Metrics.FastPoller, @fast_period, [:vm]),
       poller(
         Mydia.Metrics.SlowPoller,
         @slow_period,

@@ -4,14 +4,12 @@ defmodule MydiaWeb.AdminIndexersLive.Index do
   alias Mydia.{Indexers, Settings}
   alias Mydia.Settings.IndexerConfig
   alias Mydia.Indexers.Health, as: IndexerHealth
-  alias Mydia.Indexers.FlareSolverr
 
   require Logger
   alias Mydia.Logger, as: MydiaLogger
   alias MydiaWeb.OperationErrors
 
   alias MydiaWeb.AdminIndexersLive.{
-    FlareSolverrMessages,
     Messages,
     SearchStatsEvents,
     TrackerTermsEvents
@@ -24,13 +22,8 @@ defmodule MydiaWeb.AdminIndexersLive.Index do
     {:ok,
      socket
      |> assign(:page_title, gettext("Configuration - Indexers"))
-     |> assign(:flaresolverr_status, %{configured: false, status: :loading})
-     |> assign(:show_flaresolverr_modal, false)
-     |> assign(:flaresolverr_sources, %{})
-     |> assign(:flaresolverr_form, to_form(flaresolverr_changeset(%{}), as: :flaresolverr))
      |> assign(:retesting_paused, MapSet.new())
      |> load_data()
-     |> maybe_load_flaresolverr_status()
      |> SearchStatsEvents.attach()
      |> TrackerTermsEvents.attach()}
   end
@@ -41,11 +34,6 @@ defmodule MydiaWeb.AdminIndexersLive.Index do
   end
 
   ## Handle info callbacks
-
-  @impl true
-  def handle_info({:flaresolverr_status, status}, socket) do
-    {:noreply, assign(socket, :flaresolverr_status, status)}
-  end
 
   @impl true
   def handle_async({:retest_paused, id}, {:ok, result}, socket) do
@@ -395,118 +383,6 @@ defmodule MydiaWeb.AdminIndexersLive.Index do
     end
   end
 
-  @impl true
-  def handle_event("test_flaresolverr", _params, socket) do
-    case saved_flaresolverr_url() do
-      nil ->
-        {:noreply,
-         put_flash(
-           socket,
-           :error,
-           gettext("No FlareSolverr URL configured. Click Edit to set one.")
-         )}
-
-      url ->
-        result = FlareSolverr.health_check(url)
-
-        # Refresh the row's health badge from this probe rather than probing
-        # again through status/0. Only an enabled config shows a health badge.
-        socket =
-          if FlareSolverr.enabled?() do
-            assign(socket, :flaresolverr_status, FlareSolverr.status_from_probe(url, result))
-          else
-            socket
-          end
-
-        {:noreply, flash_flaresolverr_test(socket, result)}
-    end
-  end
-
-  @impl true
-  def handle_event("test_flaresolverr_form", _params, socket) do
-    case form_flaresolverr_url(socket) do
-      nil ->
-        {:noreply, put_flash(socket, :error, gettext("Enter a FlareSolverr URL to test."))}
-
-      url ->
-        {:noreply, flash_flaresolverr_test(socket, FlareSolverr.health_check(url))}
-    end
-  end
-
-  @impl true
-  def handle_event("edit_flaresolverr", _params, socket) do
-    {values, sources} = flaresolverr_values_and_sources()
-
-    params = %{
-      "enabled" => values.enabled,
-      "url" => values.url,
-      "timeout" => values.timeout,
-      "max_timeout" => values.max_timeout
-    }
-
-    {:noreply,
-     socket
-     |> assign(:show_flaresolverr_modal, true)
-     |> assign(:flaresolverr_sources, sources)
-     |> assign(
-       :flaresolverr_form,
-       to_form(flaresolverr_changeset(params, sources), as: :flaresolverr)
-     )}
-  end
-
-  @impl true
-  def handle_event("validate_flaresolverr", %{"flaresolverr" => params}, socket) do
-    changeset =
-      params
-      |> flaresolverr_changeset(socket.assigns.flaresolverr_sources)
-      |> Map.put(:action, :validate)
-
-    {:noreply, assign(socket, :flaresolverr_form, to_form(changeset, as: :flaresolverr))}
-  end
-
-  @impl true
-  def handle_event("save_flaresolverr", %{"flaresolverr" => params}, socket) do
-    sources = socket.assigns.flaresolverr_sources
-
-    case Ecto.Changeset.apply_action(flaresolverr_changeset(params, sources), :insert) do
-      {:ok, data} ->
-        case persist_flaresolverr(data, sources, socket.assigns.current_user.id) do
-          :ok ->
-            # Reload first so the freshly-saved values are live before load_data and
-            # the status probe read the cached runtime config.
-            reload_result = reload_runtime_config(socket)
-
-            socket =
-              socket
-              |> assign(:show_flaresolverr_modal, false)
-              |> load_data()
-              |> maybe_load_flaresolverr_status()
-
-            {:noreply, flash_flaresolverr_save(socket, reload_result)}
-
-          {:error, changeset} ->
-            MydiaLogger.log_error(:liveview, "Failed to persist FlareSolverr settings",
-              error: changeset,
-              operation: :save_flaresolverr,
-              user_id: socket.assigns.current_user.id
-            )
-
-            {:noreply,
-             socket
-             |> assign(:flaresolverr_form, to_form(changeset, as: :flaresolverr))
-             |> put_flash(:error, gettext("Failed to save FlareSolverr settings"))}
-        end
-
-      {:error, changeset} ->
-        {:noreply, assign(socket, :flaresolverr_form, to_form(changeset, as: :flaresolverr))}
-    end
-  end
-
-  @impl true
-  def handle_event("close_flaresolverr_modal", _params, socket) do
-    {:noreply, assign(socket, :show_flaresolverr_modal, false)}
-  end
-
   ## Private Helpers
 
   defp assign_indexers_and_health(socket) do
@@ -522,7 +398,6 @@ defmodule MydiaWeb.AdminIndexersLive.Index do
     |> assign_indexers_and_health()
     |> reload_stats()
     |> assign(:show_indexer_modal, false)
-    |> assign_flaresolverr()
   end
 
   defp reload_stats(socket) do
@@ -552,219 +427,6 @@ defmodule MydiaWeb.AdminIndexersLive.Index do
     )
     |> Enum.map(fn {:ok, result} -> result end)
     |> Map.new()
-  end
-
-  defp maybe_load_flaresolverr_status(socket) do
-    if connected?(socket) do
-      parent = self()
-
-      Task.start(fn ->
-        # Always send a status, even if the probe crashes, so the row never gets
-        # stuck on the :loading ("Checking…") state with no recovery path.
-        status =
-          try do
-            FlareSolverr.status()
-          rescue
-            error ->
-              %{
-                configured: false,
-                status: :unhealthy,
-                error: {:probe_failed, Exception.message(error)}
-              }
-          end
-
-        send(parent, {:flaresolverr_status, status})
-      end)
-
-      socket
-    else
-      socket
-    end
-  end
-
-  ## FlareSolverr global config (row + edit modal)
-
-  @flaresolverr_specs [
-    {:enabled, "FLARESOLVERR_ENABLED", "flaresolverr.enabled", :boolean},
-    {:url, "FLARESOLVERR_URL", "flaresolverr.url", :string},
-    {:timeout, "FLARESOLVERR_TIMEOUT", "flaresolverr.timeout", :integer},
-    {:max_timeout, "FLARESOLVERR_MAX_TIMEOUT", "flaresolverr.max_timeout", :integer}
-  ]
-
-  # Single source of truth: derive the cast types from the specs above.
-  @flaresolverr_types Map.new(@flaresolverr_specs, fn {field, _env, _key, type} ->
-                        {field, type}
-                      end)
-
-  defp assign_flaresolverr(socket) do
-    {values, sources} = flaresolverr_values_and_sources()
-
-    summary = %{
-      enabled: values.enabled || false,
-      url: values.url,
-      configured: is_binary(values.url) and values.url != "",
-      env?: Enum.any?(Map.values(sources), &(&1 == :env))
-    }
-
-    assign(socket, :flaresolverr, summary)
-  end
-
-  # Returns `{values, sources}` for the four flaresolverr.* keys.
-  #
-  # Values come only from the merged runtime config, which is the same thing
-  # `Mydia.Indexers.FlareSolverr.get_config/0` reads. `all_db` is consulted to
-  # label a field ENV / DB / Default and for nothing else.
-  #
-  # A second reader here is precisely how the row's Enabled badge came to
-  # contradict the client's "FlareSolverr is disabled": the badge read the
-  # ConfigSetting rows while the client read the cached merged config, and the
-  # two disagreed for as long as the database layer was being dropped at boot.
-  # Reading rows for values again would reintroduce that class of bug even
-  # though the underlying boot defect is fixed.
-  defp flaresolverr_values_and_sources do
-    config = Settings.get_runtime_config()
-    fs = config.flaresolverr || %Mydia.Config.Schema.FlareSolverr{}
-    all_db = Settings.list_config_settings() |> Map.new(&{&1.key, &1})
-
-    Enum.reduce(@flaresolverr_specs, {%{}, %{}}, fn {field, env_var, key, _type},
-                                                    {values, sources} ->
-      source = Settings.config_source(env_var, key, all_db)
-
-      {Map.put(values, field, Map.get(fs, field)), Map.put(sources, key, source)}
-    end)
-  end
-
-  defp flaresolverr_changeset(params, sources \\ %{}) do
-    changeset =
-      {%{}, @flaresolverr_types}
-      |> Ecto.Changeset.cast(params, Map.keys(@flaresolverr_types))
-      |> Ecto.Changeset.validate_number(:timeout, greater_than: 0)
-      |> Ecto.Changeset.validate_number(:max_timeout, greater_than: 0)
-      |> validate_max_timeout_not_below_timeout()
-
-    # Require a URL only when the user is enabling FlareSolverr AND the URL is not
-    # already supplied by the environment. An env-sourced URL renders disabled, so
-    # it is omitted from the submitted params; requiring it would wrongly block a
-    # save whose URL comes from FLARESOLVERR_URL.
-    enabling? = Ecto.Changeset.get_field(changeset, :enabled) == true
-    url_from_env? = Map.get(sources, "flaresolverr.url") == :env
-
-    if enabling? and not url_from_env? do
-      Ecto.Changeset.validate_required(changeset, [:url])
-    else
-      changeset
-    end
-  end
-
-  defp validate_max_timeout_not_below_timeout(changeset) do
-    timeout = Ecto.Changeset.get_field(changeset, :timeout)
-    max_timeout = Ecto.Changeset.get_field(changeset, :max_timeout)
-
-    if is_integer(timeout) and is_integer(max_timeout) and max_timeout < timeout do
-      Ecto.Changeset.add_error(
-        changeset,
-        :max_timeout,
-        "must be greater than or equal to timeout"
-      )
-    else
-      changeset
-    end
-  end
-
-  # Persist each editable field; env-sourced keys are read-only (env wins at
-  # runtime) so they are skipped. Returns `:ok` only when every write succeeds, so
-  # the caller never reports success on a failed or partial save.
-  defp persist_flaresolverr(data, sources, user_id) do
-    @flaresolverr_specs
-    |> Enum.filter(fn {_field, _env_var, key, _type} -> Map.get(sources, key) != :env end)
-    |> Enum.reduce_while(:ok, fn {field, _env_var, key, _type}, _acc ->
-      case Settings.upsert_config_setting(%{
-             key: key,
-             value: to_string(Map.get(data, field)),
-             category: :flaresolverr,
-             updated_by_id: user_id
-           }) do
-        {:ok, _setting} -> {:cont, :ok}
-        {:error, changeset} -> {:halt, {:error, changeset}}
-      end
-    end)
-  end
-
-  # Refresh the cached runtime config so the saved FlareSolverr settings take
-  # effect immediately (health checks, search, and downloads all read it). Returns
-  # `{:error, reason}` when the merged config fails validation so the caller can
-  # warn that the save will not apply until a restart.
-  defp reload_runtime_config(socket) do
-    case Mydia.Config.Loader.reload() do
-      {:ok, _config} ->
-        :ok
-
-      {:error, reason} ->
-        MydiaLogger.log_error(
-          :liveview,
-          "Failed to reload runtime config after FlareSolverr save",
-          error: reason,
-          operation: :reload_runtime_config,
-          user_id: socket.assigns.current_user.id
-        )
-
-        {:error, reason}
-    end
-  end
-
-  defp flash_flaresolverr_save(socket, result) do
-    {kind, message} = FlareSolverrMessages.save_flash(result)
-    put_flash(socket, kind, message)
-  end
-
-  # The saved effective URL (the merged runtime config), or nil when unset.
-  # Deliberately ignores `enabled`: Test answers "does this URL respond", and
-  # the row's Enabled/Disabled badge already reports the on/off state.
-  defp saved_flaresolverr_url do
-    case FlareSolverr.config() do
-      %{url: url} -> blank_to_nil(url)
-      nil -> nil
-    end
-  end
-
-  # The URL the modal's Test probes: whatever is typed in the form, except when
-  # the URL comes from the environment. That input renders disabled, so the
-  # browser never submits it and the changeset loses it after the first
-  # validate event; env wins at runtime anyway, so probe the effective value.
-  defp form_flaresolverr_url(socket) do
-    if Map.get(socket.assigns.flaresolverr_sources, "flaresolverr.url") == :env do
-      saved_flaresolverr_url()
-    else
-      socket.assigns.flaresolverr_form.source
-      |> Ecto.Changeset.apply_changes()
-      |> Map.get(:url)
-      |> blank_to_nil()
-    end
-  end
-
-  defp blank_to_nil(value) when is_binary(value) do
-    case String.trim(value) do
-      "" -> nil
-      trimmed -> trimmed
-    end
-  end
-
-  defp blank_to_nil(_value), do: nil
-
-  # One reading of a FlareSolverr.health_check/1 result, shared by the row's
-  # and the modal's Test buttons.
-  defp flash_flaresolverr_test(socket, result) do
-    with {:error, reason} <- result,
-         false <- FlareSolverrMessages.known_test_error?(reason) do
-      MydiaLogger.log_error(:liveview, "FlareSolverr health check failed",
-        error: reason,
-        operation: :test_flaresolverr,
-        user_id: socket.assigns.current_user.id
-      )
-    end
-
-    {kind, message} = FlareSolverrMessages.test_flash(result)
-    put_flash(socket, kind, message)
   end
 
   defp maybe_auto_fetch_prowlarr_indexers(socket, changeset) do

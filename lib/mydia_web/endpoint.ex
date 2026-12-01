@@ -47,48 +47,6 @@ defmodule MydiaWeb.Endpoint do
     websocket: [connect_info: [session: @session_options]],
     longpoll: [connect_info: [session: @session_options]]
 
-  # With the player off (ENABLE_PLAYER=false) its web build is not served at
-  # all. This has to sit here: the Plug.Static below answers /player requests
-  # before the router's :player pipeline ever runs.
-  plug MydiaWeb.Plugs.RequirePlayer, only: "/player"
-
-  # The Flutter web player, ahead of the catch-all below so its cache policy
-  # wins for "/player/*".
-  #
-  # Flutter does not content-hash its web output: every build overwrites
-  # `main.dart.js` at the same URL. Plug.Static's default `cache_control_for_etags`
-  # is "public", which carries no `max-age` and no `Last-Modified`, so a browser
-  # is free to reuse its copy on heuristic freshness alone and never ask whether
-  # a newer one exists. An operator upgrading the container then keeps serving
-  # the new bundle to clients that go on running the previous one, with no error
-  # anywhere: the server answers every query correctly, the old app just never
-  # asks for the fields it does not know about. That is how the watch indicators
-  # shipped to a browser that kept rendering a build from before them.
-  #
-  # "no-cache" still stores the entity, it only forbids reusing it without
-  # revalidating, which the etag settles with a bodiless 304. The bundle stays
-  # in the browser's cache; all it loses is the right to serve it unasked.
-  #
-  # That revalidation is only cheap because `:etag_generation` hashes the bytes.
-  # Plug.Static's default validator is phash2({size, mtime}), and a container
-  # image stamps a fresh mtime on every file it ships, so the default would
-  # re-download the whole tree on each deploy to discover that canvaskit and
-  # the fonts had not changed. See `MydiaWeb.PlayerAssets`.
-  #
-  # `cache_control_for_vsn_requests` stays "no-cache" because nothing Flutter
-  # emits appends "?vsn=", so the immutable default would be a year-long
-  # promise made on behalf of a URL that carries no version. Plug.Static skips
-  # the etag entirely on that branch, so a stray versioned request costs a full
-  # transfer either way; this at least keeps it from being cached under a
-  # version that means nothing.
-  plug Plug.Static,
-    at: "/player",
-    from: {:mydia, "priv/static/player"},
-    gzip: not code_reloading?,
-    cache_control_for_etags: "no-cache",
-    cache_control_for_vsn_requests: "no-cache",
-    etag_generation: {MydiaWeb.PlayerAssets, :etag, []}
-
   # Serve at "/" the static files from "priv/static" directory.
   #
   # When code reloading is disabled (e.g., in production),
@@ -143,17 +101,6 @@ defmodule MydiaWeb.Endpoint do
   plug MydiaWeb.Plugs.RecordHeadRequest
   plug Plug.Head
   plug Plug.Session, @session_options
-
-  # CORS support for cross-origin API requests (standalone player, native apps)
-  # Must be before the router so OPTIONS preflight requests are handled before authentication
-  # Plugin page paths are skipped: the page controller answers their preflight.
-  plug MydiaWeb.Plugs.UnlessPluginPage,
-    plug: Corsica,
-    opts: [
-      origins: "*",
-      allow_headers: ["content-type", "authorization", "x-request-id"],
-      allow_methods: ["GET", "HEAD", "POST", "PUT", "DELETE", "OPTIONS"]
-    ]
 
   plug MydiaWeb.Router
 end

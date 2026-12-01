@@ -56,8 +56,8 @@ pushes their outputs, so master's own run then finds them cached.
 `npmDeps.hash` in `nix/packages/flake-module.nix` is a fixed-output derivation
 hash and must be bumped in the same commit as any `assets/package-lock.json`
 change. `relayNpmDeps.hash` in the same file is the same for
-`metadata-relay/assets/package-lock.json` (the `metadata-relay` package, which
-the player-e2e VM test runs). Everything below covers both: the pairs are
+`metadata-relay/assets/package-lock.json` (the `metadata-relay` package).
+Everything below covers both: the pairs are
 listed once, in `npm_deps_targets` in `scripts/lib/npm-deps-hash.sh`. A stale
 value fails the Nix build as
 `error: hash mismatch in fixed-output derivation '...npm-deps.drv'`, with the
@@ -360,16 +360,10 @@ re-running the two `PRIVATE_KEY` lines.
 
 ## Dependabot: a stale base blocks a green PR forever
 
-The Master ruleset requires `Load lanes (ios)`, `Load lanes (android)`,
-`Site build`, `Test`, `Test / PostgreSQL`, `Test / E2E Browser`, `Build / Web`
-and `Test / Player` (both since 2026-08-31), and `Test / Player E2E` (since
-2026-09-16). Several of those workflows were
-originally `paths:`-filtered, and `20f0db5e2` (2026-08-26) removed the filters
-precisely so they report on every PR. `ci-player.yml` got the same treatment
-differently: its filter moved into a `changes` job, so its jobs always report.
-Since phase 2 of Nix CI, `Test / Player`, `Test / Player E2E` and
-`Build / Web` are aggregators in `ci.yml` and `ci-player.yml` holds no
-required context, so it is `paths:`-filtered again.
+The Master ruleset requires `Test`, `Test / PostgreSQL` and
+`Test / E2E Browser`. Several workflows were originally `paths:`-filtered, and
+`20f0db5e2` (2026-08-26) removed the filters precisely so they report on every
+PR.
 
 A PR branched from a master older than that commit still carries the
 path-filtered workflow files, so those jobs never run and the required contexts
@@ -471,22 +465,13 @@ of the three appears. The policy is in `CONTRIBUTING.md`.
 
 ### Rust lint and test-warning gates
 
-Every crate under `native/` (minus `cardigann_guest`), `player/rust/` and
-`server/` has three flake checks, `rust-<crate>-fmt`, `-clippy` and `-test`,
-with the commands and flags `scripts/check-rust.sh` and the old per-crate
-`cargo test` steps used; `rust-plugins` runs `scripts/check-plugins.sh` and
-`scripts/test-plugins.sh`, and `rust-p2p-core-wasm` the p2p core's browser
-build and clippy (`nix/ci/rust.nix`). `scripts/check-rust.sh` finds crates by
+Every crate under `native/` has three flake checks, `rust-<crate>-fmt`,
+`-clippy` and `-test`, with the commands and flags `scripts/check-rust.sh` and
+the old per-crate `cargo test` steps used; `rust-plugins` runs
+`scripts/check-plugins.sh` and `scripts/test-plugins.sh` (`nix/ci/rust.nix`). `scripts/check-rust.sh` finds crates by
 glob, so the `native-rust` pre-commit hook gates a new crate at once; the
 checks need an entry in `nix/ci/rust.nix`'s crate list, and the
 `ci-crate-list` check fails until the two agree.
-
-`mydia_smb`'s Samba integration tests need a root smbd, which the sandbox
-cannot provide, so `rust-mydia_smb-test` skips them. ci.yml's `Rust / SMB
-integration` job runs them against a real Samba
-(`player/rust/mydia_smb/tests/samba/run-samba.sh`) with
-`MYDIA_SMB_REQUIRE_HARNESS=1`, which turns a harness that failed to start
-into a failure.
 
 The SQLite and PostgreSQL shards run `mix test --warnings-as-errors`, which
 aborts the run after the tests finish when a test file emitted a compile warning. LiveViewTest
@@ -522,10 +507,8 @@ until the GitHub job timeout instead of failing fast.
 The backend's checks are flake checks under `nix/ci/`: Elixir format, lint
 and Dialyzer, the SQLite and PostgreSQL shards, the Wallaby browser suite
 (`e2e-browser`), every Rust crate's fmt, clippy and tests, the plugins, the
-relay's suite, the NixOS module VM tests and the repository guards. The
-player's Linux, web and VM checks are flake checks too (`nix/ci/player.nix`:
-`player-analyze`, `player-l10n-test`, `player-icons`, `player-test`,
-`player-test-web`, `player-web`, `player-linux`). Each is a derivation whose hash covers exactly the
+relay's suite, the NixOS module VM tests and the repository guards. Each is a
+derivation whose hash covers exactly the
 files and toolchain it reads (every `src` is a `lib.fileset`), and every
 built output goes to the niks3 binary cache, `cache.mydia.dev`. A run builds
 what changed and substitutes the rest, so there is no path filter and no
@@ -537,9 +520,7 @@ Rust and relay checks cached; a `test/` edit reruns only the shards; a
 workflow edit reruns only `ci-workflow-triggers`. A
 Weblate `.po`-only PR
 rebuilds the test build and runs every shard, because Gettext compiles the
-catalogs into the backend; the old `Translations` fast path is gone. A
-player-only PR runs only the player checks, and a backend-only PR finds
-every player check cached.
+catalogs into the backend; the old `Translations` fast path is gone.
 
 The jobs, in order:
 
@@ -662,19 +643,13 @@ do not run with `--cover`.
 
 ### Aggregators
 
-The names `Test`, `Test / PostgreSQL`, `Test / E2E Browser`, `Test / Player`,
-`Test / Player E2E` and `Build / Web` are required by the Master ruleset, and
-they sit on aggregator jobs (`test`, `test-postgres-result`, `test-e2e-result`,
-`test-player-result`, `test-player-e2e-result`, `build-web-result`), as do `Build / Linux` and
-`Check / Web icons` (`build-linux-result`, `icons-result`), which kept their
-names from `ci-player.yml`. `Test` needs `Guards`, `Nix / Checks`,
-`Lint / Ratchet` and `Rust / SMB integration`; the others need
-`Nix / Checks`. A matrix leg's result is not addressable through `needs`, so
-every aggregator gates on the whole check matrix: a failing Rust check also
-reds `Test / Player`, and a failing `player-test` reds `Test / PostgreSQL`.
-`Build / Android` is a plain job, not an aggregator, and not required: the
-plan skips it when its stamp is cached. The NixOS VM tests are not in that matrix and gate
-neither. Each has `if: always()` and a step that fails unless
+The names `Test`, `Test / PostgreSQL` and `Test / E2E Browser` are required
+by the Master ruleset, and they sit on aggregator jobs (`test`,
+`test-postgres-result`, `test-e2e-result`). `Test` needs `Guards`,
+`Nix / Checks` and `Lint / Ratchet`; the others need `Nix / Checks`. A matrix
+leg's result is not addressable through `needs`, so every aggregator gates on
+the whole check matrix: a failing Rust check also reds `Test / PostgreSQL`.
+The NixOS VM tests are not in that matrix and gate neither. Each has `if: always()` and a step that fails unless
 every job it needs concluded `success` or `skipped`, so the aggregator itself
 concludes success or failure and never `skipped`. The `Guard the required-check aggregators` step in `Guards` checks
 with `yq` that each required name sits on exactly one job whose `if` is

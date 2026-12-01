@@ -85,7 +85,6 @@ defmodule MydiaWeb.MediaLive.Show.StorageSizeUiTest do
         render_component(&Components.episodes_section/1,
           media_item: show,
           expanded_seasons: MapSet.new([1]),
-          player_enabled: true,
           can_update_media: true
         )
 
@@ -112,7 +111,6 @@ defmodule MydiaWeb.MediaLive.Show.StorageSizeUiTest do
         render_component(&Components.episodes_section/1,
           media_item: show,
           expanded_seasons: MapSet.new([1]),
-          player_enabled: true,
           can_update_media: true
         )
 
@@ -142,7 +140,6 @@ defmodule MydiaWeb.MediaLive.Show.StorageSizeUiTest do
       html =
         render_component(&Components.hero_section/1,
           media_item: show,
-          player_enabled: true,
           auto_searching: false
         )
 
@@ -166,7 +163,6 @@ defmodule MydiaWeb.MediaLive.Show.StorageSizeUiTest do
       html =
         render_component(&Components.hero_section/1,
           media_item: movie,
-          player_enabled: true,
           auto_searching: false
         )
 
@@ -188,7 +184,6 @@ defmodule MydiaWeb.MediaLive.Show.StorageSizeUiTest do
       html =
         render_component(&Components.hero_section/1,
           media_item: movie,
-          player_enabled: true,
           auto_searching: false
         )
 

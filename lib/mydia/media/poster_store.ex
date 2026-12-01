@@ -11,8 +11,6 @@ defmodule Mydia.Media.PosterStore do
 
   @url_prefix "/generated/posters/"
   @max_bytes 10_000_000
-  # \z, not $: $ also matches before a trailing newline.
-  @filename_regex ~r/\A[0-9a-f-]+-[0-9a-f]{8}\.(jpg|png|webp)\z/
 
   @doc "The directory hosted posters are written to."
   @spec storage_dir() :: Path.t()
@@ -48,8 +46,7 @@ defmodule Mydia.Media.PosterStore do
   # bytes and may be in use by the item. Rewriting it would truncate a file a
   # client could be reading. New bytes go to a temporary file first and are
   # renamed into place, so a crash, a full disk or a concurrent upload never
-  # leaves a truncated file under the final name. The temporary name starts
-  # with a dot and ends in `.tmp`, so `@filename_regex` never serves it.
+  # leaves a truncated file under the final name.
   defp write_new(path, binary) do
     if File.regular?(path) do
       :ok
@@ -95,21 +92,4 @@ defmodule Mydia.Media.PosterStore do
   end
 
   def hosted?(_), do: false
-
-  @doc """
-  Resolves a hosted poster filename to its path on disk. Only names matching
-  the poster naming scheme and present on disk resolve.
-  """
-  @spec path_for(String.t()) :: {:ok, Path.t()} | {:error, :not_found}
-  def path_for(filename) when is_binary(filename) do
-    path = Path.join(storage_dir(), filename)
-
-    if Regex.match?(@filename_regex, filename) and File.regular?(path) do
-      {:ok, path}
-    else
-      {:error, :not_found}
-    end
-  end
-
-  def path_for(_), do: {:error, :not_found}
 end

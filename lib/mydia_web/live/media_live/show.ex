@@ -31,7 +31,6 @@ defmodule MydiaWeb.MediaLive.Show do
   alias MydiaWeb.MediaLive.Show.RenameModal
   alias MydiaWeb.MediaLive.Show.SearchEvents
   alias MydiaWeb.MediaLive.Show.SearchFilterEvents
-  alias MydiaWeb.MediaLive.Show.SegmentEvents
   alias MydiaWeb.MediaLive.Show.FranchiseEvents
   alias MydiaWeb.MediaLive.Show.RecommendationEvents
   alias MydiaWeb.MediaLive.Show.RecommendationComponents
@@ -52,7 +51,6 @@ defmodule MydiaWeb.MediaLive.Show do
     if connected?(socket) do
       Phoenix.PubSub.subscribe(Mydia.PubSub, "downloads")
       Phoenix.PubSub.subscribe(Mydia.PubSub, "events:all")
-      Phoenix.PubSub.subscribe(Mydia.PubSub, "transcodes")
       Phoenix.PubSub.subscribe(Mydia.PubSub, "subtitles")
     end
 
@@ -137,8 +135,6 @@ defmodule MydiaWeb.MediaLive.Show do
      |> assign(:auto_searching_season, nil)
      |> assign(:auto_searching_episode, nil)
      |> assign(:expanded_chunks, MapSet.new())
-     # Pre-transcode state
-     |> assign(:transcode_jobs, load_transcode_jobs(media_item))
      # File metadata refresh state
      |> assign(:refreshing_file_metadata, false)
      |> assign(:rescanning_season, nil)
@@ -233,7 +229,6 @@ defmodule MydiaWeb.MediaLive.Show do
      # slam shut after the very first pick). See CollectionEvents for detail.
      |> assign(:show_add_to_collection_modal, false)
      |> CollectionEvents.load_collection_data(media_item)
-     |> SegmentEvents.assign_segment_status(media_item)
      |> FranchiseEvents.maybe_load()
      |> RecommendationEvents.maybe_load()
      |> MediaItemEvents.maybe_load_season_order_info()
@@ -296,9 +291,6 @@ defmodule MydiaWeb.MediaLive.Show do
 
   def handle_event("rescan_movie", params, socket),
     do: FileEvents.rescan_movie(params, socket)
-
-  def handle_event("re_analyze_segments", params, socket),
-    do: SegmentEvents.re_analyze(params, socket)
 
   def handle_event("show_delete_confirm", params, socket),
     do: MediaItemEvents.show_delete_confirm(params, socket)
@@ -373,12 +365,6 @@ defmodule MydiaWeb.MediaLive.Show do
 
   def handle_event("hide_file_details", params, socket),
     do: FileEvents.hide_file_details(params, socket)
-
-  def handle_event("pre_transcode", params, socket),
-    do: FileEvents.pre_transcode(params, socket)
-
-  def handle_event("cancel_transcode", params, socket),
-    do: FileEvents.cancel_transcode(params, socket)
 
   def handle_event("show_rename_modal", params, socket),
     do: RenameEvents.show_rename_modal(params, socket)
@@ -762,13 +748,6 @@ defmodule MydiaWeb.MediaLive.Show do
 
   def handle_info({:event_created, event}, socket),
     do: {:noreply, EpisodeFetchEvents.handle_event_created(event, socket)}
-
-  def handle_info({:job_updated, _job_id}, socket) do
-    # Refresh transcode jobs for the current media item
-    media_item = socket.assigns.media_item
-
-    {:noreply, assign(socket, :transcode_jobs, load_transcode_jobs(media_item))}
-  end
 
   def handle_info({:subtitles_updated, _media_file_id}, socket) do
     tracks = load_media_file_subtitle_tracks(socket.assigns.media_item)

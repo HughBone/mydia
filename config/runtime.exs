@@ -20,14 +20,6 @@ if System.get_env("PHX_SERVER") do
   config :mydia, MydiaWeb.Endpoint, server: true
 end
 
-# The master switch for everything that only serves the Mydia player: the p2p
-# node and pairing, HLS streaming, offline-download transcodes, intro and
-# credits detection, and the player UI. Read once, here, at boot. Mydia.Player
-# explains why it is not part of the layered config. The HTTPS listener below
-# reuses `player_enabled`, so the two readings always agree.
-player_enabled = Mydia.Player.parse_env!(System.get_env("ENABLE_PLAYER"))
-config :mydia, :player_enabled, player_enabled
-
 # Optional admin key for the Library API. Read at the top level, not inside a
 # config_env() == :prod block: runtime.exs runs for every environment and the
 # variable is optional everywhere. Unset means the endpoint falls back to
@@ -171,46 +163,19 @@ if config_env() == :prod do
         |> List.to_tuple()
     end
 
-  # HTTPS port configuration
-  # Use 4443 to avoid conflict with metadata-relay on 4001
-  https_port = String.to_integer(System.get_env("HTTPS_PORT") || "4443")
-
-  # The HTTPS listener and its self-signed certificate exist for the direct
-  # URLs a paired player connects to. With the player off neither is created.
-  https_config =
-    if player_enabled do
-      {:ok, cert_path, key_path, _fingerprint} =
-        Mydia.RemoteAccess.Certificates.ensure_certificate()
-
-      [
-        https: [
-          # HTTPS endpoint using self-signed certificate
-          ip: ip_tuple,
-          port: https_port,
-          cipher_suite: :strong,
-          certfile: cert_path,
-          keyfile: key_path
-        ]
-      ]
-    else
-      []
-    end
-
   config :mydia,
          MydiaWeb.Endpoint,
-         [
-           url: [host: host, port: 443, scheme: "https"],
-           http: [
-             # Bind on all interfaces using IPv4 by default (Docker compatible)
-             # Set PHX_IP="::" environment variable to use IPv6
-             # See the documentation on https://hexdocs.pm/bandit/Bandit.html#t:options/0
-             # for details about using IPv6 vs IPv4 and loopback vs public addresses.
-             ip: ip_tuple,
-             port: port
-           ],
-           secret_key_base: secret_key_base,
-           check_origin: check_origin
-         ] ++ https_config
+         url: [host: host, port: 443, scheme: "https"],
+         http: [
+           # Bind on all interfaces using IPv4 by default (Docker compatible)
+           # Set PHX_IP="::" environment variable to use IPv6
+           # See the documentation on https://hexdocs.pm/bandit/Bandit.html#t:options/0
+           # for details about using IPv6 vs IPv4 and loopback vs public addresses.
+           ip: ip_tuple,
+           port: port
+         ],
+         secret_key_base: secret_key_base,
+         check_origin: check_origin
 
   # ## SSL Support
   #
@@ -257,7 +222,6 @@ if config_env() == :prod do
     )
 
   config :mydia, Mydia.Auth.Guardian, secret_key: guardian_secret_key
-  config :mydia, Mydia.RemoteAccess.MediaToken, secret_key: guardian_secret_key
 
   # Configure Logger level based on environment variable
   # Supports: debug, info, warning, error
@@ -293,39 +257,6 @@ if config_env() == :prod do
     end
 
   config :mydia, :features, import_lists_enabled: import_lists_enabled
-
-  # Enable/disable public IP detection via external services
-  # Default: true (enabled)
-  public_ip_enabled =
-    case System.get_env("PUBLIC_IP_ENABLED") do
-      "false" -> false
-      "0" -> false
-      _ -> true
-    end
-
-  # Manual external URL override
-  external_url = System.get_env("EXTERNAL_URL")
-
-  # Additional direct URLs (comma-separated list)
-  additional_direct_urls =
-    case System.get_env("ADDITIONAL_DIRECT_URLS") do
-      nil -> []
-      "" -> []
-      urls -> String.split(urls, ",", trim: true)
-    end
-
-  # Data directory for certificate storage
-  data_dir = System.get_env("MYDIA_DATA_DIR") || "priv/data"
-
-  # Direct URLs configuration
-  # Uses PORT and HTTPS_PORT directly for URL generation (no separate port variables needed)
-  config :mydia, :direct_urls,
-    http_port: port,
-    https_port: https_port,
-    public_ip_enabled: public_ip_enabled,
-    external_url: external_url,
-    additional_direct_urls: additional_direct_urls,
-    data_dir: data_dir
 end
 
 # Trash directory (all environments). Optional: leaving it unset trashes into a
@@ -336,91 +267,6 @@ end
 case System.get_env("MYDIA_TRASH_DIR") do
   dir when is_binary(dir) and dir != "" -> config :mydia, :trash_dir, dir
   _ -> :ok
-end
-
-# FlareSolverr configuration (all environments)
-# FlareSolverr is a proxy server to bypass Cloudflare and DDoS-GUARD protection
-# Used for torrent downloads behind a browser challenge
-flaresolverr_url = System.get_env("FLARESOLVERR_URL")
-
-flaresolverr_enabled =
-  case System.get_env("FLARESOLVERR_ENABLED") do
-    "true" -> true
-    "false" -> false
-    # Auto-enable if URL is configured
-    _ -> not is_nil(flaresolverr_url) and flaresolverr_url != ""
-  end
-
-flaresolverr_timeout =
-  case System.get_env("FLARESOLVERR_TIMEOUT") do
-    nil -> 60_000
-    value -> String.to_integer(value)
-  end
-
-flaresolverr_max_timeout =
-  case System.get_env("FLARESOLVERR_MAX_TIMEOUT") do
-    nil -> 120_000
-    value -> String.to_integer(value)
-  end
-
-config :mydia, :flaresolverr,
-  enabled: flaresolverr_enabled,
-  url: flaresolverr_url,
-  timeout: flaresolverr_timeout,
-  max_timeout: flaresolverr_max_timeout
-
-# HTTPS configuration for development
-# Matches production setup for consistent behavior with remote access and direct URLs
-if config_env() == :dev do
-  # Port configuration
-  http_port = String.to_integer(System.get_env("PORT") || "4000")
-  https_port = String.to_integer(System.get_env("HTTPS_PORT") || "4443")
-
-  # The HTTPS listener and its self-signed certificate exist for the direct
-  # URLs a paired player connects to. With the player off neither is created.
-  # (HTTP is already configured in dev.exs.)
-  if player_enabled do
-    {:ok, cert_path, key_path, _fingerprint} =
-      Mydia.RemoteAccess.Certificates.ensure_certificate()
-
-    config :mydia, MydiaWeb.Endpoint,
-      https: [
-        ip: {0, 0, 0, 0},
-        port: https_port,
-        cipher_suite: :strong,
-        certfile: cert_path,
-        keyfile: key_path
-      ]
-  end
-
-  # Disable public IP detection in dev by default (usually not needed)
-  public_ip_enabled =
-    case System.get_env("PUBLIC_IP_ENABLED") do
-      "true" -> true
-      "1" -> true
-      _ -> false
-    end
-
-  # Manual external URL override
-  external_url = System.get_env("EXTERNAL_URL")
-
-  # Additional direct URLs (comma-separated)
-  additional_direct_urls =
-    case System.get_env("ADDITIONAL_DIRECT_URLS") do
-      nil -> []
-      "" -> []
-      urls -> String.split(urls, ",", trim: true)
-    end
-
-  # Direct URLs configuration
-  # Uses PORT and HTTPS_PORT directly for URL generation (no separate port variables needed)
-  config :mydia, :direct_urls,
-    http_port: http_port,
-    https_port: https_port,
-    public_ip_enabled: public_ip_enabled,
-    external_url: external_url,
-    additional_direct_urls: additional_direct_urls,
-    data_dir: "priv/data"
 end
 
 # The test database name carries MIX_TEST_PARTITION so scripts/test-partitioned.sh
@@ -471,39 +317,6 @@ end
 config :mydia,
        :import_lists_allow_private_destinations,
        System.get_env("IMPORT_LISTS_ALLOW_PRIVATE_DESTINATIONS") == "true"
-
-# P2P bind port configuration (all environments)
-# Required for hole punching when running in Docker
-p2p_bind_port =
-  case System.get_env("P2P_BIND_PORT") do
-    nil -> nil
-    "" -> nil
-    value -> String.to_integer(value)
-  end
-
-if p2p_bind_port do
-  config :mydia, :p2p_bind_port, p2p_bind_port
-end
-
-# P2P keypair path configuration (all environments)
-# REQUIRED for persistent node identity - paired devices need this to reconnect
-p2p_keypair_path =
-  case System.get_env("P2P_KEYPAIR_PATH") do
-    nil -> nil
-    "" -> nil
-    value -> value
-  end
-
-# Falls back to a path under the data directory. P2p.Server.init/1 raises on a
-# nil path, and with remote access on by default that raise would take down boot
-# on any install that never set P2P_KEYPAIR_PATH. The env var wins, then anything
-# a compile-time config set (dev.exs and test.exs both do), then this default.
-resolved_p2p_keypair_path =
-  p2p_keypair_path ||
-    Application.get_env(:mydia, :p2p_keypair_path) ||
-    Path.join(System.get_env("MYDIA_DATA_DIR") || "priv/data", "p2p_keypair.bin")
-
-config :mydia, :p2p_keypair_path, resolved_p2p_keypair_path
 
 # Where state that is safe to lose but costly to rebuild goes. MYDIA_DATA_DIR when set, else the
 # directory of the database file, which is a volume in the image, else priv/data.

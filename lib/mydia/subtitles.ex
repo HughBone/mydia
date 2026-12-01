@@ -104,8 +104,7 @@ defmodule Mydia.Subtitles do
   Searches providers for a media file and returns scored candidates plus
   per-provider status.
 
-  This is what the subtitle search modal and the player's results header
-  call. Unlike `search_subtitles/2` it never downloads and always reports
+  This is what the subtitle search modal calls. Unlike `search_subtitles/2` it never downloads and always reports
   which providers answered.
   """
   @spec search_candidates(binary(), String.t()) ::
@@ -158,13 +157,8 @@ defmodule Mydia.Subtitles do
   @doc """
   Downloads a subtitle search result.
 
-  Takes a result as the provider chain tagged it, or the equivalent payload a
-  verified `Mydia.Subtitles.Candidate` carries, and resolves the provider from
-  it before downloading.
-
-  Both the subtitle search modal and the player's download mutation call this.
-  They used to derive the provider separately, and only one of them did it
-  correctly, so a Gestdown result was fetched from the relay and failed.
+  Takes a result as the provider chain tagged it and resolves the provider
+  from it before downloading.
   """
   @spec download_from_result(map(), binary()) :: {:ok, Subtitle.t()} | {:error, term()}
   def download_from_result(result, media_file_id) do
@@ -475,7 +469,7 @@ defmodule Mydia.Subtitles do
     # Check if auto-download is appropriate for high-confidence match
     if best.score >= @high_confidence_threshold do
       # Auto-download high-confidence match, through the same entry point the
-      # search modal and the player's download mutation use. It resolves the
+      # search modal uses. It resolves the
       # provider config from `best`'s provider_id instead of the relay
       # default, so this stays correct for Gestdown, SubDL or a direct
       # OpenSubtitles account, and stays a match for the "one shared entry

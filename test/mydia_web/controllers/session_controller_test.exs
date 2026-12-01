@@ -10,10 +10,8 @@ defmodule MydiaWeb.SessionControllerTest do
 
   Also carries regression coverage for T-005 / T-011: the HTTP form login
   (`POST /auth/local/login`) reached `Accounts.verify_password/2` with no
-  rate limiting at all -- the same unthrottled check the GraphQL `login`
-  mutation used (see `MydiaWeb.Schema.AuthResolverTest` for that side). See
-  `Mydia.Accounts.check_login_rate_limit/2` for the shared throttle both
-  routes now go through.
+  rate limiting at all. See `Mydia.Accounts.check_login_rate_limit/2` for the
+  throttle it now goes through.
   """
 
   use MydiaWeb.ConnCase, async: false

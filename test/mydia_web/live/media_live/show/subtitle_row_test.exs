@@ -38,8 +38,6 @@ defmodule MydiaWeb.MediaLive.Show.SubtitleRowTest do
     render_component(&Components.episode_file_row/1,
       file: file(),
       episode: %{id: "ep-1", title: "Sundae", season_number: 2, episode_number: 3},
-      player_enabled: false,
-      transcode_jobs: [],
       subtitle_tracks: tracks
     )
   end
@@ -71,7 +69,6 @@ defmodule MydiaWeb.MediaLive.Show.SubtitleRowTest do
         render_component(&Components.media_files_section/1,
           media_item: %{type: "movie", media_files: [file()]},
           refreshing_file_metadata: false,
-          transcode_jobs: %{},
           media_file_subtitle_tracks: %{}
         )
 
@@ -88,7 +85,6 @@ defmodule MydiaWeb.MediaLive.Show.SubtitleRowTest do
         render_component(&Components.media_files_section/1,
           media_item: %{type: "movie", media_files: [file()]},
           refreshing_file_metadata: false,
-          transcode_jobs: %{},
           media_file_subtitle_tracks: %{"mf-1" => [track("es")]}
         )
 
@@ -108,7 +104,6 @@ defmodule MydiaWeb.MediaLive.Show.SubtitleRowTest do
         render_component(&Components.media_files_section/1,
           media_item: %{type: "tv_show", media_files: [file()], episodes: []},
           refreshing_file_metadata: false,
-          transcode_jobs: %{},
           media_file_subtitle_tracks: %{}
         )
 

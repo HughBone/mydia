@@ -125,18 +125,6 @@ defmodule Mydia.Subtitles.TrackSettings do
     |> Ecto.Changeset.add_error(:media_file_id, "does not exist")
   end
 
-  @doc "Every stored offset for a media file, keyed by `track_ref`."
-  @spec offsets_for_media_file(binary()) :: %{String.t() => integer()}
-  def offsets_for_media_file(media_file_id) do
-    TrackSetting
-    |> where([s], s.media_file_id == ^media_file_id)
-    |> select([s], {s.track_ref, s.offset_ms})
-    |> Repo.all()
-    |> Map.new()
-  rescue
-    Ecto.Query.CastError -> %{}
-  end
-
   @doc "Every stored resync outcome for a media file, keyed by `track_ref`."
   @spec resync_states_for_media_file(binary()) :: %{String.t() => String.t()}
   def resync_states_for_media_file(media_file_id) do

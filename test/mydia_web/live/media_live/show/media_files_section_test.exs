@@ -19,8 +19,7 @@ defmodule MydiaWeb.MediaLive.Show.MediaFilesSectionTest do
   defp section_html(media_item) do
     render_component(&Components.media_files_section/1,
       media_item: media_item,
-      refreshing_file_metadata: false,
-      transcode_jobs: %{}
+      refreshing_file_metadata: false
     )
   end
 

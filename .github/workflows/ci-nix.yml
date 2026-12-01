@@ -42,13 +42,11 @@ jobs:
       - name: Assert the master pin refresh against its stubs
         run: ./scripts/tests/ci-nix-pin-test.sh
 
-  # Combines Flutter pin checks, BEAM pin checks, and generated-artifact
-  # freshness onto one Nix/Cachix setup instead of provisioning three separate
-  # runners on every PR.
+  # Combines BEAM pin checks and generated-artifact freshness onto one
+  # Nix/Cachix setup instead of provisioning separate runners on every PR.
   #
-  # Note for editors: this file is in scope for both the Flutter and BEAM pin
-  # scans below, so do not write a version literal near those names in comments
-  # or code here.
+  # Note for editors: this file is in scope for the BEAM pin scan below, so do
+  # not write a version literal near those names in comments or code here.
   pins-and-freshness:
     name: Check / Pins & Freshness
     runs-on: ubuntu-latest

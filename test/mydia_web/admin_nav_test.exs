@@ -4,10 +4,8 @@ defmodule MydiaWeb.AdminNavTest do
   legacy `/admin/config/*` redirects.
   """
 
-  # disable_player/0 and the import-lists flag both mutate application env.
+  # The import-lists flag mutates application env.
   use ExUnit.Case, async: false
-
-  import Mydia.PlayerHelpers
 
   alias MydiaWeb.AdminNav
   alias MydiaWeb.AdminNav.Page
@@ -31,10 +29,9 @@ defmodule MydiaWeb.AdminNavTest do
       assert AdminNav.pages() |> Enum.map(& &1.hub) |> Enum.dedup() == hub_keys
     end
 
-    test "every hub has a page no feature flag can hide" do
+    test "every hub has a page" do
       for %{key: hub} <- AdminNav.hubs() do
-        assert Enum.any?(AdminNav.pages(), &(&1.hub == hub and is_nil(&1.requires))),
-               "#{hub} would render as an empty group when its gated pages are off"
+        assert AdminNav.visible_pages(hub) != [], "#{hub} would render as an empty group"
       end
     end
 
@@ -69,25 +66,6 @@ defmodule MydiaWeb.AdminNavTest do
 
       assert unregistered == [],
              "add these to MydiaWeb.AdminNav, or to unlisted?/1 here: #{inspect(unregistered)}"
-    end
-  end
-
-  describe "visible_pages/1" do
-    test "shows player pages when the player is on" do
-      keys = hub_keys(:system)
-
-      assert :dashboard in keys
-      assert :remote_access in keys
-    end
-
-    test "hides player pages when the player is off" do
-      disable_player()
-
-      keys = hub_keys(:system)
-
-      refute :dashboard in keys
-      refute :remote_access in keys
-      assert :status in keys
     end
   end
 
@@ -127,8 +105,6 @@ defmodule MydiaWeb.AdminNavTest do
       assert AdminNav.page_for_path("/admin/import-lists") == nil
     end
   end
-
-  defp hub_keys(hub), do: hub |> AdminNav.visible_pages() |> Enum.map(& &1.key)
 
   # ErrorTracker mounts its own live routes under /admin/errors,
   # /admin/import-lists is an Acquisition page that keeps its admin-only URL.

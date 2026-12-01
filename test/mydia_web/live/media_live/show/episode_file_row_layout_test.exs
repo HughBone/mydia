@@ -61,9 +61,7 @@ defmodule MydiaWeb.MediaLive.Show.EpisodeFileRowLayoutTest do
       season_number: 1,
       episodes: [episode(media_files: [media_file()])],
       expanded?: true,
-      expanded_episodes: MapSet.new(["ep-1"]),
-      player_enabled: true,
-      segment_detection_available: false
+      expanded_episodes: MapSet.new(["ep-1"])
     )
   end
 

@@ -44,7 +44,6 @@ defmodule MydiaWeb.Features.AdminMobileCardsTest do
     resize(session, 390, 844)
     visit_liveview(session, "/admin/indexers")
 
-    assert style(session, "#flaresolverr", "borderTopWidth") == "1px"
     assert style(session, "#admin-page-body", "borderTopWidth") == "1px"
     refute style(session, "#admin-page-body", "backgroundColor") == "rgba(0, 0, 0, 0)"
   end

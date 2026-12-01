@@ -46,8 +46,8 @@ defmodule Mydia.Storage.FlowTest do
       set: [analyzed_at: nil, codec: nil, size: nil]
     )
 
-    {_user, token} = MydiaWeb.AuthHelpers.create_user_and_token()
-    %{library_path: library_path, media_file: file, loc: loc, token: token}
+    {user, token} = MydiaWeb.AuthHelpers.create_user_and_token()
+    %{library_path: library_path, media_file: file, loc: loc, token: token, user: user}
   end
 
   defp scan(library_path),
@@ -67,9 +67,8 @@ defmodule Mydia.Storage.FlowTest do
 
     conn =
       ctx.conn
-      |> put_req_header("authorization", "Bearer #{ctx.token}")
       |> put_req_header("range", "bytes=0-99")
-      |> get("/api/v1/stream/file/#{row.id}")
+      |> get(MydiaWeb.StreamLink.path(ctx.user.id, analyzed))
 
     assert conn.status == 206
     assert byte_size(conn.resp_body) == 100

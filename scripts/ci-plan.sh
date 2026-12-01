@@ -55,7 +55,7 @@
 #   ignored rather than allowed to break the map.
 #
 # group: the check family, from the name prefix (sqlite, postgres, lint,
-#   rust, relay, server, nixos, other), for aggregators that filter results.
+#   rust, relay, nixos, other), for aggregators that filter results.
 #
 # An evaluation error on any attribute fails the plan with a ::error::
 # annotation naming it.
@@ -94,7 +94,6 @@ jq -c -n --arg system "$system" \
   def group:
     if test("^test-sqlite-") then "sqlite"
     elif test("^test-postgres-") then "postgres"
-    elif test("^rust-server-") then "server"
     elif test("^rust-") then "rust"
     elif test("^relay-") then "relay"
     elif test("^nixos-") then "nixos"

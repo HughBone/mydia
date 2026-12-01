@@ -211,15 +211,11 @@ defmodule Mydia.Downloads.BuiltIn.Settings do
   def disruptive_change(params, %Config{} = running, opts) do
     params = stringify_keys(params)
 
-    cond do
-      turns_off?(params["enabled"], running, opts) ->
-        case active_download_count() do
-          0 -> nil
-          count -> {:disable, count}
-        end
-
-      true ->
-        nil
+    if turns_off?(params["enabled"], running, opts) do
+      case active_download_count() do
+        0 -> nil
+        count -> {:disable, count}
+      end
     end
   end
 

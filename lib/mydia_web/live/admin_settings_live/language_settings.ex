@@ -4,18 +4,13 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageSettings do
   writes.
 
   Every language setting is grouped here whichever config section owns its
-  key, so download audio, playback audio, subtitles and the metadata language
-  sit together. The keys keep their sections, and each row is written with its
-  own section as the category.
+  key, so download audio, subtitles and the metadata language sit together.
+  The keys keep their sections, and each row is written with its own section
+  as the category.
 
   Download audio (`downloads.audio_language`) decides which releases search
-  prefers. Playback audio (`streaming.audio_language`) decides which track
-  plays. They are separate settings on purpose.
-
-  Download subtitles (`downloads.subtitle_language`) decides which subtitles
-  get fetched and seeds subtitle search. Playback subtitles
-  (`streaming.subtitle_language`) decides which track switches on for a show
-  nobody has chosen for. They are separate settings on purpose.
+  prefers. Download subtitles (`downloads.subtitle_language`) decides which
+  subtitles get fetched and seeds subtitle search.
   """
 
   alias Mydia.Metadata.LanguageCode
@@ -23,16 +18,13 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageSettings do
 
   @env_vars %{
     "downloads.audio_language" => "DOWNLOAD_AUDIO_LANGUAGE",
-    "streaming.audio_language" => "AUDIO_LANGUAGE",
-    "streaming.prefer_default_audio_track" => "PREFER_DEFAULT_AUDIO_TRACK",
     "downloads.subtitle_language" => "DOWNLOAD_SUBTITLE_LANGUAGE",
-    "streaming.subtitle_language" => "SUBTITLE_PLAYBACK_LANGUAGE",
     "metadata.language" => "METADATA_LANGUAGE",
     "ui.default_locale" => "DEFAULT_UI_LANGUAGE"
   }
 
   # The name downloads.subtitle_language shipped under while it lived in the
-  # streaming section. Mydia.Config.Loader still reads it and it still means
+  # old streaming section. Mydia.Config.Loader still reads it and it still means
   # acquisition, so the row it controls has to show the ENV badge and lock:
   # otherwise the row would look editable while the variable silently
   # outranks anything written from here.
@@ -54,10 +46,7 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageSettings do
 
     %{
       "downloads.audio_language" => config.downloads.audio_language,
-      "streaming.audio_language" => config.streaming.audio_language || [],
-      "streaming.prefer_default_audio_track" => config.streaming.prefer_default_audio_track,
       "downloads.subtitle_language" => config.downloads.subtitle_language || [],
-      "streaming.subtitle_language" => config.streaming.subtitle_language || [],
       "metadata.language" => config.metadata.language,
       "ui.default_locale" => ui_default_locale(config)
     }
@@ -92,10 +81,7 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageSettings do
 
   A key is written only when it is not locked by an environment variable and
   differs from its resolved value: a write that only repeats the value on
-  screen would pin a YAML or default value into the database layer. Playback
-  subtitles may be written as an empty list, which stores "" and reads back as
-  `[]`, because "no automatic subtitle" is a real setting rather than an absent
-  one. All the writes from one call happen inside a single transaction: a value
+  screen would pin a YAML or default value into the database layer. All the writes from one call happen inside a single transaction: a value
   that fails to parse, or a write that fails, rolls back everything else this
   call would have written rather than leaving a partial save. Returns the keys
   written, empty when nothing changed.
@@ -140,8 +126,7 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageSettings do
   end
 
   # The field(s) a form change actually names. `_target`, when the browser
-  # supplies it, is the changed field's name path (e.g. `["playback_audio",
-  # "preferred"]` for a nested input named `playback_audio[preferred]`); its
+  # supplies it, is the changed field's name path (e.g. `["ui_language"]`); its
   # first segment is the field this change is about, and every other field in
   # `params` is that same form's current (possibly uncommitted) state, not
   # this change. Without `_target`, every present field is used, matching the
@@ -153,12 +138,10 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageSettings do
 
   # The "More languages" picker is a separate form field from the chip
   # checkboxes it feeds, so a change fired from it targets
-  # "subtitle_language_add" (or "subtitle_playback_language_add") while the
-  # value it should parse lives under "subtitle_language" (or
-  # "subtitle_playback_language"). Route it there; every other target names
-  # its own field already.
+  # "subtitle_language_add" while the value it should parse lives under
+  # "subtitle_language". Route it there; every other target names its own
+  # field already.
   defp field_for_target("subtitle_language_add"), do: "subtitle_language"
-  defp field_for_target("subtitle_playback_language_add"), do: "subtitle_playback_language"
   defp field_for_target(field), do: field
 
   @doc """
@@ -205,59 +188,24 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageSettings do
       else: [{"ui.default_locale", :invalid}]
   end
 
-  defp parse({"playback_audio", %{"preferred" => preferred} = pair}, _params)
-       when is_binary(preferred) and preferred != "" do
-    fallback = Map.get(pair, "fallback", "")
-    languages = if fallback in ["", preferred], do: [preferred], else: [preferred, fallback]
-
-    if Enum.all?(languages, &audio_choice?/1),
-      do: [{"streaming.audio_language", languages}],
-      else: [{"streaming.audio_language", :invalid}]
-  end
-
-  defp parse({"prefer_default_audio_track", flag}, _params) when flag in ["true", "false"],
-    do: [{"streaming.prefer_default_audio_track", flag == "true"}]
-
-  # Acquisition subtitles: the chips and picker that seed subtitle search,
-  # writing the downloads key. Playback subtitles below write the streaming
-  # key; each row submits under its own field names.
+  # Acquisition subtitles: the chips and picker that seed subtitle search.
   defp parse({"subtitle_language", codes}, params) when is_list(codes),
-    do:
-      parse_subtitle_languages(
-        codes,
-        params["subtitle_language_add"],
-        "downloads.subtitle_language",
-        :keep
-      )
-
-  defp parse({"subtitle_playback_language", codes}, params) when is_list(codes),
-    do:
-      parse_subtitle_languages(
-        codes,
-        params["subtitle_playback_language_add"],
-        "streaming.subtitle_language",
-        :store_empty
-      )
+    do: parse_subtitle_languages(codes, params["subtitle_language_add"])
 
   defp parse(_field, _params), do: []
 
-  # Shared by both subtitle rows: they differ only in the field names they
-  # submit under, the key they write, and what an empty selection means.
-  #
-  # `on_empty` is `:keep` where the setting must name a language, so a row
-  # whose chips are all gone leaves the key alone rather than pinning "" into
-  # the database, and `:store_empty` where empty is a real state, so the row
-  # can write "no automatic subtitle" back. An empty list encodes to "", which
-  # `Mydia.Config.Schema.Paths` reads as unset and `get_config/2` hands back as
-  # the `[]` every list-shaped consumer expects.
-  defp parse_subtitle_languages(codes, added, key, on_empty) do
+  # A row whose chips are all gone leaves the key alone rather than pinning ""
+  # into the database: the setting must name a language.
+  defp parse_subtitle_languages(codes, added) do
+    key = "downloads.subtitle_language"
+
     languages =
       (codes ++ List.wrap(added))
       |> Enum.reject(&(&1 in [nil, ""]))
       |> Enum.uniq()
 
     cond do
-      languages == [] -> if on_empty == :store_empty, do: [{key, []}], else: []
+      languages == [] -> []
       Enum.all?(languages, &LanguageCode.known?/1) -> [{key, languages}]
       true -> [{key, :invalid}]
     end
@@ -268,10 +216,8 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageSettings do
   # Chips submit in display order, not preference order. Keep the configured
   # order for languages that stay and append new ones, so an unrelated change
   # on the form never rewrites a YAML or default list just by reordering it.
-  # Both subtitle rows are chip rows, so both keys get this.
-  defp keep_order(key, current, submitted)
-       when key in ["downloads.subtitle_language", "streaming.subtitle_language"] and
-              is_list(submitted) do
+  defp keep_order("downloads.subtitle_language", current, submitted)
+       when is_list(submitted) do
     Enum.filter(current, &(&1 in submitted)) ++ Enum.reject(submitted, &(&1 in current))
   end
 
@@ -281,7 +227,6 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageSettings do
   defp encode(value), do: to_string(value)
 
   defp category("downloads." <> _), do: :downloads
-  defp category("streaming." <> _), do: :streaming
   defp category("metadata." <> _), do: :metadata
   defp category("ui." <> _), do: :ui
 end

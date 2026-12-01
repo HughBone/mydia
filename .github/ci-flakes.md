@@ -64,73 +64,20 @@ Also note `cancel-in-progress: true` in that workflow's concurrency group: pushi
 a new commit cancels the in-flight run, so a `gh pr checks --watch` started on the
 old head exits with a truncated view. Re-watch after each push.
 
-## Nine checks are required, and most are still advisory
+## Three checks are required
 
 The Master ruleset (`gh api repos/getmydia/mydia/rulesets/9740184`) requires
-nine status checks:
+three status checks:
 
 ```text
-Test, Test / PostgreSQL, Test / E2E Browser, Site build,
-Load lanes (ios), Load lanes (android), Build / Web, Test / Player,
-Test / Player E2E
+Test, Test / PostgreSQL, Test / E2E Browser
 ```
-
-Everything else is still advisory, including `Build / Android`, `Build / Linux`,
-`Build / macOS`, `Build / Windows`, `Flatpak / Build`, `Rust`, every `Check / *`,
-and the lockfile scanners. A break visible only to those still merges.
-
-`Build / Web` and `Test / Player` were promoted 2026-08-31, and the two jobs with
-catalogued hang and network-block modes -- `Build / Linux` and `Flatpak / Build`
--- were deliberately left out. Requiring either would trade a merge hole for a
-merge deadlock.
 
 Under Nix CI that list understates what blocks. `Test` and `Test / PostgreSQL`
 gate on `Nix / Checks`, which fails when any leg of the check matrix fails,
 because a matrix leg's result is not addressable through `needs`. So every
 flake check blocks merge through `Test`, whatever its own context name says:
-the Rust checks, `guards`, `player-linux` and `player-icons` included. That is
-deliberate. The hang and network-block modes that kept `Build / Linux` out of
-the list belonged to the runner job; `player-linux` builds offline in the
-sandbox, and a check that passes once is cached. `Build / Linux` and
-`Check / Web icons` stay out of the ruleset because `Test` already carries
-them. `Build / Android`, `Build / macOS`, `Build / Windows` and
-`Flatpak / Build` are not flake checks and remain advisory.
-
-`Test / Player E2E` was promoted 2026-09-16. It had been green on 63 of 63 master
-pushes before PR #832 merged it red, and it stayed red for a day because nothing
-blocked on it. Since Nix CI phase 2 it is an aggregator in `ci.yml` over the
-`player-e2e` VM check, so it reports on every PR like the other aggregators,
-and the Docker-compose workflow it used to name is gone.
-
-### Why the list was short, and what changed
-
-GitHub required-status-checks block forever on a context that never reports.
-`ci-player.yml` used to filter on paths at the *workflow* level, so on a PR
-touching no `player/**` file the workflow never started and `Build / Web` never
-registered. The short required list was the workaround.
-
-The filter then moved into a `changes` job inside the workflow, so every job
-always reported, concluding in a few seconds with its steps skipped when nothing
-relevant changed. That is what made the two contexts requirable. Its gating
-conditions were step-level, never job-level: a job-level `if:` concludes the job
-`skipped`, and whether a ruleset counts a skipped required check as satisfied is
-configuration-dependent.
-
-Since Nix CI phase 2, `Test / Player`, `Test / Player E2E` and `Build / Web`
-(and `Build / Linux`, `Check / Web icons`) are aggregators in `ci.yml`, and `Build / Android` is a
-plain `ci.yml` job with no `needs` that runs on every PR. `ci.yml`'s build jobs
-carry non-required names and conclude `skipped` when every check is already
-cached (an empty matrix); the required names sit on aggregator jobs with
-`if: always()` that conclude success or failure. The
-`Guard the required-check aggregators` step in `ci.yml` is the safety net. What
-is left of `ci-player.yml` holds no required context, so it is
-`paths:`-filtered at the workflow level again; never move a required name back
-into it.
-
-Measured behaviour on real PRs under the `changes` job: on one touching
-`native/`, `Build / Web` ran 4m17s and `Test / Player` 12m57s. On one touching
-only `site/`, they reported `pass` in 2s and 4s. Under Nix CI, a PR that does
-not touch what a player check reads finds it cached.
+the Rust checks and `guards` included. That is deliberate.
 
 ### The failure that prompted all of this
 
@@ -262,51 +209,6 @@ every narinfo lookup. With no binary cache at either layer, every job re-fetches
 every crate from crates.io and gets rate-limited. Do not budget more than one
 re-run on this until the FlakeHub auth is fixed; that is the actual repair.
 
-**Flatpak / Build and code.videolan.org.** The manifest fetches libplacebo
-straight from VideoLAN's GitLab, which has timed out from Actions runners
-(`Failed to connect to code.videolan.org port 443`). Re-running does not clear that
-mode.
-
-This recovered as of 2026-08-22, verified on PR #533, and #507 passed it in 11m58s
-on 2026-08-19, so do not assume the check is red. Treat a red `Flatpak / Build` as
-a real signal and read the log; only the
-`Failed to connect to code.videolan.org port 443` signature is this mode. The
-underlying fragility is untouched, since the manifest still pulls libplacebo from
-that single host (`player/flatpak/dev.mydia.player.yml:79`). Tracked in
-getmydia/mydia#534.
-
-The same job has a second, genuinely transient mode further along.
-`player/flatpak/smoke-test.sh` runs the built Flatpak under Xvfb and asserts it
-survives 10 seconds. It can report `::error::Player exited within 10 seconds` with
-only environmental noise (`libEGL warning: DRI3 error`,
-`libsecret_error: KeyringLocked`) and no Dart exception. That script exists to
-catch unresolvable shared libraries, `libmpv` above all, so if the log has no
-`error while loading shared libraries` or `cannot open shared object`, it did not
-catch what it is there to catch. The two modes are sequential, so clearing the
-first can expose the second; be willing to re-run twice.
-
-**Build / Linux could hang indefinitely on "Install Linux dependencies".**
-Historical: `Build / Linux` is now an aggregator over the `player-linux` Nix
-check, which installs nothing with apt, so this mode is gone from it. It still
-applies to any job that runs `apt-get install`, such as the Flatpak jobs. Seen
-2026-08-19 on PR #507, where the job sat in that step for 90+ minutes while
-Windows (11m), macOS (13m) and Android (17m) all finished. Master's `Build / Linux`
-completes in about 6.5 minutes, which is the comparison that identifies it. It
-never fails on its own, so it will not trip a wait-for-failure loop and will sit
-until the 6-hour job timeout. Recovery is `gh run cancel <id>`, poll until
-`status=completed`, then `gh run rerun <id> --failed`; the rerun passed in 9m4s.
-Check the in-progress step name before assuming a long job is doing work:
-
-```bash
-gh api repos/getmydia/mydia/actions/jobs/<job-id> --jq '.steps[] | select(.status=="in_progress") | .name'
-```
-
-The same hang hit `Flatpak / Validate metadata` on "Install validators" for two
-hours on PR #509 while the other 14 checks passed. `updated_at` on the job stayed
-frozen at one minute after `started_at`, which is the cheapest tell that nothing is
-running, and master's copy of the same job succeeded an hour into the hang. Treat
-any "Install <deps>" step as the suspect when a job outlives its siblings.
-
 **Test dies building a wasm plugin, with no error text at all.** Seen 2026-08-28
 on PR #593, when `Test` was still a single job and its `Test (SQLite) under
 devenv` step printed
@@ -329,21 +231,6 @@ input. Re-running cleared it and the
 same SHA then compiled both plugins fine. Check the diff for `native/`, `*.rs`,
 `Cargo*`, `priv/plugins/` or `*.nix` first; if it touches none of them, it cannot
 have affected the wasip2 component build.
-
-**Setup Flutter fails in about 25s with `Process completed with exit code 35`**, on
-any `ci-player.yml` job (today the Windows and macOS builds; `Build / Web` was
-one until it moved to the `player-web` Nix check). Seen 2026-08-30 on PR #621.
-`subosito/flutter-action@v2` shells out to curl to fetch the SDK, and exit 35 is
-`CURLE_SSL_CONNECT_ERROR`, a TLS handshake failure against the download host. The
-job dies before `flutter pub get`, so every later step shows `skipped` and the
-surface reading is "the whole build was skipped" rather than "one download
-failed". The tell is the runtime, since a real build takes minutes.
-Get the per-step breakdown before reading logs, which works while the run is still
-going:
-
-```bash
-gh api repos/getmydia/mydia/actions/jobs/<job-id> --jq '.steps[] | "\(.conclusion // .status)\t\(.name)"'
-```
 
 ## Elixir test flakes
 
@@ -654,21 +541,6 @@ regex diff, a single failure in 9406. That one took two re-runs to go green, and
 the first red was a different flake (the silent wasm-plugin exit 1 above). Two reds
 in a row on `Test` are not automatically a real failure; compare the signatures.
 
-**`Streaming.AudioTrackSelectorTest`**, where all five `resolved_languages/2` tests
-fail together, each asserting a list and getting `[]`, or `nil` from
-`Enum.find_index`. **Fixed 2026-09-21.** `configured()` reads process-global
-`Mydia.Config.get()`, and the culprit was `setup_runtime_config/1` in
-`media_import_test.exs` and `download_monitor_test.exs`, both async, which
-installed a `Mydia.Config.Schema` literal naming only eight sections. Every
-other section, `:streaming` included, was `nil` while it was installed, so
-`configured()` fell through to its `{[], false}` fallback. The DownloadMonitor
-helper now starts from `Mydia.Config.Schema.defaults()` in a sync module, and
-`media_import_test.exs` no longer writes the global at all: its only callers
-were two placeholder tests that asserted nothing. The same leak explains a one-off
-`BadMapError` on `.streaming` in the since-deleted
-`MediaItemAudioLanguagesTest`. Confirmed flaky on PR #488, a player-only Dart
-diff with zero Elixir.
-
 **`Jobs.DownloadMonitorTest`**, "does NOT mark downloads missing when their
 client is unreachable", `assert is_nil(updated.error_message)`. **Fixed
 2026-09-21.** Same helper, other half: another async module's
@@ -762,21 +634,6 @@ failing when re-run alone, which normally rules out flakiness; the cause was loa
 average 43 from a concurrent agent plus `./dev mix compile --force`. Check `uptime`
 before concluding a `render_async` failure is real, and trust the CI job over a
 loaded local box.
-
-## Rust (`native/mydia_p2p_core`)
-
-**`an_unreachable_dial_does_not_block_other_commands`**
-(`tests/on_demand_dial.rs`), `a black-holed peer should not connect`.
-**Fixed 2026-09-21**, twice that day on a docs diff and a fastlane bump. The
-"unreachable" node ID came from the fixed key `[7u8; 32]`, and
-`a_stale_connection_closing_does_not_report_a_live_peer_as_gone` in
-`src/lib.rs`, which `cargo test` runs seconds earlier, gave a live `Host` those
-same bytes. These hosts use the public relay and discovery, so the dial found
-it and connected. Test keys that touch the network are now random per run: a
-fixed one is shared with every CI job and local run online at that moment.
-The `src/lib.rs` test itself timed out on its first dial once (2026-09-13); it
-now also waits for the first client before starting the second under the same
-key.
 
 ## E2E
 
@@ -878,68 +735,6 @@ Any E2E failure where a probe reports a missing element on a page you can see
 renders it is worth checking this way first: count the server renders for that
 test. Fixed by making `login/3` wait for its redirect and by moving the suite
 onto `visit_liveview/3`, which fails naming the page the browser is actually on.
-
-## Player E2E (`Test / Player E2E`)
-
-The `player-e2e` VM test is a blocking check, so a flake in it reds every
-aggregator, not only its own context. Its build log carries the client's
-output as it runs, and on failure the relay, server and seed journals.
-
-**`Failed host lookup: 'server' (OS Error: ... errno = -11)`** from the app
-under test, inside the client VM. errno -11 is `EAI_AGAIN`, a temporary
-resolver failure: Dart's lookup goes through glibc to the guest's nscd, and
-a name in `/etc/hosts` should never need a retry. Seen twice in one local
-run on 2026-11-21 (the test retried and passed), never in the runs after.
-Mitigated rather than explained: the client's `MYDIA_URL` and `RELAY_URL`,
-and the server's `METADATA_RELAY_URL`, now use the nodes' VLAN addresses
-(`nodes.<name>.networking.primaryIPAddress` in `nix/tests/player-e2e.nix`),
-so nothing in the test resolves a host name. If a lookup failure comes back,
-something new is resolving a name: find it in the client log before
-rerunning.
-
-## Player (`Test / Player`)
-
-### A Hive test times out after 30 seconds, and only in CI
-
-CI runs the whole player suite as one very_good-style bundle in one isolate
-(the `player-test` check), so Hive's
-global state carries over from file to file. Hive keeps a table of boxes
-being opened, keyed by name and not by path, and any later `openBox` of
-that name waits on the pending entry. A `testWidgets` case that starts an
-`openBox` without overriding its provider starts it in the fake async zone.
-If an earlier file left Hive initialised on a real directory, the open waits
-for file IO that the fake zone never resumes, the entry never clears, and
-the next test to open that box hangs until its timeout. It passes locally,
-both alone and under `./dev player test`, because neither run has the earlier
-`Hive.init`.
-
-On 2026-11-20 that was `open_files_library_boxes_test.dart`, stuck on
-`playback_progress`, which the real `AppShell` opens through
-`sourceProgressFlushProvider` as soon as it mounts. It failed on master too.
-The fix is `noProgressFlushOverride` (`test/test_utils/no_downloads.dart`)
-in every test that mounts the real shell, the router tests and the `MyApp`
-ones alike. `sourceProgressFlushProvider` also skips its startup flush when
-`thirdPartySourcesProvider` is empty, avoiding unnecessary startup disk box opens.
-
-The same race produced an intermittent 10-minute hang, then a cascade of
-10-minute hangs: `player_screen_mac_surface_test.dart` opens `video_scaling`
-inside `tester.runAsync`, and an earlier PlayerScreen test had left that
-open pending through `VideoScalingPrefs`, which used to open its box lazily.
-A `runAsync` that never returns wedges the test binding, because every later
-test waits for it. It was intermittent because whether the earlier open's IO
-finishes before that test stops pumping is a real-time race.
-`VideoScalingPrefs` and `SubtitleLanguagePrefs` now use their box only once
-startup has opened it. To find which box is stuck, open
-each candidate name with `.timeout(const Duration(seconds: 3))` from the
-failing test and print the ones that time out. To see the run order, build
-the check locally (`nix build .#checks.x86_64-linux.player-test -L`): it
-bundles the files sorted by path, so the order is the same on every machine.
-
-### `source_detail_controllers_test.dart`: "next up lands after the header"
-
-Throwing `Bad state: No element`. **Fixed 2026-11-20.** The test waited a fixed
-20ms `_settle()` instead of awaiting the `nextUpEpisodeId` state transition via
-a `Completer`.
 
 ## Getting the real output
 

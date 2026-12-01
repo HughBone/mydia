@@ -1,5 +1,5 @@
 defmodule MydiaWeb.MediaAccessMissingScopeTest do
-  use MydiaWeb.ConnCase, async: true
+  use Mydia.DataCase, async: true
 
   import Mydia.MediaFixtures
 
@@ -11,25 +11,17 @@ defmodule MydiaWeb.MediaAccessMissingScopeTest do
     MissingScopeProbe.attach()
   end
 
-  test "a conn with no scope is denied and the gap is reported", %{conn: conn} do
-    file = media_file_fixture()
-
-    assert :denied = MediaAccess.authorize_media_file(conn, file)
-    assert_received {:missing_scope, %{stacktrace: [_ | _]}}
-  end
-
-  test "an unrestricted scope is allowed and nothing is reported", %{conn: conn} do
-    file = media_file_fixture()
-    conn = Plug.Conn.assign(conn, :current_scope, Scope.unrestricted())
-
-    assert :ok = MediaAccess.authorize_media_file(conn, file)
-    refute_received {:missing_scope, _}
-  end
-
-  test "the scope-taking variant reports a nil scope too" do
+  test "a nil scope is denied and the gap is reported" do
     file = media_file_fixture()
 
     assert :denied = MediaAccess.authorize_media_file_for_scope(nil, file)
-    assert_received {:missing_scope, _}
+    assert_received {:missing_scope, %{stacktrace: [_ | _]}}
+  end
+
+  test "an unrestricted scope is allowed and nothing is reported" do
+    file = media_file_fixture()
+
+    assert :ok = MediaAccess.authorize_media_file_for_scope(Scope.unrestricted(), file)
+    refute_received {:missing_scope, _}
   end
 end

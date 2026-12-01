@@ -139,11 +139,6 @@
   pointer-events: none;
 }
 
-/* Alpine.js x-cloak - prevents flash of unstyled content */
-[x-cloak] {
-  display: none !important;
-}
-
 /* Form input polish */
 .input:focus,
 .select:focus,

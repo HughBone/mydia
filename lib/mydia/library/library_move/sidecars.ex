@@ -1,9 +1,8 @@
 defmodule Mydia.Library.LibraryMove.Sidecars do
   @moduledoc """
   The subtitle, NFO and EDL files that sit beside a video and travel with it:
-  `glass.en.srt`, `glass.nfo` and `glass.edl` next to `glass.mkv`. An `.edl`
-  left behind would no longer match the video, and the next scan would drop
-  its commercial breaks (`Mydia.Library.EdlSidecars`).
+  `glass.en.srt`, `glass.nfo` and `glass.edl` next to `glass.mkv`. Left
+  behind, they would no longer match the video.
   """
 
   alias Mydia.Library.MediaFile

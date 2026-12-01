@@ -70,15 +70,17 @@ defmodule Mydia.Perf.KeysTest do
       capture([:absinthe, :execute, :operation, :stop])
 
       {:ok, _} =
-        Absinthe.run("query Probe { __typename }", MydiaWeb.Schema, context: %{source: :p2p})
+        Absinthe.run("query Probe { __typename }", MydiaWeb.LibrarySchema,
+          context: %{source: :api}
+        )
 
-      assert %{operation: "Probe", source: "p2p"} in drain(&Keys.graphql/1)
+      assert %{operation: "Probe", source: "api"} in drain(&Keys.graphql/1)
     end
 
     test "an unnamed operation without a source" do
       capture([:absinthe, :execute, :operation, :stop])
 
-      {:ok, _} = Absinthe.run("{ __typename }", MydiaWeb.Schema)
+      {:ok, _} = Absinthe.run("{ __typename }", MydiaWeb.LibrarySchema)
 
       assert %{operation: "anonymous", source: "unknown"} in drain(&Keys.graphql/1)
     end
@@ -157,7 +159,7 @@ defmodule Mydia.Perf.KeysTest do
     end
   end
 
-  describe "route, Oban and p2p keys" do
+  describe "route and Oban keys" do
     test "route/1 uses the route pattern" do
       assert Keys.route(%{route: "/media/:id", plug: MydiaWeb.PageController}) ==
                %{route: "/media/:id"}
@@ -187,10 +189,6 @@ defmodule Mydia.Perf.KeysTest do
 
       assert Keys.oban_job(metadata) == %{worker: "Mydia.Jobs.ExampleWorker", state: "failure"}
     end
-
-    test "p2p_request/1 uses the kind" do
-      assert Keys.p2p_request(%{kind: "graphql"}) == %{kind: "graphql"}
-    end
   end
 
   describe "unrecognised shapes" do
@@ -202,8 +200,7 @@ defmodule Mydia.Perf.KeysTest do
           :route,
           :graphql,
           :query,
-          :oban_job,
-          :p2p_request
+          :oban_job
         ] do
       test "#{fun}/1 never raises" do
         inputs = [%{}, nil, :garbage, %{socket: :nope, blueprint: :nope, stacktrace: :nope}]

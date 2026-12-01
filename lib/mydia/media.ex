@@ -61,7 +61,6 @@ defmodule Mydia.Media do
 
   defdelegate episode_bounds(media_item_id), to: Mydia.Media.Episodes
   defdelegate episode_coordinates(media_item_id), to: Mydia.Media.Episodes
-  defdelegate get_next_episode(scope, episode, opts \\ []), to: Mydia.Media.Episodes
   defdelegate create_episode(attrs \\ %{}), to: Mydia.Media.Episodes
   defdelegate update_episode(episode, attrs), to: Mydia.Media.Episodes
   defdelegate delete_episode(episode), to: Mydia.Media.Episodes
@@ -124,7 +123,6 @@ defmodule Mydia.Media do
 
   defdelegate is_favorite?(scope, user_id, media_item_id), to: Mydia.Media.Favorites
   defdelegate toggle_favorite(user_id, media_item_id), to: Mydia.Media.Favorites
-  defdelegate list_user_favorites(scope, user_id, opts \\ []), to: Mydia.Media.Favorites
 
   ## Title matching
 
@@ -134,14 +132,4 @@ defmodule Mydia.Media do
   defdelegate calculate_title_match_score(result, media_item), to: Mydia.Media.TitleMatch
   defdelegate exact_title_match?(result_title, search_title), to: Mydia.Media.TitleMatch
   defdelegate year_matches?(result_year, media_year), to: Mydia.Media.TitleMatch
-
-  ## File access
-
-  @doc "See `Mydia.Media.FileAccess.authorize/2`."
-  defdelegate authorize_media_file(scope, media_file), to: Mydia.Media.FileAccess, as: :authorize
-
-  @doc "See `Mydia.Media.FileAccess.authorize_id/2`."
-  defdelegate authorize_media_file_id(scope, media_file_id),
-    to: Mydia.Media.FileAccess,
-    as: :authorize_id
 end

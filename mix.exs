@@ -252,17 +252,12 @@ defmodule Mydia.MixProject do
       {:dns_cluster, "~> 0.3.0"},
       {:bandit, "~> 1.5"},
 
-      # CORS support for cross-origin API requests (standalone player)
-      {:corsica, "~> 2.1"},
-
-      # Rustler for the p2p NIF (native crate is on rustler 0.38.0; wasmex 0.15 needs ~> 0.38)
+      # Rustler for the subsync NIF (native crate is on rustler 0.38.0; wasmex 0.15 needs ~> 0.38)
       {:rustler, "~> 0.38", runtime: false},
 
       # GraphQL
       {:absinthe, "~> 1.7"},
       {:absinthe_plug, "~> 1.5"},
-      {:dataloader, "~> 2.0"},
-      {:absinthe_relay, "~> 1.5"},
 
       # Development & Testing
       {:ex_machina, "~> 2.8", only: :test},
@@ -288,12 +283,7 @@ defmodule Mydia.MixProject do
       setup: ["deps.get", "ecto.setup", "assets.setup", "assets.build"],
       "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
-      # Delegates to Mix.Tasks.Mydia.Graphql, which writes
-      # priv/graphql/schema.graphql (the player path is a symlink to it).
-      "schema.export": ["mydia.graphql export"],
-      # The Library API is a separate schema with its own contract, so it has its
-      # own export. `schema.export` above writes the player SDL and must not be
-      # repointed: the Rust parity gate reads that file.
+      # Writes the Library API's committed SDL contract.
       "library_schema.export": [
         "absinthe.schema.sdl --schema MydiaWeb.LibrarySchema priv/graphql/library.graphql"
       ],

@@ -34,9 +34,8 @@ defmodule MetadataRelay.Plug.Cache do
   # The only POST the relay caches. Search is the single request that spends the
   # shared SubDL key -- one key, 2000 searches a day, every install behind it --
   # and popular titles repeat heavily between users, so caching it is what makes
-  # that allowance viable. Every other POST this service answers either stores
-  # something (crash reports, feedback) or mints something new (pairing claims);
-  # serving any of those from cache would silently swallow requests. Hence an
+  # that allowance viable. Every other POST this service answers stores
+  # something (crash reports, feedback), and serving any of those from cache would silently swallow requests. Hence an
   # exact path match rather than a prefix.
   @cacheable_post "/api/v1/subtitles/search"
 
@@ -75,8 +74,8 @@ defmodule MetadataRelay.Plug.Cache do
 
   @impl true
   def call(%Plug.Conn{method: "GET", request_path: path} = conn, _opts)
-      when path in ["/health", "/stats", "/metrics", "/client-config", "/ip"] do
-    # Skip caching for health/stats/metrics/client-config endpoints. These are
+      when path in ["/health", "/stats", "/metrics", "/ip"] do
+    # Skip caching for health/stats/metrics endpoints. These are
     # answered from local constants or process state, so the ETS cache would
     # only add a copy of data that is already free to produce. /ip is the
     # caller's own address, so caching it would serve one caller's address to all.
@@ -87,12 +86,6 @@ defmodule MetadataRelay.Plug.Cache do
   def call(%Plug.Conn{method: "GET", request_path: "/backup/v1" <> _rest} = conn, _opts) do
     # Never cache backup reads: they are signed per request, per member, and
     # carry ciphertext and envelopes that must not be served to anyone else.
-    conn
-  end
-
-  @impl true
-  def call(%Plug.Conn{method: "GET", request_path: "/pairing" <> _rest} = conn, _opts) do
-    # Skip caching for pairing endpoints (dynamic data, rate limited)
     conn
   end
 

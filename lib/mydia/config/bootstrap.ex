@@ -22,10 +22,7 @@ defmodule Mydia.Config.Bootstrap do
   Before this child existed there was no second merge at all. The pre-supervisor
   load rescued Ecto's "repo not started" error into an empty database layer, and
   the only `Loader.reload/0` callers were three save handlers, so a setting saved
-  in the admin UI worked until the next restart and then silently reverted. The
-  FlareSolverr row is where that surfaced: its badge read the `ConfigSetting`
-  rows directly and said Enabled while the client read the cached config and
-  answered "FlareSolverr is disabled".
+  in the admin UI worked until the next restart and then silently reverted.
 
   Work happens synchronously in `init/1`, which then returns `:ignore`, so no
   process lingers. This mirrors `Mydia.Release.MigrationBackup`.

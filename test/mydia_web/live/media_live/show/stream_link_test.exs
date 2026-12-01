@@ -99,8 +99,6 @@ defmodule MydiaWeb.MediaLive.Show.StreamLinkTest do
         episodes: [episode],
         expanded?: true,
         expanded_episodes: MapSet.new(["ep-1"]),
-        player_enabled: false,
-        segment_detection_available: false,
         current_user_id: user_id
       )
 

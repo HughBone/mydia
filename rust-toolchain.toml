@@ -19,11 +19,7 @@
 # host's wasmtime does not implement fails to instantiate at runtime, so a
 # channel bump moves both sides and needs the plugin tests re-run.
 #
-# `targets` deliberately lists only wasm32-wasip2. The four Android targets are
-# installed on demand by cargokit's prepare(); listing them here would make
-# every plain `cargo` call in the repo download four extra standard libraries.
-# wasm32-unknown-unknown is absent because only devenv wants it, and devenv
-# takes its targets from Nix rather than from rustup.
+# `targets` lists only wasm32-wasip2, the bundled plugins' target.
 [toolchain]
 channel = "1.96.0"
 profile = "minimal"

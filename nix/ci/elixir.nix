@@ -145,7 +145,6 @@
             # Rustler's default load path, priv/native/<crate>.so (no lib
             # prefix), as the Dockerfile copies them.
             mkdir -p priv/native priv/plugins
-            cp ${ciInternal.nifs-mydia_p2p}/lib/libmydia_p2p.so priv/native/mydia_p2p.so
             cp ${ciInternal.nifs-mydia_subsync}/lib/libmydia_subsync.so priv/native/mydia_subsync.so
             cp ${ciInternal.pluginWasm}/*.wasm priv/plugins/
             chmod u+w priv/native/* priv/plugins/*.wasm
@@ -153,11 +152,11 @@
             mix compile --warnings-as-errors --no-deps-check
 
             # Rustler's on_load fails the module load when the NIF does not
-            # load, so this proves both NIFs load from priv/native. Plain
+            # load, so this proves the NIF loads from priv/native. Plain
             # elixir rather than `mix run`, which would evaluate
             # config/runtime.exs and log about it.
             ERL_LIBS=$PWD/_build/test/lib:$ERL_LIBS elixir -e '
-              for m <- [Mydia.P2p, Mydia.Subsync] do
+              for m <- [Mydia.Subsync] do
                 {:module, ^m} = Code.ensure_loaded(m)
                 IO.puts("#{inspect(m)}: NIF loaded from #{Application.app_dir(:mydia, "priv/native")}")
               end'

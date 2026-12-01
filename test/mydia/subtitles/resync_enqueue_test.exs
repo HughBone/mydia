@@ -12,8 +12,7 @@ defmodule Mydia.Subtitles.ResyncEnqueueTest do
     # The app skips Oban in test (engine: false), so Oban.insert cannot be
     # resolved from inside Mydia.Subtitles.ResyncEnqueue.enqueue/2. Start an
     # isolated, manual-mode instance so enqueues land somewhere
-    # assert_enqueued/all_enqueued can see them. Same pattern as
-    # test/mydia/jobs/segment_detection_test.exs.
+    # assert_enqueued/all_enqueued can see them.
     engine = if Mydia.DB.postgres?(), do: Oban.Engines.Basic, else: Oban.Engines.Lite
     start_supervised!({Oban, repo: Mydia.Repo, engine: engine, testing: :manual})
 

@@ -47,9 +47,6 @@ defmodule Mydia.Application do
     # Suppress logger output in CLI mode
     if cli_mode?(), do: Logger.configure(level: :error)
 
-    # Create ETS tables before supervision tree for O(1) token lookups
-    create_ets_tables()
-
     # Load and validate configuration at startup
     config = load_config!()
 
@@ -61,9 +58,6 @@ defmodule Mydia.Application do
     # it is a pass-through. Keyword.put keeps any other default options.
     Mydia.Net.Proxy.refresh(config)
     Req.default_options(Keyword.put(Req.default_options(), :adapter, Mydia.Net.ProxyAdapter))
-
-    # One line saying what ENABLE_PLAYER left out, before anything starts.
-    Mydia.Player.log_boot_state()
 
     children = children()
 
@@ -153,8 +147,6 @@ defmodule Mydia.Application do
         # Checks for a newer Mydia release 10-60 minutes after boot.
         # enqueue_after_boot/0 never raises.
         Mydia.Jobs.UpdateCheck.enqueue_after_boot()
-        # Clean up stale HLS session directories
-        cleanup_stale_hls_sessions()
       end
 
       {:ok, pid}
@@ -250,8 +242,6 @@ defmodule Mydia.Application do
         Mydia.Indexers.Adapter.ProwlarrPrivacy,
         Mydia.Indexers.Adapter.Registry,
         Mydia.Indexers.RateLimiter,
-        Mydia.Indexers.FlareSolverr.Gate,
-        Mydia.Indexers.FlareSolverr.ClearanceCache,
         # Passive circuit breaker for subtitle providers. In-memory only, no DB,
         # so it is safe to start in every environment including tests.
         Mydia.Subtitles.Health,
@@ -285,7 +275,6 @@ defmodule Mydia.Application do
         Mydia.CrashReporter.Queue,
         Mydia.Accounts.ApiKeyRateLimiter
       ] ++
-      Mydia.Player.children() ++
       built_in_torrent_children() ++
       client_health_children() ++
       indexer_health_children() ++
@@ -375,9 +364,7 @@ defmodule Mydia.Application do
         end
 
       configured_oban = Mydia.Jobs.ObanConfig.apply_runtime_config(oban_config, runtime_oban)
-      final_config = Mydia.Player.prune_oban_config(configured_oban)
-
-      [{Oban, final_config}]
+      [{Oban, configured_oban}]
     end
   end
 
@@ -569,23 +556,6 @@ defmodule Mydia.Application do
     end
   end
 
-  defp cleanup_stale_hls_sessions do
-    # Cleanup DB records for streaming jobs
-    Mydia.Downloads.delete_all_streaming_jobs()
-
-    case Mydia.Streaming.HlsCleanup.cleanup_stale_sessions() do
-      {:ok, 0} ->
-        :ok
-
-      {:ok, count} ->
-        unless cli_mode?(), do: IO.puts("✓ Cleaned up #{count} stale HLS session directory(ies)")
-
-      {:error, _reason} ->
-        # Don't fail startup on cleanup errors
-        :ok
-    end
-  end
-
   defp reset_stale_jobs do
     # Only reset stale jobs if Oban is configured to run
     oban_config = Application.get_env(:mydia, Oban, [])
@@ -600,12 +570,5 @@ defmodule Mydia.Application do
           unless cli_mode?(), do: IO.puts("✓ Reset #{count} stale job(s) to available state")
       end
     end
-  end
-
-  defp create_ets_tables do
-    # Create ETS tables for O(1) media token lookups
-    # These must be created before the supervision tree starts
-    Mydia.Media.TokenCache.create_table()
-    Mydia.RemoteAccess.LivenessThrottle.create_table()
   end
 end

@@ -13,7 +13,7 @@ defmodule Mydia.Metrics.Measurements do
 
   require Logger
 
-  alias Mydia.{Downloads, Jobs, Library, Media, Settings, Streaming}
+  alias Mydia.{Downloads, Jobs, Library, Media, Settings}
   alias Mydia.Accounts.Scope
   alias Mydia.Downloads.ClientHealth
 
@@ -33,16 +33,6 @@ defmodule Mydia.Metrics.Measurements do
       emit(:vm_processes, :erlang.system_info(:process_count), %{})
       {uptime_ms, _} = :erlang.statistics(:wall_clock)
       emit(:uptime, div(uptime_ms, 1000), %{})
-    end)
-  end
-
-  def streaming do
-    safely(:streaming, fn ->
-      counts = Streaming.session_counts()
-      emit(:hls_sessions, counts.hls_copy, %{mode: "copy"})
-      emit(:hls_sessions, counts.hls_transcode, %{mode: "transcode"})
-      emit(:direct_play_sessions, counts.direct, %{kind: "direct"})
-      emit(:direct_play_sessions, counts.remux, %{kind: "remux"})
     end)
   end
 

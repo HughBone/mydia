@@ -1,8 +1,6 @@
 defmodule MydiaWeb.MediaLive.Show.LoadersSubtitleTracksTest do
   # `media_item.media_files` is always empty for a TV show: a MediaFile
-  # belongs to either media_item_id or episode_id, never both. Mirrors
-  # test/mydia_web/live/media_live/show/loaders_transcode_jobs_test.exs,
-  # which already covers the identical movie/TV split for transcode jobs.
+  # belongs to either media_item_id or episode_id, never both.
   use Mydia.DataCase
 
   alias Mydia.Subtitles.Subtitle
@@ -21,11 +19,9 @@ defmodule MydiaWeb.MediaLive.Show.LoadersSubtitleTracksTest do
           relative_path: "s01e01.mkv"
         )
 
-      # Preloads media_files: :library_path, unlike
-      # loaders_transcode_jobs_test.exs's identical-looking setup: that test
-      # never touches MediaFile.absolute_path/1, but list_subtitle_tracks/2
-      # does (to look for embedded streams when no metadata capture exists),
-      # and an unloaded association there only logs a warning rather than
+      # Preloads media_files: :library_path: list_subtitle_tracks/2 touches
+      # MediaFile.absolute_path/1 (to look for embedded streams when no metadata
+      # capture exists), and an unloaded association there only logs a warning rather than
       # failing the test, so leaving it out would hide the gap instead of
       # catching it.
       media_item = Repo.preload(show, [:media_files, episodes: [media_files: :library_path]])

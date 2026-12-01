@@ -1,11 +1,9 @@
 defmodule MydiaWeb.StreamLinkControllerTest do
-  # async: false because disable_player/0 writes application env.
   use MydiaWeb.ConnCase, async: false
 
   import Ecto.Query
   import Mydia.AccountsFixtures
   import Mydia.MediaFixtures
-  import Mydia.PlayerHelpers
   import Mydia.SettingsFixtures
 
   alias Mydia.Library.MediaFile
@@ -114,11 +112,5 @@ defmodule MydiaWeb.StreamLinkControllerTest do
     File.rm!(MediaFile.absolute_path(file))
 
     assert response(get(conn, StreamLink.path(user.id, file)), 404) == "Not found"
-  end
-
-  test "works with the player disabled", %{conn: conn, user: user, media_file: file} do
-    disable_player()
-
-    assert get(conn, StreamLink.path(user.id, file)).status == 200
   end
 end

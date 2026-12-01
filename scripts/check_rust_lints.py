@@ -7,10 +7,9 @@ import pathlib
 import sys
 import tomllib
 
-SKIP_DIRS = {"target", ".git", "node_modules", "build", ".dart_tool", ".claude", "deps", "_build"}
+SKIP_DIRS = {"target", ".git", "node_modules", "build", ".claude", "deps", "_build"}
 
-# Lint roots: (manifest, table) where table is "lints" or "workspace.lints".
-WORKSPACE = "server/Cargo.toml"
+# Every first-party crate carries its own copy of the canonical `[lints]` table.
 GLOBS = ["native/*/Cargo.toml", "plugins/*/Cargo.toml", "plugins-extra/*/Cargo.toml"]
 EXCLUDE = {
     # A doc example for the plugin SDK, never linted by check-rust.sh.
@@ -49,13 +48,6 @@ def main():
     root = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
     canonical = load(root / "rust-lints.toml")["lints"]
     errors = []
-
-    ws = load(root / WORKSPACE)
-    check_table(WORKSPACE, ws.get("workspace", {}).get("lints", {}), canonical, errors)
-    for member in sorted((root / "server/crates").glob("*/Cargo.toml")):
-        rel = member.relative_to(root).as_posix()
-        if load(member).get("lints") != {"workspace": True}:
-            errors.append(f"{rel}: needs `[lints]` with only `workspace = true`")
 
     for pattern in GLOBS:
         for manifest in sorted(root.glob(pattern)):

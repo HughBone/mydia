@@ -6,8 +6,8 @@ defmodule MetadataRelayWeb.Plug.PrivateByDefault do
   `relay.mydia.dev` sits behind a Cloudflare Cache Rule that makes the whole
   host eligible for caching and follows the origin's `Cache-Control`. The only
   responses that may be shared between installs are the ones
-  `MetadataRelay.Plug.Cache` and the `/client-config` route mark `public`.
-  Everything else (pairing, crash reports, feedback, the maintainer
+  `MetadataRelay.Plug.Cache` marks `public`.
+  Everything else (crash reports, feedback, the maintainer
   dashboards, errors from any route) must stay out of the shared cache, and
   this plug makes that the default instead of something each route has to
   remember.

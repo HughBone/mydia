@@ -300,7 +300,6 @@ defmodule MydiaWeb.Live.UserAuth do
     socket = put_locale(socket, pref, session)
 
     socket
-    |> assign_player_ui(pref)
     |> assign_theme_selection(pref)
     |> assign(:time_display, Mydia.TimeDisplay.for_user(pref, socket.assigns.locale))
   end
@@ -313,40 +312,6 @@ defmodule MydiaWeb.Live.UserAuth do
     locale = Mydia.Locale.with_preference(preference, session["locale"])
     Gettext.put_locale(MydiaWeb.Gettext, locale)
     assign(socket, :locale, locale)
-  end
-
-  # Player entry-point visibility, read once per mount.
-  #
-  # No connected?/1 gate: unlike assign_changelog_notice/1 this only reads, so
-  # there is no write to defer to the connected render. This on_mount covers the
-  # whole of live_session :authenticated, so every role gets the assigns.
-  #
-  # :hide_player folds in the server switch: with the player off every entry
-  # point is hidden for every user, so templates that already test @hide_player
-  # need nothing else. :player_enabled is for the surfaces the per-user
-  # preference leaves alone on purpose, such as Play buttons and admin tabs.
-  defp assign_player_ui(socket, pref) do
-    player_enabled = Mydia.Player.enabled?()
-
-    case pref do
-      %Mydia.Accounts.UserPreference{} ->
-        socket
-        |> assign(:player_enabled, player_enabled)
-        |> assign(
-          :hide_player,
-          not player_enabled or Mydia.Accounts.UserPreference.hide_player?(pref)
-        )
-        |> assign(
-          :player_banner_dismissed,
-          Mydia.Accounts.UserPreference.player_banner_dismissed?(pref)
-        )
-
-      _ ->
-        socket
-        |> assign(:player_enabled, player_enabled)
-        |> assign(:hide_player, not player_enabled)
-        |> assign(:player_banner_dismissed, false)
-    end
   end
 
   # The `connected` flag gates the adoption write only. `mount/3` runs twice, and

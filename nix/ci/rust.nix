@@ -1,8 +1,8 @@
 # Rust checks, NIFs and bundled plugin wasm, built with crane.
 #
 # Replaces the old CI `Rust` job (scripts/check-rust.sh, check-plugins.sh,
-# test-plugins.sh, the per-crate `cargo test` steps and the p2p core's wasm
-# build) and the former ci-server.yml, with the same commands and flags.
+# test-plugins.sh and the per-crate `cargo test` steps), with the same commands
+# and flags.
 #
 # Every crate gets three checks, `rust-<name>-fmt`, `-clippy` and `-test`,
 # sharing one dependency build (`buildDepsOnly`). They run cargo's default
@@ -100,24 +100,6 @@
 
       crates = [
         {
-          name = "mydia_media_names";
-          dir = "native/mydia_media_names";
-          set = sources.nativeCrate "mydia_media_names";
-        }
-        {
-          name = "mydia_p2p";
-          dir = "native/mydia_p2p";
-          set = sources.nativeCrate "mydia_p2p";
-        }
-        {
-          # `test-introspection` exposes only a counter. Without it
-          # `two_sends_to_one_unconnected_peer_share_a_dial` is compiled out.
-          name = "mydia_p2p_core";
-          dir = "native/mydia_p2p_core";
-          set = sources.nativeCrate "mydia_p2p_core";
-          testArgs = "--features test-introspection";
-        }
-        {
           name = "mydia_plugin_macros";
           dir = "native/mydia_plugin_macros";
           set = sources.nativeCrate "mydia_plugin_macros";
@@ -132,51 +114,11 @@
           dir = "native/mydia_subsync";
           set = sources.nativeCrate "mydia_subsync";
         }
-        {
-          # The former ci-server.yml's commands: no --all-features on clippy, and the
-          # playback tests synthesize media with ffmpeg and probe with ffprobe.
-          name = "server";
-          dir = "server";
-          set = sources.server;
-          clippyArgs = "--all-targets -- -D warnings";
-          testArgs = "--all";
-          testInputs = [ pkgs.ffmpeg-headless ];
-        }
       ];
 
       crateBuilds = map (c: { inherit (c) name; } // mkRustChecks c) crates;
       crateChecks = lib.foldl' (acc: b: acc // b.checks) { } crateBuilds;
       crateDeps = lib.listToAttrs (map (b: lib.nameValuePair "cargoDeps-${b.name}" b.cargoDeps) crateBuilds);
-
-      # The p2p core's browser build. `--no-default-features` drops `host`, so
-      # the host-target clippy above never sees this cfg path. ring compiles C
-      # through cc-rs, which needs an unwrapped clang and llvm-ar for wasm32
-      # (the nix cc wrappers inject host flags clang rejects; see devenv.nix).
-      p2pCoreWasm =
-        let
-          wasmFlags = "--locked --target wasm32-unknown-unknown --no-default-features";
-          common = crateArgs {
-            name = "mydia_p2p_core-wasm";
-            dir = "native/mydia_p2p_core";
-            set = sources.nativeCrate "mydia_p2p_core";
-            profile = "";
-          } // {
-            cargoExtraArgs = wasmFlags;
-            doCheck = false;
-            CC_wasm32_unknown_unknown = "${pkgs.llvmPackages.clang-unwrapped}/bin/clang";
-            AR_wasm32_unknown_unknown = "${pkgs.llvmPackages.llvm}/bin/llvm-ar";
-          };
-          cargoArtifacts = craneLib.buildDepsOnly common;
-        in
-        craneLib.mkCargoDerivation (common // {
-          inherit cargoArtifacts;
-          pnameSuffix = "-check";
-          buildPhaseCargoCommand = ''
-            cargoWithProfile build ${wasmFlags}
-            cargoWithProfile clippy ${wasmFlags} -- -D warnings
-          '';
-          doInstallCargoArtifacts = false;
-        });
 
       # Every plugin lock, vendored together for the script-driven check.
       pluginLocks =
@@ -270,7 +212,6 @@
         });
 
       rustChecks = crateChecks // {
-        rust-p2p-core-wasm = p2pCoreWasm;
         rust-plugins = rustPlugins;
       };
     in
@@ -285,7 +226,6 @@
       ciRustAttrs = builtins.attrNames rustChecks;
 
       ciInternal = crateDeps // {
-        nifs-mydia_p2p = mkNif "mydia_p2p";
         nifs-mydia_subsync = mkNif "mydia_subsync";
         inherit pluginWasm;
       };

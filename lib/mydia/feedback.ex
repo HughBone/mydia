@@ -22,16 +22,13 @@ defmodule Mydia.Feedback do
   end
 
   @doc """
-  Sends feedback with instance and application metadata attached.
+  Sends feedback with the application version attached.
   """
   @spec send(map()) :: {:ok, %{id: String.t()}} | {:error, term()}
   def send(attrs) when is_map(attrs) do
     attrs
     |> normalize_attrs()
-    |> Map.merge(%{
-      instance_id: instance_id(),
-      mydia_version: Mydia.System.app_version()
-    })
+    |> Map.put(:mydia_version, Mydia.System.app_version())
     |> Sender.post()
   end
 
@@ -44,13 +41,6 @@ defmodule Mydia.Feedback do
   end
 
   defp get_attr(attrs, key), do: Map.get(attrs, key) || Map.get(attrs, Atom.to_string(key))
-
-  defp instance_id do
-    case Mydia.RemoteAccess.get_config() do
-      nil -> nil
-      config -> config.instance_id
-    end
-  end
 
   defp parse_boolean("true"), do: true
   defp parse_boolean("1"), do: true

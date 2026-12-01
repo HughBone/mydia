@@ -56,21 +56,6 @@ defmodule MydiaWeb.DashboardLive.ComponentsTest do
     assert html =~ ~s(href="/admin/clients")
   end
 
-  test "health_tile renders FlareSolverr subline when enabled" do
-    rollup = %Rollup{healthy: 3, unhealthy: 0, unknown: 0, total: 3, state: :ok}
-
-    html =
-      render_component(&HealthComponents.health_tile/1,
-        nav_key: :indexers,
-        rollup: rollup,
-        flaresolverr_enabled: true,
-        flaresolverr_status: :healthy
-      )
-
-    assert html =~ "Indexers"
-    assert html =~ "FlareSolverr: ok"
-  end
-
   test "system_health_widget renders service tiles, duplicates, and trash" do
     clients_rollup = %Rollup{healthy: 2, unhealthy: 0, unknown: 0, total: 2, state: :ok}
     indexers_rollup = %Rollup{healthy: 1, unhealthy: 1, unknown: 0, total: 2, state: :degraded}
@@ -84,9 +69,7 @@ defmodule MydiaWeb.DashboardLive.ComponentsTest do
         media_servers_rollup: media_servers_rollup,
         duplicates_state: :review,
         duplicates_count: 5,
-        trash_summary: trash_summary,
-        flaresolverr_enabled: true,
-        flaresolverr_status: :unhealthy
+        trash_summary: trash_summary
       )
 
     assert html =~ "System Health"
@@ -95,7 +78,6 @@ defmodule MydiaWeb.DashboardLive.ComponentsTest do
     assert html =~ "Media Servers"
     assert html =~ "5 to review"
     assert html =~ "4 files · 2.0 GB"
-    assert html =~ "FlareSolverr: down"
   end
 
   test "system_health_widget hides empty client and media-server tiles but keeps indexers" do

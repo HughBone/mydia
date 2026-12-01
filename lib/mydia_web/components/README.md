@@ -428,7 +428,7 @@ outside `admin_table`.
 and their Edit and Delete are `<.row_action disabled disabled_reason=...>`:
 visible and disabled, never hidden. Indexers is the one exception: Edit stays
 enabled on an env indexer because it offers "Convert to database-managed".
-Singletons such as FlareSolverr use one row plus Edit, with no add or delete.
+Singletons use one row plus Edit, with no add or delete.
 A page that shows where each value came from, such as Settings, uses
 `<.config_source_badge source>` instead, which has four states (ENV, DB, YAML
 and Default).

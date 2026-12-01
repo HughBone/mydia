@@ -52,9 +52,7 @@ let
   offset = lib.mod raw 100;
   portBase = 4000 + offset * 10;
   phxPort = portBase;
-  p2pPort = portBase + 1;
   pgPort = portBase + 2;
-  httpsPort = portBase + 4;
   s3Port = portBase + 5;
   # Built-in torrent client (rqbit is in `packages`, so it auto-enables).
   torrentApiPort = portBase + 6;
@@ -108,7 +106,7 @@ in
     enable = true;
     channel = "stable";
     version = rustVersion;
-    targets = [ "wasm32-unknown-unknown" "wasm32-wasip2" ];
+    targets = [ "wasm32-wasip2" ];
     components = [ "rustc" "cargo" "clippy" "rustfmt" "rust-analyzer" "rust-src" ];
   };
 
@@ -217,27 +215,13 @@ in
     # build compiles wasmtime (several minutes); it is cached in deps/ and _build/.
     WASMEX_BUILD = "1";
 
-    # C cross-compilation for the wasm32-unknown-unknown target listed under
-    # languages.rust above. `ring`, which is rustls' crypto provider and so
-    # iroh's, compiles C sources through cc-rs, and cc-rs falls back to the
-    # ambient CC, which nix sets to a host gcc wrapper. That silently yields
-    # x86-64 objects rust-lld then refuses to link. The nix clang *wrapper* is
-    # no better: it injects host glibc include paths and hardening flags
-    # (-fzero-call-used-regs) that clang rejects for wasm. An unwrapped clang
-    # plus llvm-ar is what actually cross-compiles.
-    CC_wasm32_unknown_unknown = "${pkgs.llvmPackages.clang-unwrapped}/bin/clang";
-    AR_wasm32_unknown_unknown = "${pkgs.llvmPackages.llvm}/bin/llvm-ar";
-
     # Shared, worktree-independent caches (KTD4 / R11).
     MIX_HOME = "${sharedCache}/mix";
     HEX_HOME = "${sharedCache}/hex";
-    PUB_CACHE = "${sharedCache}/pub-cache";
     NPM_CONFIG_CACHE = "${sharedCache}/npm";
 
     # Per-worktree ports (R8). lib.mkDefault so devenv.local.nix can pin them (R9).
     PORT = lib.mkDefault (toString phxPort);
-    HTTPS_PORT = lib.mkDefault (toString httpsPort);
-    P2P_BIND_PORT = lib.mkDefault (toString p2pPort);
 
     # Built-in torrent client: per-worktree ports and state, so worktrees do
     # not fight over 3030/51413 and nothing writes to /config or /data.
@@ -430,20 +414,6 @@ in
       files = "^native/.*\\.rs$";
       pass_filenames = false;
     };
-    server-fmt = {
-      enable = true;
-      name = "cargo fmt (server)";
-      entry = "cargo fmt --manifest-path server/Cargo.toml --all -- --check";
-      files = "^server/.*\\.rs$";
-      pass_filenames = false;
-    };
-    server-clippy = {
-      enable = true;
-      name = "cargo clippy (server)";
-      entry = "cargo clippy --manifest-path server/Cargo.toml --all-targets -- -D warnings";
-      files = "^server/.*\\.rs$";
-      pass_filenames = false;
-    };
     plugins-check = {
       enable = true;
       name = "cargo fmt + clippy (wasm plugins)";
@@ -500,8 +470,7 @@ in
   enterShell = ''
     echo ""
     echo "Mydia dev environment (devenv) — $DEVENV_ROOT"
-    echo "  Phoenix:   http://localhost:$PORT  ·  https://localhost:$HTTPS_PORT"
-    echo "  P2P bind:  $P2P_BIND_PORT"
+    echo "  Phoenix:   http://localhost:$PORT"
     echo "  Torrents:  rqbit API $MYDIA_TORRENT_API_PORT, peer port $MYDIA_TORRENT_PORT"
     ${lib.optionalString usePostgres ''
       echo "  Postgres:  127.0.0.1:$DATABASE_PORT (mydia_dev / mydia_test)"''}

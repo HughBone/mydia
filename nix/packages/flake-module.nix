@@ -19,19 +19,15 @@
       # The source file sets nix/ci uses; mkMydia takes its src from one.
       ciSources = import ../ci/sources.nix { inherit lib; root = ../..; };
 
-      # Pre-fetch Rust/Cargo dependencies for the p2p NIF (required for sandbox build).
+      # Pre-fetched Rust/Cargo dependencies, required for the sandbox build.
       #
       # Uses importCargoLock rather than fetchCargoVendor: fetchCargoVendor's
       # `fetch-cargo-vendor-util` downloads crates with a `python-requests/<ver>`
       # User-Agent, which crates.io now rejects with HTTP 403 (rust-lang/crates.io#13482),
       # breaking the build. importCargoLock fetches each crate via nix's fetchurl
       # (curl UA, not blocked) and derives hashes from Cargo.lock, so no vendor hash
-      # to maintain. The lock is pure crates.io (no git deps), so no outputHashes needed.
-      cargoDeps = pkgs.rustPlatform.importCargoLock {
-        lockFile = ../../native/mydia_p2p/Cargo.lock;
-        extraRegistries = crateRegistries;
-      };
-
+      # to maintain.
+      #
       # Vendored crates for the bundled webhook_notifier plugin guest, built for
       # wasm32-wasip2 by the plugins Mix compiler during `mix compile`.
       webhookNotifierCargoDeps = pkgs.rustPlatform.importCargoLock {
@@ -56,8 +52,8 @@
         extraRegistries = crateRegistries;
       };
 
-      # Vendored crates for the subtitle re-sync NIF. Like the p2p NIF above,
-      # this is its own crate with its own lock, so it needs both this binding
+      # Vendored crates for the subtitle re-sync NIF. Like the plugin guests
+      # above, this is its own crate with its own lock, so it needs both this binding
       # and a `.cargo/config.toml` in postConfigure or the no-network sandbox
       # build fails without printing an error.
       subsyncCargoDeps = pkgs.rustPlatform.importCargoLock {
@@ -241,16 +237,6 @@
 
           # Set up Cargo vendoring for the Rust NIFs and plugin guests
           postConfigure = ''
-            # Set up Cargo vendoring for the Rust p2p NIF
-            mkdir -p native/mydia_p2p/.cargo
-            cat > native/mydia_p2p/.cargo/config.toml <<CARGO_EOF
-            [source.crates-io]
-            replace-with = "vendored-sources"
-
-            [source.vendored-sources]
-            directory = "${cargoDeps}"
-            CARGO_EOF
-
             # Same for the bundled webhook_notifier plugin guest (wasm32-wasip2),
             # compiled by the plugins Mix compiler during `mix compile`.
             mkdir -p plugins/webhook_notifier/.cargo
@@ -409,9 +395,7 @@
 
       # metadata-relay, its own Mix project (metadata-relay/), on its own BEAM
       # pair and deps.nix, both from nix/ci/relay.nix (ciRelay), so the
-      # package and relay-test build on the same pins. The player-e2e VM test
-      # (nix/tests/player-e2e.nix) runs it; production still ships the relay
-      # Dockerfile's image.
+      # package and relay-test build on the same pins.
       #
       # The dashboard assets are built as the Dockerfile builds them
       # (`mix assets.deploy`), with the same Tailwind binary as the app (both

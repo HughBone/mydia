@@ -89,7 +89,6 @@
         <%!-- Left Column: Hero Section (Poster & Quick Actions) --%>
         <Components.hero_section
           media_item={@media_item}
-          player_enabled={@player_enabled}
           next_episode={@next_episode}
           next_episode_state={@next_episode_state}
           auto_searching={@auto_searching}
@@ -374,12 +373,8 @@
             rescanning_season={@rescanning_season}
             fetching_season_subtitles={@fetching_season_subtitles}
             auto_searching_episode={@auto_searching_episode}
-            player_enabled={@player_enabled}
             current_user_id={@current_user.id}
-            transcode_jobs={@transcode_jobs}
             media_file_subtitle_tracks={@media_file_subtitle_tracks}
-            segment_statuses={@segment_statuses}
-            segment_detection_available={@segment_detection_available}
             season_order_suggestion={@season_order_suggestion}
             season_order_options={@season_order_options}
             can_update_media={@can_update_media}
@@ -388,7 +383,6 @@
           <Components.media_files_section
             media_item={@media_item}
             refreshing_file_metadata={@refreshing_file_metadata}
-            transcode_jobs={@transcode_jobs}
             media_file_subtitle_tracks={@media_file_subtitle_tracks}
             current_user_id={@current_user.id}
           />

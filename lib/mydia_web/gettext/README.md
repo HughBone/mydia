@@ -3,8 +3,6 @@
 The Phoenix UI is translated with Gettext. Translations live in
 `priv/gettext/<locale>/LC_MESSAGES/{default,errors}.po` and are written on
 Weblate (see `TRANSLATING.md`). This file is for developers writing UI code.
-The player app is translated separately, with ARB files: see
-`player/docs/l10n.md`.
 
 ## Writing translatable text
 
@@ -25,8 +23,7 @@ The player app is translated separately, with ARB files: see
   Gettext locale. Build translated strings in the LiveView process, or pass
   `Gettext.get_locale(MydiaWeb.Gettext)` to the task and call
   `Gettext.put_locale/2` there.
-- Do not translate user or media data, log messages, API error codes or
-  anything sent to the player.
+- Do not translate user or media data, log messages or API error codes.
 - Changeset messages use the `errors` domain through `translate_error/1`
   (in `MydiaWeb.CoreComponents`).
 

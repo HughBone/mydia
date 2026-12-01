@@ -310,28 +310,6 @@
                 <.local_time at={DateTime.utc_now()} format={:datetime} display={@time_display} />
               </p>
             </div>
-
-            <%= if @player_enabled do %>
-              <div class="divider my-2"></div>
-
-              <div class="form-control w-full">
-                <span class="label-text font-medium">{gettext("Player")}</span>
-                <p class="text-sm text-base-content/60 mb-3">
-                  {gettext(
-                    "Takes the player shortcuts out of the sidebar, the mobile dock and the dashboard. Play buttons on movies and episodes keep working, and the player itself stays available if you open it directly."
-                  )}
-                </p>
-                <.input
-                  type="checkbox"
-                  id="hide-player-toggle"
-                  name="hide_player"
-                  label={gettext("Hide the player")}
-                  class="toggle toggle-primary"
-                  checked={@hide_player}
-                  phx-click="toggle_hide_player"
-                />
-              </div>
-            <% end %>
           </div>
         </div>
 
@@ -509,24 +487,6 @@
             <.link navigate={~p"/integrations"} id="integrations-link" class="btn btn-outline">
               <.icon name="hero-arrow-top-right-on-square" class="w-4 h-4" /> {gettext(
                 "Manage Integrations"
-              )}
-            </.link>
-          </div>
-        </div>
-
-        <%!-- Devices Card --%>
-        <div class="card bg-base-100 shadow-sm">
-          <div class="card-body">
-            <h2 class="card-title text-lg mb-4">
-              <.icon name="hero-device-phone-mobile" class="w-5 h-5" /> {gettext("Devices")}
-            </h2>
-
-            <p class="text-base-content/70 mb-4">
-              {gettext("Connect a player to your account, or download one for your device.")}
-            </p>
-            <.link navigate={~p"/devices"} id="devices-link" class="btn btn-outline">
-              <.icon name="hero-arrow-top-right-on-square" class="w-4 h-4" /> {gettext(
-                "Manage Devices"
               )}
             </.link>
           </div>

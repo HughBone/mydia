@@ -72,14 +72,16 @@ defmodule Mydia.Settings.ConfigSetting do
     :metadata,
     :ui,
     :downloads,
-    :streaming,
     :notifications,
     :crash_reporting,
     :feedback,
     :general,
-    :flaresolverr,
     :proxy,
     :built_in_torrent,
+    # Retired categories, from removed features (FlareSolverr and the player).
+    # Kept so existing rows still load.
+    :flaresolverr,
+    :streaming,
     :remote_access
   ]
 

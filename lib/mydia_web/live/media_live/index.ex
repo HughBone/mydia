@@ -12,7 +12,6 @@ defmodule MydiaWeb.MediaLive.Index do
   alias Mydia.Collections
   alias Mydia.Collections.Collection
   alias Mydia.Collections.SmartRules
-  alias Mydia.Downloads.DownloadService
   alias Mydia.Search
   alias Mydia.Settings.LibraryPath
   alias MydiaWeb.Live.Authorization
@@ -988,7 +987,7 @@ defmodule MydiaWeb.MediaLive.Index do
   # puts "720p" ahead of "2160p", and a show's episodes routinely mix
   # resolutions.
   defp get_quality_badge(%LibraryRow{resolutions: resolutions}) do
-    Enum.max_by(resolutions, &DownloadService.parse_resolution_height/1, fn -> nil end)
+    Enum.max_by(resolutions, &Mydia.Library.FileRanking.resolution_pixels/1, fn -> nil end)
   end
 
   defp total_file_size(%LibraryRow{total_size: total_size}), do: total_size

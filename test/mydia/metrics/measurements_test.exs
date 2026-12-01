@@ -86,15 +86,6 @@ defmodule Mydia.Metrics.MeasurementsTest do
     assert_received {:metric, :oban_jobs, 0, %{queue: "default", state: "retryable"}}
   end
 
-  test "streaming/0 emits all four session gauges" do
-    Measurements.streaming()
-
-    assert_received {:metric, :hls_sessions, _, %{mode: "copy"}}
-    assert_received {:metric, :hls_sessions, _, %{mode: "transcode"}}
-    assert_received {:metric, :direct_play_sessions, _, %{kind: "direct"}}
-    assert_received {:metric, :direct_play_sessions, _, %{kind: "remux"}}
-  end
-
   test "download_clients/0 runs without a configured client" do
     assert Measurements.download_clients() == :ok
   end

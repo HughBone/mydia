@@ -9,11 +9,9 @@ defmodule MydiaWeb.AdminSettingsLive.Components do
   attr :config_settings_with_sources, :map, required: true
   attr :crash_report_stats, :map, required: true
   attr :invalid_config_settings, :list, default: []
-  attr :hwaccel, Mydia.Streaming.HardwareAccel.Capabilities, required: true
   attr :language_settings, :map, required: true
   attr :proxy_settings, MydiaWeb.AdminSettingsLive.ProxySettings, required: true
   attr :proxy_test_result, :any, default: nil
-  attr :player_enabled?, :boolean, required: true
 
   def general_settings_tab(assigns) do
     ~H"""
@@ -50,10 +48,7 @@ defmodule MydiaWeb.AdminSettingsLive.Components do
       </div>
     </div>
 
-    <LanguageComponents.language_section
-      settings={@language_settings}
-      player_enabled?={@player_enabled?}
-    />
+    <LanguageComponents.language_section settings={@language_settings} />
 
     <ProxyComponents.proxy_section settings={@proxy_settings} test_result={@proxy_test_result} />
 
@@ -70,37 +65,6 @@ defmodule MydiaWeb.AdminSettingsLive.Components do
         >
           <:row :let={row}>
             <%= case row do %>
-              <% :hwaccel -> %>
-                <.admin_row id="hwaccel-status">
-                  <:title>{gettext("Hardware transcoding")}</:title>
-                  <:details>
-                    <div class="text-xs opacity-60">
-                      <%= if @hwaccel.backend == :none do %>
-                        {gettext("Unavailable: %{reason}", reason: @hwaccel.reason)}
-                      <% else %>
-                        {gettext("%{backend} on %{device}",
-                          backend: @hwaccel.backend,
-                          device: @hwaccel.device || gettext("unknown device")
-                        )}
-                        <%= if @hwaccel.decode_profiles != [] do %>
-                          &middot; {gettext("decodes %{profiles}",
-                            profiles: Enum.map_join(@hwaccel.decode_profiles, ", ", &to_string/1)
-                          )}
-                        <% end %>
-                      <% end %>
-                    </div>
-                  </:details>
-                  <:badges>
-                    <span class={[
-                      "badge",
-                      if(@hwaccel.backend == :none, do: "badge-ghost", else: "badge-success")
-                    ]}>
-                      {if @hwaccel.backend == :none,
-                        do: gettext("Software"),
-                        else: gettext("Accelerated")}
-                    </span>
-                  </:badges>
-                </.admin_row>
               <% setting -> %>
                 <.admin_row id={"setting-#{String.replace(setting.key, ".", "-")}"}>
                   <:title>
@@ -241,7 +205,7 @@ defmodule MydiaWeb.AdminSettingsLive.Components do
             type={if @setting.type == :integer, do: "number", else: "text"}
             class="grow font-mono text-sm"
             value={@setting.value || ""}
-            placeholder={Labels.placeholder(@setting.key) || Map.get(@setting, :placeholder, "")}
+            placeholder={Map.get(@setting, :placeholder, "")}
             phx-debounce="1000"
             phx-blur="update_setting_form"
             phx-value-key={@setting.key}
@@ -260,7 +224,6 @@ defmodule MydiaWeb.AdminSettingsLive.Components do
   defp category_slug(category),
     do: category |> String.downcase() |> String.replace(~r/[^a-z0-9]+/, "-")
 
-  defp rows_for("Streaming", settings), do: settings ++ [:hwaccel]
   defp rows_for(_category, settings), do: settings
 
   defp category_icon("Server"), do: "hero-server"
@@ -268,7 +231,6 @@ defmodule MydiaWeb.AdminSettingsLive.Components do
   defp category_icon("Authentication"), do: "hero-finger-print"
   defp category_icon("Media"), do: "hero-film"
   defp category_icon("Downloads"), do: "hero-arrow-down-tray"
-  defp category_icon("Streaming"), do: "hero-play-circle"
   defp category_icon("Crash Reporting"), do: "hero-bug-ant"
   defp category_icon("Notifications"), do: "hero-bell"
   defp category_icon("Library"), do: "hero-folder-open"

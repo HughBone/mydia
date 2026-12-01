@@ -16,7 +16,6 @@ defmodule MydiaWeb.AdminSettingsLive.Labels do
   def category("Authentication"), do: gettext("Authentication")
   def category("Media"), do: gettext("Media")
   def category("Downloads"), do: gettext("Downloads")
-  def category("Streaming"), do: gettext("Streaming")
   def category("Crash Reporting"), do: gettext("Crash Reporting")
   def category("Feedback"), do: gettext("Feedback")
   def category("Notifications"), do: gettext("Notifications")
@@ -39,7 +38,6 @@ defmodule MydiaWeb.AdminSettingsLive.Labels do
   def label("media.tv_path"), do: gettext("TV Path")
   def label("downloads.monitor_interval_minutes"), do: gettext("Monitor Interval (minutes)")
   def label("downloads.min_seeders"), do: gettext("Minimum Seeders (automatic search)")
-  def label("streaming.max_transcode_height"), do: gettext("Max Transcode Height")
   def label("crash_reporting.enabled"), do: gettext("Share Crashes with Developers")
   def label("feedback.enabled"), do: gettext("Show Send feedback button")
   def label("update_check.enabled"), do: gettext("Check for updates")
@@ -54,12 +52,6 @@ defmodule MydiaWeb.AdminSettingsLive.Labels do
     do:
       gettext(
         ~s(Minimum seeders a result must report for automatic searches to consider it. This is a hard filter applied before ranking, so a torrent below it is removed rather than demoted. Manual searches have their own control, and Usenet results report no seeders at all and are exempt. 0, the default, filters nothing. Careful above 0: some indexers report 0 when they mean "unknown" rather than "dead", so a floor can silently empty their results.)
-      )
-
-  def description("streaming.max_transcode_height"),
-    do:
-      gettext(
-        "Ceiling in pixels on the output height of any transcode, for example 720. Empty means no ceiling and a transcode keeps the source resolution, which a small server may not sustain in realtime for a 4K file. Never upscales, and never applies when the file is streamed without re-encoding."
       )
 
   def description("update_check.enabled"),
@@ -78,8 +70,4 @@ defmodule MydiaWeb.AdminSettingsLive.Labels do
     do: gettext("Minimum number of issues required to trigger auto-repair")
 
   def description(_key), do: nil
-
-  @doc "The placeholder of an empty setting input; nil for none."
-  def placeholder("streaming.max_transcode_height"), do: gettext("no limit")
-  def placeholder(_key), do: nil
 end

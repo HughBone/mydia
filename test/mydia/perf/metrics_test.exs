@@ -29,12 +29,17 @@ defmodule Mydia.Perf.MetricsTest do
 
   test "a span is recorded in microseconds under its tags" do
     :telemetry.execute(
-      [:mydia, :p2p, :request, :stop],
+      [:oban, :job, :stop],
       %{duration: System.convert_time_unit(5, :millisecond, :native)},
-      %{kind: "graphql"}
+      %{job: %Oban.Job{worker: "Mydia.Jobs.SpanProbe"}, state: :success}
     )
 
-    values = values([:mydia, :p2p, :request, :stop, :duration], %{kind: "graphql"})
+    values =
+      values([:oban, :job, :stop, :duration], %{
+        worker: "Mydia.Jobs.SpanProbe",
+        state: "success"
+      })
+
     assert values[:sum] == 5_000
     assert bucket_count(values) == 1
   end

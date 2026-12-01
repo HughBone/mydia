@@ -24,7 +24,6 @@ import { Socket } from "phoenix";
 import { LiveSocket } from "phoenix_live_view";
 import { hooks as colocatedHooks } from "phoenix-colocated/mydia";
 import topbar from "../vendor/topbar";
-import VideoPlayer from "./hooks/video_player";
 import ExternalAuthPopup from "./hooks/external_auth_popup";
 import DockNav from "./hooks/dock_nav";
 import PersistedCheckbox from "./hooks/persisted_checkbox.mjs";
@@ -50,9 +49,6 @@ import {
   toggleAllSelected,
 } from "./hooks/media_selection.mjs";
 import { applySelection, fromPayload } from "./theme.mjs";
-// Alpine.js for reactive UI components
-import Alpine from "alpinejs";
-import { videoPlayer } from "./alpine_components/video_player";
 
 // Theme toggle hook
 const ThemeToggle = {
@@ -89,65 +85,6 @@ const ThemeToggle = {
   },
 };
 
-// Path autocomplete hook with keyboard navigation
-const PathAutocomplete = {
-  mounted() {
-    this.selectedIndex = -1;
-
-    this.el.addEventListener("keydown", (e) => {
-      const suggestions = document.getElementById("path-suggestions");
-      if (!suggestions) return;
-
-      const buttons = suggestions.querySelectorAll("button");
-      if (buttons.length === 0) return;
-
-      switch (e.key) {
-        case "ArrowDown":
-          e.preventDefault();
-          this.selectedIndex = Math.min(
-            this.selectedIndex + 1,
-            buttons.length - 1,
-          );
-          this.highlightSelected(buttons);
-          break;
-        case "ArrowUp":
-          e.preventDefault();
-          this.selectedIndex = Math.max(this.selectedIndex - 1, -1);
-          this.highlightSelected(buttons);
-          break;
-        case "Enter":
-          if (this.selectedIndex >= 0 && this.selectedIndex < buttons.length) {
-            e.preventDefault();
-            buttons[this.selectedIndex].click();
-            this.selectedIndex = -1;
-          }
-          break;
-        case "Escape":
-          e.preventDefault();
-          this.pushEvent("hide_path_suggestions");
-          this.selectedIndex = -1;
-          break;
-      }
-    });
-  },
-
-  highlightSelected(buttons) {
-    buttons.forEach((btn, idx) => {
-      if (idx === this.selectedIndex) {
-        btn.classList.add("bg-base-200");
-        btn.scrollIntoView({ block: "nearest" });
-      } else {
-        btn.classList.remove("bg-base-200");
-      }
-    });
-  },
-
-  updated() {
-    // Reset selected index when suggestions update
-    this.selectedIndex = -1;
-  },
-};
-
 // File download hook for quality profile exports
 const DownloadFile = {
   mounted() {
@@ -164,239 +101,6 @@ const DownloadFile = {
     });
   },
 };
-
-// Sprite preview hook - animates through sprite sheet frames on hover
-const SpritePreview = {
-  mounted() {
-    this.spriteUrl = this.el.dataset.spriteUrl;
-    this.spriteWidth = parseInt(this.el.dataset.spriteWidth) || 160;
-    this.spriteHeight = parseInt(this.el.dataset.spriteHeight) || 90;
-    this.spriteColumns = parseInt(this.el.dataset.spriteColumns) || 10;
-    this.currentFrame = 0;
-    this.animationId = null;
-    this.spriteImage = null;
-    this.isLoaded = false;
-    this.frameInterval = 350; // ms between frames
-
-    this.canvas = this.el.querySelector("[data-sprite-canvas]");
-    this.progressBar = this.el.querySelector("[data-sprite-progress]");
-
-    if (!this.canvas || !this.spriteUrl) return;
-
-    this.ctx = this.canvas.getContext("2d");
-
-    // Preload sprite image
-    this.loadSprite();
-
-    // Event listeners
-    this.el.addEventListener("mouseenter", () => this.startAnimation());
-    this.el.addEventListener("mouseleave", () => this.stopAnimation());
-  },
-
-  loadSprite() {
-    this.spriteImage = new Image();
-    this.spriteImage.crossOrigin = "anonymous";
-    this.spriteImage.onload = () => {
-      this.isLoaded = true;
-      // Calculate total frames based on sprite sheet dimensions
-      const cols = Math.floor(this.spriteImage.width / this.spriteWidth);
-      const rows = Math.floor(this.spriteImage.height / this.spriteHeight);
-      this.totalFrames = cols * rows;
-      this.spriteColumns = cols;
-    };
-    this.spriteImage.src = this.spriteUrl;
-  },
-
-  startAnimation() {
-    if (!this.isLoaded || this.animationId) return;
-
-    this.currentFrame = 0;
-    this.drawFrame();
-    this.animationId = setInterval(() => {
-      this.currentFrame = (this.currentFrame + 1) % this.totalFrames;
-      this.drawFrame();
-    }, this.frameInterval);
-  },
-
-  stopAnimation() {
-    if (this.animationId) {
-      clearInterval(this.animationId);
-      this.animationId = null;
-    }
-    this.currentFrame = 0;
-  },
-
-  drawFrame() {
-    if (!this.ctx || !this.spriteImage || !this.isLoaded) return;
-
-    // Set canvas size to match displayed size
-    const rect = this.canvas.getBoundingClientRect();
-    this.canvas.width = rect.width;
-    this.canvas.height = rect.height;
-
-    // Calculate source position in sprite sheet
-    const col = this.currentFrame % this.spriteColumns;
-    const row = Math.floor(this.currentFrame / this.spriteColumns);
-    const sx = col * this.spriteWidth;
-    const sy = row * this.spriteHeight;
-
-    // Draw frame scaled to canvas size
-    this.ctx.drawImage(
-      this.spriteImage,
-      sx, sy, this.spriteWidth, this.spriteHeight,
-      0, 0, this.canvas.width, this.canvas.height
-    );
-
-    // Update progress bar
-    if (this.progressBar) {
-      const progress = ((this.currentFrame + 1) / this.totalFrames) * 100;
-      this.progressBar.style.width = `${progress}%`;
-    }
-  },
-
-  destroyed() {
-    this.stopAnimation();
-  }
-};
-
-// Video preview hook - plays video preview on hover
-const VideoPreview = {
-  mounted() {
-    this.previewUrl = this.el.dataset.previewUrl;
-    this.video = this.el.querySelector("[data-preview-video]");
-    this.thumbnail = this.el.querySelector("[data-preview-thumbnail]");
-    this.progressBar = this.el.querySelector("[data-preview-progress]");
-
-    if (!this.video || !this.previewUrl) return;
-
-    // Set video source
-    this.video.src = this.previewUrl;
-    this.video.muted = true;
-    this.video.loop = true;
-    this.video.playsInline = true;
-    this.video.preload = "metadata";
-
-    // Update progress bar during playback
-    this.video.addEventListener("timeupdate", () => {
-      if (this.progressBar && this.video.duration) {
-        const progress = (this.video.currentTime / this.video.duration) * 100;
-        this.progressBar.style.width = `${progress}%`;
-      }
-    });
-
-    // Event listeners for hover
-    this.el.addEventListener("mouseenter", () => this.startPreview());
-    this.el.addEventListener("mouseleave", () => this.stopPreview());
-  },
-
-  startPreview() {
-    if (!this.video) return;
-
-    // Show video, hide thumbnail
-    if (this.thumbnail) {
-      this.thumbnail.style.opacity = "0";
-    }
-    this.video.style.opacity = "1";
-
-    // Reset and play
-    this.video.currentTime = 0;
-    this.video.play().catch(() => {
-      // Autoplay might be blocked, ignore errors
-    });
-  },
-
-  stopPreview() {
-    if (!this.video) return;
-
-    // Pause and reset
-    this.video.pause();
-    this.video.currentTime = 0;
-
-    // Hide video, show thumbnail
-    this.video.style.opacity = "0";
-    if (this.thumbnail) {
-      this.thumbnail.style.opacity = "1";
-    }
-
-    // Reset progress bar
-    if (this.progressBar) {
-      this.progressBar.style.width = "0%";
-    }
-  },
-
-  destroyed() {
-    if (this.video) {
-      this.video.pause();
-      this.video.src = "";
-    }
-  }
-};
-
-// Sticky toolbar hook - shows fixed toolbar when original scrolls out of view
-const StickyToolbar = {
-  mounted() {
-    this.fixedToolbarId = this.el.dataset.fixedId;
-    this.isSticky = false;
-
-    this.setupObserver();
-  },
-
-  updated() {
-    // Re-apply visibility state after LiveView updates the DOM
-    this.applyVisibility();
-  },
-
-  setupObserver() {
-    const fixedToolbar = document.getElementById(this.fixedToolbarId);
-    if (!fixedToolbar) {
-      console.warn("StickyToolbar: fixed toolbar not found:", this.fixedToolbarId);
-      return;
-    }
-
-    // Use viewport as root (null) for simpler intersection detection
-    this.observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          this.isSticky = !entry.isIntersecting;
-          this.applyVisibility();
-        });
-      },
-      {
-        root: null, // viewport
-        threshold: 0,
-        rootMargin: "-50px 0px 0px 0px", // trigger slightly before fully out of view
-      }
-    );
-
-    this.observer.observe(this.el);
-  },
-
-  applyVisibility() {
-    const fixedToolbar = document.getElementById(this.fixedToolbarId);
-    if (!fixedToolbar) return;
-
-    if (this.isSticky) {
-      fixedToolbar.classList.remove("hidden");
-    } else {
-      fixedToolbar.classList.add("hidden");
-    }
-  },
-
-  destroyed() {
-    if (this.observer) {
-      this.observer.disconnect();
-    }
-  },
-};
-
-// Initialize Alpine.js FIRST (before LiveView)
-window.Alpine = Alpine;
-
-// Register Alpine components
-Alpine.data("videoPlayer", videoPlayer);
-
-// Start Alpine before LiveView connects (critical for x-cloak and x-show to work)
-Alpine.start();
 
 const csrfToken = document
   .querySelector("meta[name='csrf-token']")
@@ -435,12 +139,7 @@ const liveSocket = new LiveSocket("/live", Socket, {
   hooks: {
     ...colocatedHooks,
     ThemeToggle,
-    VideoPlayer,
-    PathAutocomplete,
     DownloadFile,
-    StickyToolbar,
-    SpritePreview,
-    VideoPreview,
     ExternalAuthPopup,
     DockNav,
     PersistedCheckbox,
@@ -448,7 +147,6 @@ const liveSocket = new LiveSocket("/live", Socket, {
     TrailerPlayer,
     PwaInstallMenuItem,
     GridDensity,
-    BatchSelect,
     MediaSelection,
     LoadMoreSentinel,
     AlphaJumpBar,
@@ -457,13 +155,9 @@ const liveSocket = new LiveSocket("/live", Socket, {
     PasskeyRegister,
     PluginFrame,
   },
-  // Preserve Alpine.js state and selection across LiveView DOM patches
+  // Preserve selection across LiveView DOM patches
   dom: {
     onBeforeElUpdated(from, to) {
-      // Preserve Alpine.js state
-      if (from._x_dataStack) {
-        window.Alpine.clone(from, to);
-      }
       // Preserve data-selected attribute for media item selection
       if (from.dataset && from.dataset.selected === "true") {
         to.dataset.selected = "true";
@@ -528,40 +222,6 @@ window.addEventListener("mydia:copy-href", (e) => {
 // daisyUI focus dropdowns stay open while a button inside them has focus.
 // Menu items dispatch this after pushing their event so the menu closes.
 window.addEventListener("mydia:blur", (e) => e.target.blur());
-
-// Shift+click range selection for batch edit checkboxes
-const BatchSelect = {
-  mounted() {
-    this.lastClicked = null;
-
-    this.el.addEventListener("click", (e) => {
-      const checkbox = e.target.closest("input[data-batch-index]");
-      if (!checkbox) return;
-
-      if (e.shiftKey && this.lastClicked && this.lastClicked !== checkbox) {
-        e.preventDefault();
-
-        const all = [...this.el.querySelectorAll("input[data-batch-index]")];
-        const from = all.indexOf(this.lastClicked);
-        const to = all.indexOf(checkbox);
-        if (from === -1 || to === -1) return;
-
-        const [start, end] = from < to ? [from, to] : [to, from];
-        const indices = all.slice(start, end + 1).map(el => el.dataset.batchIndex);
-
-        this.pushEvent("batch_select_range", { indices: indices.join(",") });
-      }
-
-      this.lastClicked = checkbox;
-    });
-  },
-
-  updated() {
-    if (this.lastClicked && !this.el.contains(this.lastClicked)) {
-      this.lastClicked = null;
-    }
-  }
-};
 
 // connect if there are any LiveViews on the page
 liveSocket.connect();

@@ -66,33 +66,6 @@ defmodule Mydia.Jobs.HdrBackfillTest do
       assert HdrBackfill.pending_ids(10) == []
     end
 
-    test "leaves an S3 row pending while the backend is unreachable" do
-      {file, bypass} = s3_media_file_fixture_with_bypass()
-      Bypass.down(bypass)
-
-      assert :ok = perform_job(HdrBackfill, %{})
-      assert Repo.get(MediaFile, file.id).hdr_backfilled_at == nil
-      assert HdrBackfill.pending_ids(10) == [file.id]
-      refute_enqueued(worker: HdrBackfill)
-    end
-
-    test "leaves an S3 row pending when its storage backend is gone" do
-      {file, _bypass} = s3_media_file_fixture_with_bypass()
-      Repo.delete_all(Mydia.Settings.StorageBackend)
-
-      assert :ok = perform_job(HdrBackfill, %{})
-      assert Repo.get(MediaFile, file.id).hdr_backfilled_at == nil
-      assert HdrBackfill.pending_ids(10) == [file.id]
-    end
-
-    test "stamps an S3 row whose object is gone" do
-      {file, bypass} = s3_media_file_fixture_with_bypass()
-      Bypass.expect(bypass, fn conn -> Plug.Conn.resp(conn, 404, "") end)
-
-      assert :ok = perform_job(HdrBackfill, %{})
-      assert Repo.get(MediaFile, file.id).hdr_backfilled_at != nil
-    end
-
     test "writes HDR columns on an already-analyzed row" do
       # REGRESSION: routing this through Library.apply_analysis/2 was a
       # silent no-op, because that function refuses to write once
@@ -375,44 +348,6 @@ defmodule Mydia.Jobs.HdrBackfillTest do
     defp set_legacy_hdr_format(%MediaFile{id: id}, value) do
       Repo.query!("UPDATE media_files SET hdr_format = '#{value}' WHERE id = '#{id}'")
     end
-  end
-
-  # Builds a media file whose absolute_path resolves to a real file on disk,
-  # points the ffprobe shim at `json`, and returns {media_file, shim_path}.
-  # Mirrors seed_real_files/2 and write_ok_shim/1 in file_analysis_test.exs,
-  # and write_json_shim/1 in file_analyzer_test.exs: the stub seam is
-  # `:ffprobe_path` pointing at a shell script that prints fixed JSON, not a
-  # binary media fixture (none exists for Dolby Vision, and a real sample is
-  # far too large to commit).
-  defp s3_media_file_fixture_with_bypass do
-    bypass = Bypass.open()
-
-    {:ok, _} =
-      Mydia.Settings.create_storage_backend(%{
-        name: "m",
-        endpoint: "http://localhost:#{bypass.port}",
-        region: "us-east-1",
-        bucket: "lib",
-        access_key_id: "k",
-        secret_access_key: "s"
-      })
-
-    {:ok, lp} =
-      Mydia.Settings.create_library_path(%{
-        path: "s3://m/movies",
-        type: "movies",
-        monitored: true
-      })
-
-    file =
-      media_file_fixture(%{
-        library_path_id: lp.id,
-        relative_path: "Invented Film (2031)/film.mkv",
-        hdr_format: :hdr10,
-        analyzed_at: DateTime.utc_now()
-      })
-
-    {file, bypass}
   end
 
   defp seed_probe_target(json, attrs) do

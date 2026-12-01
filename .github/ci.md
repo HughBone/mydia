@@ -527,7 +527,7 @@ The jobs, in order:
 - `Nix / Plan` runs `scripts/ci-plan.sh`: `nix-eval-jobs
   --check-cache-status` over `checks.x86_64-linux`, which lists the checks
   the cache lacks, and the `ciInternal` derivations (compiled deps, test
-  builds, NIFs, the PLT, rustfs) that two or more of them still need.
+  builds, NIFs, the PLT) that two or more of them still need.
 - `Nix / Input (<name>)` builds each of those shared inputs once and pushes
   it, so the check jobs substitute it instead of each building its own copy.
   It is skipped for fork PRs, which cannot push, and for Dependabot runs,

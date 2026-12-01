@@ -37,7 +37,6 @@ defmodule MydiaWeb.AdminNav do
     :path_mappings,
     :subtitle_providers,
     :media_servers,
-    :storage_backends,
     :requests,
     :jobs,
     :release_blacklist,
@@ -71,7 +70,6 @@ defmodule MydiaWeb.AdminNav do
   def page_label(:path_mappings), do: gettext("Path Mappings")
   def page_label(:subtitle_providers), do: gettext("Subtitle Providers")
   def page_label(:media_servers), do: gettext("Media Servers")
-  def page_label(:storage_backends), do: gettext("Storage")
   def page_label(:requests), do: gettext("Requests")
   def page_label(:jobs), do: gettext("Background Jobs")
   def page_label(:release_blacklist), do: gettext("Release Blacklist")
@@ -103,9 +101,6 @@ defmodule MydiaWeb.AdminNav do
 
   def page_description(:media_servers),
     do: gettext("Plex and Jellyfin refresh and watched-status sync")
-
-  def page_description(:storage_backends),
-    do: gettext("S3-compatible buckets that libraries can live in")
 
   def page_description(:requests), do: gettext("Approve or reject media requests from guests")
   def page_description(:jobs), do: gettext("Scheduled jobs and execution history")
@@ -180,12 +175,6 @@ defmodule MydiaWeb.AdminNav do
         hub: :configuration,
         icon: "hero-server-stack",
         path: ~p"/admin/media-servers"
-      },
-      %Page{
-        key: :storage_backends,
-        hub: :configuration,
-        icon: "hero-circle-stack",
-        path: ~p"/admin/storage-backends"
       },
       %Page{
         key: :requests,

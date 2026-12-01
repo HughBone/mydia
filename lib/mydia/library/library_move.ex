@@ -231,9 +231,6 @@ defmodule Mydia.Library.LibraryMove do
     end
   end
 
-  defp action("s3://" <> _, _target), do: :copy
-  defp action(_source, %LibraryPath{path: "s3://" <> _}), do: :copy
-
   defp action(source, target) do
     with {:ok, %{major_device: a}} <- File.stat(source),
          {:ok, %{major_device: b}} <- File.stat(existing_ancestor(target.path)) do

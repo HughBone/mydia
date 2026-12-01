@@ -257,10 +257,6 @@ defmodule Mydia.Library.FileOrganizer do
   primitive behind both import (keep the source for seeding) and reorganize /
   re-match (move the file into place), so the two paths cannot drift.
 
-  Either side may be an `s3://` path; then the bytes are copied (or moved)
-  through `Mydia.Storage`, hardlinks never apply, and a `:copy` leaves the
-  source in place.
-
   ## Options
 
     * `:use_hardlinks` (default `true`) — try a hardlink first on the same filesystem.
@@ -292,9 +288,6 @@ defmodule Mydia.Library.FileOrganizer do
         source == dest ->
           {:ok, :skip}
 
-        Storage.s3?(dest) or Storage.s3?(source) ->
-          place_via_storage(source, dest, opts)
-
         Keyword.has_key?(opts, :expected_size) and File.exists?(dest) ->
           cond do
             file_size(dest) == Keyword.fetch!(opts, :expected_size) ->
@@ -320,60 +313,6 @@ defmodule Mydia.Library.FileOrganizer do
   end
 
   # Private functions
-
-  # Object storage has no hardlinks and no rename: the bytes are copied, and a
-  # move deletes the source once the copy is complete. Without a move the
-  # source stays where it is, exactly as after a hardlink, so a seeding torrent
-  # keeps its file.
-  defp place_via_storage(source, dest, opts) do
-    with {:ok, from} <- Storage.at(source),
-         {:ok, to} <- Storage.at(dest) do
-      s3_dest? = Storage.s3?(dest)
-
-      case {Keyword.fetch(opts, :expected_size), Storage.stat(to)} do
-        {{:ok, size}, {:ok, %{size: size}}} ->
-          {:ok, :exists}
-
-        # An S3 object only becomes visible once it is complete, so one of a
-        # different size is somebody else's real file, never a crashed partial.
-        # Never replace it.
-        {_, {:ok, _}} when s3_dest? ->
-          {:error, {:destination_exists, dest}}
-
-        {{:ok, _}, {:ok, _}} ->
-          if Storage.exists?(from),
-            do: transfer(from, to, opts),
-            else: {:error, {:size_mismatch_no_source, dest}}
-
-        {_, {:error, %Storage.Error{kind: :not_found}}} ->
-          transfer(from, to, opts)
-
-        {:error, {:ok, _}} ->
-          transfer(from, to, opts)
-
-        {_, {:error, error}} ->
-          {:error, error}
-      end
-    end
-  end
-
-  defp transfer(from, to, opts) do
-    move? =
-      Keyword.get(opts, :fallback, :copy) == :move or
-        Keyword.get(opts, :remove_source_after_hardlink, false)
-
-    if move? do
-      case Storage.move(from, to) do
-        :ok -> {:ok, :move}
-        {:error, error} -> {:error, {:move_failed, error}}
-      end
-    else
-      case Storage.copy(from, to) do
-        :ok -> {:ok, :copy}
-        {:error, error} -> {:error, {:copy_failed, error}}
-      end
-    end
-  end
 
   defp do_place(source, dest, opts) do
     use_hardlinks = Keyword.get(opts, :use_hardlinks, true)
@@ -581,18 +520,10 @@ defmodule Mydia.Library.FileOrganizer do
     end
   end
 
-  # Object stores have no directories to create.
-  defp ensure_dir("s3://" <> _), do: :ok
   defp ensure_dir(dir), do: File.mkdir_p(dir)
 
   # Puts the file back after the row could not be updated. Returns the move's
   # result so the caller can log a failed rollback.
-  defp rollback_move("s3://" <> _ = dest_path, source_path) do
-    with {:ok, from} <- Storage.at(dest_path),
-         {:ok, to} <- Storage.at(source_path),
-         do: Storage.move(from, to)
-  end
-
   defp rollback_move(dest_path, source_path), do: File.rename(dest_path, source_path)
 
   defp move_or_copy_file(source, dest, use_hardlinks, force_move) do

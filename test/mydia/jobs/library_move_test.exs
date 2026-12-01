@@ -551,33 +551,4 @@ defmodule Mydia.Jobs.LibraryMoveTest do
       refute File.exists?(Path.join(b.path, file.relative_path))
     end
   end
-
-  describe "with an S3 source" do
-    @describetag :s3
-
-    test "a retry deletes an object whose relink already committed", ctx do
-      %{b: b, movie: movie} = ctx
-      {lp, loc} = Mydia.S3Helpers.library_path!("movies")
-      on_exit(fn -> Mydia.S3Helpers.delete_prefix!(loc) end)
-      rel = "Glass Harbor (2019)/glass.mkv"
-      Mydia.S3Helpers.put_object!(loc, rel, "xyz")
-
-      file =
-        media_file_fixture(%{
-          library_path_id: lp.id,
-          relative_path: rel,
-          size: 3,
-          media_item_id: movie.id
-        })
-
-      assert {:ok, job} = LibraryMove.enqueue(movie, b, Scope.system())
-      write(Path.join(b.path, rel))
-      Repo.update!(Ecto.Changeset.change(file, library_path_id: b.id))
-
-      assert :ok = perform_job(Mydia.Jobs.LibraryMove, job.args, attempt: 2)
-
-      refute Mydia.Storage.path_exists?(lp.path <> "/" <> rel)
-      assert File.exists?(Path.join(b.path, rel))
-    end
-  end
 end

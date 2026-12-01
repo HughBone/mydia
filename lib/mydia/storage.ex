@@ -1,14 +1,12 @@
 defmodule Mydia.Storage do
   @moduledoc """
-  Library storage: local directories and S3-compatible buckets.
+  Library storage: local directories.
 
   Read code takes a `Mydia.Storage.Source` and asks this module for bytes, a
-  stat, or an `input/1` to hand ffmpeg (an absolute path, or a presigned URL
-  for S3). See `lib/mydia/storage/README.md`.
+  stat, or an `input/1` to hand ffmpeg. See `lib/mydia/storage/README.md`.
   """
 
   alias Mydia.Library.MediaFile
-  alias Mydia.Settings
   alias Mydia.Settings.LibraryPath
   alias Mydia.Storage.{Entry, Error, Location, Source}
 
@@ -25,50 +23,21 @@ defmodule Mydia.Storage do
   @spec validate(Location.t()) :: :ok | {:error, Error.t()}
   def validate(%Location{} = loc), do: impl(loc).validate(loc)
 
-  @doc "Checks the backend's credentials and bucket by validating the bucket root."
-  @spec test_connection(Mydia.Settings.StorageBackend.t()) :: :ok | {:error, Error.t()}
-  def test_connection(backend), do: validate(Location.s3(backend, "", "s3://#{backend.name}"))
-
   @spec source(Location.t(), String.t()) :: {:ok, Source.t()}
   def source(%Location{} = loc, relative_path) when is_binary(relative_path),
     do: {:ok, Source.new(loc, relative_path)}
 
   @spec location(LibraryPath.t()) :: {:ok, Location.t()} | {:error, Error.t()}
-  def location(%LibraryPath{path: path}) when is_binary(path) do
-    if Location.s3_path?(path) do
-      with {:ok, name, prefix} <- parse(path),
-           backend when not is_nil(backend) <- Settings.get_storage_backend_by_name(name) do
-        {:ok, Location.s3(backend, prefix, String.trim_trailing(path, "/"))}
-      else
-        nil -> {:error, Error.new(:misconfigured, "unknown storage backend in #{path}")}
-        {:error, _} = error -> error
-      end
-    else
-      {:ok, Location.local(path)}
-    end
-  end
+  def location(%LibraryPath{path: path}) when is_binary(path), do: {:ok, Location.local(path)}
 
   def location(_), do: {:error, Error.new(:not_found, "library path is not set")}
 
   @doc """
-  Resolves a stored path to a `Source`: an absolute local path, or
-  `s3://<backend>/<key>`. This is what `MediaFile.storage_path/1`,
-  `Subtitle.file_path` and the trash's recorded path hold. An S3 source made
-  here is rooted at the bucket (empty prefix), so its relative path is the key.
+  Resolves a stored path (an absolute local path) to a `Source`. This is what
+  `MediaFile.storage_path/1`, `Subtitle.file_path` and the trash's recorded
+  path hold.
   """
   @spec at(String.t()) :: {:ok, Source.t()} | {:error, Error.t()}
-  def at("s3://" <> _ = uri) do
-    with {:ok, name, prefix} <- parse(uri),
-         {:key, key} when key != "" <- {:key, String.trim_trailing(prefix, "/")},
-         backend when not is_nil(backend) <- Settings.get_storage_backend_by_name(name) do
-      {:ok, Source.new(Location.s3(backend, "", "s3://#{name}"), key)}
-    else
-      {:key, ""} -> {:error, Error.new(:misconfigured, "storage path #{uri} names no object")}
-      nil -> {:error, Error.new(:misconfigured, "unknown storage backend in #{uri}")}
-      {:error, _} = error -> error
-    end
-  end
-
   def at(path) when is_binary(path),
     do: {:ok, Source.new(Location.local(Path.dirname(path)), Path.basename(path))}
 
@@ -85,19 +54,6 @@ defmodule Mydia.Storage do
   @spec media_input(MediaFile.t()) :: {:ok, String.t()} | {:error, Error.t()}
   def media_input(%MediaFile{} = mf) do
     with {:ok, source} <- source(mf), do: input(source)
-  end
-
-  @spec s3?(LibraryPath.t() | MediaFile.t() | String.t() | nil) :: boolean()
-  def s3?(%LibraryPath{path: path}), do: Location.s3_path?(path)
-  def s3?(%MediaFile{library_path: %LibraryPath{} = lp}), do: s3?(lp)
-  def s3?(path) when is_binary(path), do: Location.s3_path?(path)
-  def s3?(_), do: false
-
-  defp parse(path) do
-    case Location.parse_s3(path) do
-      {:ok, name, prefix} -> {:ok, name, prefix}
-      :error -> {:error, Error.new(:misconfigured, "malformed storage path #{path}")}
-    end
   end
 
   @spec stat(Source.t()) :: {:ok, Entry.t()} | {:error, Error.t()}
@@ -129,38 +85,19 @@ defmodule Mydia.Storage do
   @doc """
   Writes `data`. `exclusive: true` refuses an existing file with kind
   `:exists`; otherwise an existing file is replaced atomically. `mkdir: true`
-  creates missing local parent directories (S3 has none to create).
+  creates missing parent directories.
   """
   @spec put_binary(Source.t(), iodata(), keyword()) :: :ok | {:error, Error.t()}
   def put_binary(%Source{location: loc, relative_path: rel}, data, opts \\ []),
     do: impl(loc).put_binary(loc, rel, data, opts)
 
   @spec copy(Source.t(), Source.t()) :: :ok | {:error, Error.t()}
-  def copy(%Source{} = from, %Source{} = to) do
-    if same_backend?(from.location, to.location),
-      do:
-        impl(from.location).copy(from.location, from.relative_path, to.location, to.relative_path),
-      else: transfer(from, to)
-  end
+  def copy(%Source{} = from, %Source{} = to),
+    do: impl(from.location).copy(from.location, from.relative_path, to.location, to.relative_path)
 
-  @doc "Copy then delete. If the delete fails the copy is removed and the error returned."
   @spec move(Source.t(), Source.t()) :: :ok | {:error, Error.t()}
-  def move(%Source{} = from, %Source{} = to) do
-    if same_backend?(from.location, to.location) do
-      impl(from.location).move(from.location, from.relative_path, to.location, to.relative_path)
-    else
-      with :ok <- transfer(from, to) do
-        case delete(from) do
-          :ok ->
-            :ok
-
-          {:error, _} = error ->
-            _ = delete(to)
-            error
-        end
-      end
-    end
-  end
+  def move(%Source{} = from, %Source{} = to),
+    do: impl(from.location).move(from.location, from.relative_path, to.location, to.relative_path)
 
   @doc "Deletes a file. A file that is already gone is `:ok`."
   @spec delete(Source.t()) :: :ok | {:error, Error.t()}
@@ -183,25 +120,7 @@ defmodule Mydia.Storage do
   failure is an error, never `{:ok, []}`: callers reconcile against it.
   """
   @spec ls(String.t()) :: {:ok, [String.t()]} | {:error, Error.t()}
-  def ls("s3://" <> rest = dir) do
-    case String.split(rest, "/", parts: 2) do
-      [name] -> ls_at(dir, name, "")
-      [name, key] -> ls_at(dir, name, key)
-    end
-  end
-
   def ls(dir) when is_binary(dir), do: Mydia.Storage.Local.ls(Location.local(dir), "")
-
-  defp ls_at(dir, name, key) do
-    case Settings.get_storage_backend_by_name(name) do
-      nil ->
-        {:error, Error.new(:misconfigured, "unknown storage backend in #{dir}")}
-
-      backend ->
-        loc = Location.s3(backend, "", "s3://#{name}")
-        Mydia.Storage.S3.ls(loc, String.trim(key, "/"))
-    end
-  end
 
   @spec read(Source.t()) :: {:ok, binary()} | {:error, Error.t()}
   def read(%Source{} = source) do
@@ -236,13 +155,11 @@ defmodule Mydia.Storage do
     end
   end
 
-  @doc "False for a missing file and for any lookup or storage error."
+  @doc "False for a missing file and for any storage error."
   @spec path_exists?(String.t()) :: boolean()
   def path_exists?(path) do
-    case at(path) do
-      {:ok, source} -> exists?(source)
-      {:error, _} -> false
-    end
+    {:ok, source} = at(path)
+    exists?(source)
   end
 
   @spec read_path(String.t()) :: {:ok, binary()} | {:error, Error.t()}
@@ -250,31 +167,6 @@ defmodule Mydia.Storage do
 
   @spec delete_path(String.t()) :: :ok | {:error, Error.t()}
   def delete_path(path), do: with({:ok, source} <- at(path), do: delete(source))
-
-  defp same_backend?(%Location{kind: :local}, %Location{kind: :local}), do: true
-
-  defp same_backend?(%Location{kind: :s3, backend: a}, %Location{kind: :s3, backend: b}),
-    do: a.name == b.name
-
-  defp same_backend?(_, _), do: false
-
-  # Between backends a local side is used in place; S3 to S3 goes through a
-  # local temp file.
-  defp transfer(%Source{location: %Location{kind: :local}} = from, to),
-    do: put_file(to, from.path)
-
-  defp transfer(from, %Source{location: %Location{kind: :local}} = to),
-    do: download(from, to.path)
-
-  defp transfer(from, to) do
-    tmp = Path.join(System.tmp_dir!(), "mydia-transfer-#{System.unique_integer([:positive])}")
-
-    try do
-      with :ok <- download(from, tmp), do: put_file(to, tmp)
-    after
-      File.rm(tmp)
-    end
-  end
 
   defp local_mkdir(dir) do
     case File.mkdir_p(dir) do
@@ -318,5 +210,4 @@ defmodule Mydia.Storage do
   def redact_text(term), do: term |> inspect() |> redact_text()
 
   defp impl(%Location{kind: :local}), do: Mydia.Storage.Local
-  defp impl(%Location{kind: :s3}), do: Mydia.Storage.S3
 end

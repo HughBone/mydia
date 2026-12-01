@@ -74,7 +74,7 @@ defmodule Mydia.Metadata.NfoWriter do
   @doc """
   Deletes the NFO file associated with a media file, if it exists.
 
-  Takes the stored path of the media file (absolute or `s3://`).
+  Takes the stored path of the media file (absolute).
   """
   @spec delete_nfo_for_file(String.t()) :: :ok
   def delete_nfo_for_file(path) when is_binary(path) do
@@ -297,7 +297,7 @@ defmodule Mydia.Metadata.NfoWriter do
   # File Operations
 
   @doc """
-  Writes content to an NFO file at a local path or an `s3://` URI.
+  Writes content to an NFO file at a local path.
 
   A local write goes to a `.tmp` file first and is then renamed. Returns `:ok`
   on success, logs a warning on failure.

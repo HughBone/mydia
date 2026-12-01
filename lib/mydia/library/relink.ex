@@ -155,7 +155,7 @@ defmodule Mydia.Library.Relink do
   end
 
   # The storage path is what a scan reports for a found file: the absolute
-  # path for a local library, `s3://...` for an S3 one. An unloaded library
+  # path. An unloaded library
   # falls back to the relative path.
   defp gone_path(%MediaFile{} = g), do: MediaFile.storage_path(g) || g.relative_path
 

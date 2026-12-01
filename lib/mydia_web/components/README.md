@@ -477,7 +477,7 @@ an open dialog, never a region inside either, so `overflow-x-auto` and
 unprefixed one); mark a deliberate exception, such as a non-wrapping segmented
 control, with `data-scroll-ok="reason"` on the same tag.
 
-Every admin page is built this way now; `admin_storage_backends_live/` is the smallest
+Every admin page is built this way now; `admin_path_mappings_live/` is a small
 complete example.
 
 ## The sidebar

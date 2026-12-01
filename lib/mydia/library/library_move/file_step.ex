@@ -63,9 +63,7 @@ defmodule Mydia.Library.LibraryMove.FileStep do
     end
   end
 
-  # An S3 object of another size at the destination is somebody's file.
   defp failed(_move, _target, :conflict, _final?), do: :skipped_conflict
-  defp failed(_move, _target, {:destination_exists, _}, _final?), do: :skipped_conflict
   defp failed(_move, _target, :source_missing, _final?), do: :skipped_missing
   defp failed(move, target, reason, final?), do: discard_partial(move, target, reason, final?)
 
@@ -187,7 +185,7 @@ defmodule Mydia.Library.LibraryMove.FileStep do
   end
 
   defp discardable?(%Move{source_path: source, dest_path: dest} = move, target) do
-    not Mydia.Storage.s3?(dest) and not Mydia.Storage.s3?(source) and source != dest and
+    source != dest and
       File.exists?(dest) and File.exists?(source) and not FileMove.same_file?(source, dest) and
       not FileMove.claimed?(target.id, move.dest_rel) and FileMove.identical_copy?(source, dest)
   end

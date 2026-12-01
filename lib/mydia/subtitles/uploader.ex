@@ -205,8 +205,7 @@ defmodule Mydia.Subtitles.Uploader do
   # consumed), so there is nothing to rename or clean up here beyond the
   # final path itself.
   #
-  # `mkdir: true` creates missing parent directories for a local library and
-  # is a no-op for S3. `language` is validated by validate_language/1 before
+  # `mkdir: true` creates missing parent directories. `language` is validated by validate_language/1 before
   # `path` is ever built, so the path cannot escape the media directory.
   #
   # exclusive closes the gap between destination/3's own existence check and

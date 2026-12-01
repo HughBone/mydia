@@ -12,8 +12,7 @@
 #     own PostgreSQL database (mydia_testN, same suffix);
 #   - its own empty TMPDIR, so tmp-rooted fixtures that name paths with
 #     System.unique_integer/1 (which restarts low in every BEAM) cannot collide
-#     with another partition or with leftovers from an earlier run;
-#   - its own S3 bucket (MYDIA_TEST_S3_BUCKET), for the same reason.
+#     with another partition or with leftovers from an earlier run.
 #
 # --partitions deals test files out round-robin, not by duration, so equal
 # partitions finish minutes apart. Cutting more partitions than run at once
@@ -61,7 +60,6 @@ trap 'rmdir "$lock"' EXIT
 rm -rf "$base"
 mkdir -p "$base"
 
-s3_bucket=${MYDIA_TEST_S3_BUCKET:-mydia-test}
 start=$SECONDS
 
 run_partition() {
@@ -71,7 +69,6 @@ run_partition() {
     (
         export MIX_TEST_PARTITION=$i
         export TMPDIR="$base/p$i/tmp"
-        export MYDIA_TEST_S3_BUCKET="$s3_bucket-p$i"
         export MYDIA_TEST_FAILURES_MANIFEST="$base/p$i/failures"
         # $jobs BEAMs each starting one scheduler per core, all spinning while
         # idle, starve each other: timing-sensitive tests (2s assert_receive,

@@ -71,7 +71,7 @@ defmodule MydiaWeb.AdminLibraryPathsLive.LibraryPathModalComponents do
                 required
               />
               <p class="text-xs text-base-content/50 mt-1">
-                {gettext("A folder on this server, or s3://<storage backend>/<prefix>.")}
+                {gettext("A folder on this server.")}
               </p>
             </div>
             <div class="col-span-6 md:col-span-2">

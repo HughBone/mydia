@@ -38,10 +38,6 @@ defmodule Mydia.Library.LibraryMove.Leftovers do
     Enum.each(folders, &carry_folder(&1, base, target, keep))
   end
 
-  # S3 has no directories to prune and no cheap recursive move here, so an S3
-  # source folder is left alone: its leftovers stay where they are.
-  defp carry_folder(%Folder{absolute: "s3://" <> _}, _base, _target, _keep), do: :ok
-
   defp carry_folder(%Folder{} = folder, base, target, keep) do
     cond do
       not File.dir?(folder.absolute) ->

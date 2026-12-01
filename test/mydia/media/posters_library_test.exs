@@ -8,7 +8,6 @@ defmodule Mydia.Media.PostersLibraryTest do
   alias Mydia.Accounts.Scope
   alias Mydia.Media.PosterStore
   alias Mydia.Media.Posters
-  alias Mydia.S3Helpers
 
   @jpg <<0xFF, 0xD8, 0xFF, 0xE0, 0::64>>
   @png <<0x89, "PNG", 0x0D, 0x0A, 0x1A, 0x0A, 0::64>>
@@ -236,34 +235,5 @@ defmodule Mydia.Media.PostersLibraryTest do
       assert {:error, :too_large} =
                Posters.read_candidate(item, lp.id, "Some Film (2001)/huge.jpg")
     end
-  end
-
-  @tag :s3
-  test "an S3 library's poster is listed and copied" do
-    {lp, loc} = S3Helpers.library_path!("movies")
-    on_exit(fn -> S3Helpers.delete_prefix!(loc) end)
-    S3Helpers.put_object!(loc, "Some Film (2001)/film.mkv", "video")
-    S3Helpers.put_object!(loc, "Some Film (2001)/poster.jpg", @jpg)
-    S3Helpers.put_object!(loc, "Some Film (2001)/extras/other.jpg", @jpg)
-
-    item = media_item_fixture(%{type: "movie"})
-
-    media_file_fixture(%{
-      media_item_id: item.id,
-      library_path_id: lp.id,
-      relative_path: "Some Film (2001)/film.mkv"
-    })
-
-    assert [%{name: "poster.jpg"} = c] = Posters.list_library_poster_candidates(item)
-
-    assert {:ok, updated} =
-             Posters.set_poster_from_library_file(
-               Scope.unrestricted(),
-               item,
-               c.library_path_id,
-               c.relative_path
-             )
-
-    assert PosterStore.hosted?(updated.poster_override)
   end
 end

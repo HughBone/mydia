@@ -116,7 +116,6 @@ defmodule Mydia.Settings.LibraryPath do
       :default_for_series
     ])
     |> validate_required([:path, :type])
-    |> validate_storage_path()
     |> normalize_name()
     |> validate_length(:name, max: 60)
     |> validate_inclusion(:type, @path_types)
@@ -133,27 +132,6 @@ defmodule Mydia.Settings.LibraryPath do
       message: "another library is already the default for series"
     )
     |> unique_constraint(:path)
-  end
-
-  # s3://<backend>/<prefix> must name a configured storage backend.
-  defp validate_storage_path(changeset) do
-    path = get_field(changeset, :path)
-
-    if Mydia.Storage.Location.s3_path?(path),
-      do: validate_s3_backend(changeset, path),
-      else: changeset
-  end
-
-  defp validate_s3_backend(changeset, path) do
-    case Mydia.Storage.Location.parse_s3(path) do
-      {:ok, name, _prefix} ->
-        if Mydia.Settings.get_storage_backend_by_name(name),
-          do: changeset,
-          else: add_error(changeset, :path, "unknown storage backend %{name}", name: name)
-
-      :error ->
-        add_error(changeset, :path, "must look like s3://<backend>/<prefix>")
-    end
   end
 
   @doc """

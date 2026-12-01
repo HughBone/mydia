@@ -637,7 +637,7 @@ provider's own answer.
 - **Replacing, resetting or deleting an item removes its old hosted file**
   (`PosterStore.delete/1`; `Deletion` does the same for removed items).
 - **Folder images are copied once.** `set_poster_from_library_file/4` reads a
-  listed image from the library (local or S3) and stores the bytes like an
+  listed image from the library and stores the bytes like an
   upload. Later edits or deletion of the folder file do not change the poster.
   Only files returned by `list_library_poster_candidates/1` are readable. It
   looks only in the folders of untrashed files (`MediaFile.active/0`), whatever

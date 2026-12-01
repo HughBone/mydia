@@ -343,11 +343,9 @@ defmodule Mydia.Subtitles.Downloader do
   #     @temp_dir (the OS temp directory) is commonly a different filesystem
   #     than a library path on a self-hosted NAS setup, and an exclusive put
   #     writes directly to final_path's own storage regardless, where
-  #     File.rename/2 could not cross that boundary at all. For an S3 library
-  #     it is the only option.
+  #     File.rename/2 could not cross that boundary at all.
   #
-  # `mkdir: true` creates missing parent directories for a local library
-  # and is a no-op for S3, where directories do not exist.
+  # `mkdir: true` creates missing parent directories.
   defp move_to_final_path(temp_path, _absolute_path, final_path) do
     with {:ok, content} <- File.read(temp_path),
          {:ok, target} <- Storage.at(final_path),

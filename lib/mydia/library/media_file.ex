@@ -127,9 +127,6 @@ defmodule Mydia.Library.MediaFile do
 
   The library_path association must be preloaded.
 
-  Returns nil for files in an S3 library; use `Mydia.Storage.source/1` or
-  `Mydia.Storage.media_input/1` to read them.
-
   ## Examples
 
       iex> file = %MediaFile{relative_path: "Movie.mkv", library_path: %LibraryPath{path: "/movies"}}
@@ -140,10 +137,6 @@ defmodule Mydia.Library.MediaFile do
       iex> MediaFile.absolute_path(file)
       nil
   """
-  # An S3 object has no local path. Read it through Mydia.Storage.source/1.
-  def absolute_path(%__MODULE__{library_path: %Mydia.Settings.LibraryPath{path: "s3://" <> _}}),
-    do: nil
-
   def absolute_path(%__MODULE__{
         relative_path: relative_path,
         library_path: %Mydia.Settings.LibraryPath{path: path}
@@ -164,8 +157,7 @@ defmodule Mydia.Library.MediaFile do
   def absolute_path(%__MODULE__{}), do: nil
 
   @doc """
-  Where the file lives as a string: the absolute path for a local library,
-  `s3://<backend>/<key>` for an S3 one. Hand it to `Mydia.Storage.at/1` or the
+  Where the file lives as a string: the absolute path. Hand it to `Mydia.Storage.at/1` or the
   `Mydia.Storage.*_path` helpers, never to `File`. nil when the library path is
   not loaded.
   """

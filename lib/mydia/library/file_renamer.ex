@@ -12,7 +12,6 @@ defmodule Mydia.Library.FileRenamer do
   alias Mydia.Library.{FileNamer, MediaFile}
   alias Mydia.Media.MediaItem
   alias Mydia.Repo
-  alias Mydia.Storage
 
   require Logger
 
@@ -25,7 +24,6 @@ defmodule Mydia.Library.FileRenamer do
     # Load associations if needed - force reload to ensure we have fresh data
     file = Repo.preload(file, [:library_path, :media_item, episode: :media_item], force: true)
 
-    # storage_path keeps the s3:// URI for S3 files and is the absolute path otherwise
     current_path = MediaFile.storage_path(file)
     directory = Path.dirname(current_path)
     current_filename = Path.basename(current_path)
@@ -130,42 +128,7 @@ defmodule Mydia.Library.FileRenamer do
     # Preload library_path to resolve absolute path
     file = Repo.preload(file, :library_path)
 
-    cond do
-      Storage.s3?(file) != Storage.s3?(new_path) -> {:error, :cross_storage_rename}
-      Storage.s3?(file) -> rename_object(file, new_path)
-      true -> do_rename_file(file, new_path)
-    end
-  end
-
-  defp rename_object(file, new_path) do
-    current_path = MediaFile.storage_path(file)
-
-    with {:ok, from} <- Storage.at(current_path),
-         {:ok, to} <- Storage.at(new_path),
-         :ok <- present(from),
-         :ok <- if(current_path == new_path, do: :same, else: absent(to)),
-         :ok <- Storage.move(from, to) do
-      commit_rename(file, current_path, new_path, fn -> Storage.move(to, from) end)
-    else
-      :same -> {:ok, file}
-      {:error, _} = error -> error
-    end
-  end
-
-  defp present(source) do
-    case Storage.stat(source) do
-      {:ok, _} -> :ok
-      {:error, %Storage.Error{kind: :not_found}} -> {:error, :file_not_found}
-      {:error, _} = error -> error
-    end
-  end
-
-  defp absent(source) do
-    case Storage.stat(source) do
-      {:error, %Storage.Error{kind: :not_found}} -> :ok
-      {:ok, _} -> {:error, :target_exists}
-      {:error, _} = error -> error
-    end
+    do_rename_file(file, new_path)
   end
 
   defp commit_rename(file, current_path, new_path, rollback) do

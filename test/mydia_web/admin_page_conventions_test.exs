@@ -42,7 +42,7 @@ defmodule MydiaWeb.AdminPageConventionsTest do
     pages = admin_pages()
     keys = Enum.map(pages, & &1.key)
 
-    assert length(keys) >= 20
+    assert length(keys) >= 19
     assert "jobs_live" in keys
     assert "admin_subtitle_providers_live" in keys
     assert Enum.all?(pages, &(&1.files != [])), "a page resolved to no files"
@@ -71,8 +71,8 @@ defmodule MydiaWeb.AdminPageConventionsTest do
     end
 
     test "allows namespaced event names" do
-      assert violations(~S(<button phx-click="new_storage_backend">), "x.ex") == []
-      assert violations(~S(<button phx-click="close_storage_backend_modal">), "x.ex") == []
+      assert violations(~S(<button phx-click="new_library_path">), "x.ex") == []
+      assert violations(~S(<button phx-click="close_library_path_modal">), "x.ex") == []
     end
 
     test "flags a long index.html.heex but not a long components.ex" do

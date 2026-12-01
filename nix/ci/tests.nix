@@ -5,9 +5,7 @@
 #   e2e-browser           the Wallaby `:feature` suite in chromium, on top of
 #                         the SQLite test build and ciInternal.assets
 #
-# Each shard starts its own RustFS (the :s3 tests, MYDIA_TEST_S3_REQUIRED=1
-# so a dead server fails the shard) and, for PostgreSQL, its own server, all
-# on loopback inside the build's network namespace, so the fixed ports never
+# For PostgreSQL each shard starts its own server on loopback inside the build's network namespace, so the fixed ports never
 # collide between shards. There is no network otherwise: a test that needs
 # it is tagged :external (excluded in test/test_helper.exs). ExUnit runs with
 # --seed 0, so a cached result is reproducible. The output is test.log.
@@ -31,16 +29,6 @@
       inherit (ciElixir) buildSet copyBuild mkCheck heroiconsGitStub;
       inherit (config) ciInternal;
       inherit (import ./mix-lib.nix { inherit pkgs lib; }) setupHome;
-
-      # devenv.nix's RustFS, same override (so the same store path).
-      rustfs = pkgs.rustfs.overrideAttrs (old: {
-        nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.pkg-config ];
-        buildInputs = (old.buildInputs or [ ]) ++ [ pkgs.aws-lc pkgs.zstd ];
-        env = (old.env or { }) // {
-          CARGO_PROFILE_RELEASE_LTO = "false";
-          CARGO_PROFILE_RELEASE_CODEGEN_UNITS = "16";
-        };
-      });
 
       postgresql = pkgs.postgresql_17;
 
@@ -66,41 +54,6 @@
       # rather than in a shard, where the same edit would rerun all seven.
       workflowTriggersTest = root + "/test/ci/workflow_triggers_test.exs";
 
-      # devenv.nix's MYDIA_TEST_S3_* (on a fixed port: the sandbox has its
-      # own loopback).
-      s3Env = {
-        MYDIA_TEST_S3_ENDPOINT = "http://127.0.0.1:9000";
-        MYDIA_TEST_S3_ACCESS_KEY_ID = "mydia";
-        MYDIA_TEST_S3_SECRET_ACCESS_KEY = "mydia-dev-secret";
-        MYDIA_TEST_S3_BUCKET = "mydia-test";
-        MYDIA_TEST_S3_REQUIRED = "1";
-      };
-
-      startRustfs = ''
-        mkdir -p $TMPDIR/rustfs
-        rustfs server \
-          --address 127.0.0.1:9000 \
-          --access-key "$MYDIA_TEST_S3_ACCESS_KEY_ID" \
-          --secret-key "$MYDIA_TEST_S3_SECRET_ACCESS_KEY" \
-          $TMPDIR/rustfs > $TMPDIR/rustfs.log 2>&1 &
-        rustfs_pid=$!
-        # --max-time bounds a probe that connects but gets no response, so
-        # a hung RustFS reaches the log dump below, not the job timeout.
-        rustfs_ready=
-        for _ in $(seq 1 60); do
-          if curl -s --max-time 2 -o /dev/null "$MYDIA_TEST_S3_ENDPOINT"; then
-            rustfs_ready=1
-            break
-          fi
-          sleep 1
-        done
-        if [ -z "$rustfs_ready" ]; then
-          echo "RustFS did not answer at $MYDIA_TEST_S3_ENDPOINT" >&2
-          cat $TMPDIR/rustfs.log >&2
-          exit 1
-        fi
-      '';
-
       startPostgres = ''
         mkdir -p $TMPDIR/pg
         initdb --pgdata=$TMPDIR/pg/data --username=postgres --auth=trust \
@@ -115,7 +68,6 @@
 
       stopServices = ''
         cleanup() {
-          if [ -n "''${rustfs_pid:-}" ]; then kill "$rustfs_pid" 2>/dev/null || true; fi
           if [ -n "''${pg_started:-}" ]; then
             pg_ctl --pgdata=$TMPDIR/pg/data --mode=immediate stop > /dev/null 2>&1 || true
           fi
@@ -145,7 +97,6 @@
           # (chromaprint, segment detection), pkill (procps, the ffprobe
           # zombie test) and git.
           inputs = [
-            rustfs
             pkgs.curl
             pkgs.ffmpeg
             pkgs.chromaprint
@@ -153,7 +104,7 @@
             pkgs.git
           ] ++ lib.optional postgres postgresql;
           log = "test.log";
-          extraEnv = s3Env // {
+          extraEnv = {
             MIX_TEST_PARTITION = toString partition;
             # There is no /etc/ssl in the sandbox; test/test_helper.exs loads
             # this into OTP's trust store.
@@ -169,7 +120,6 @@
           script = ''
             ${copyBuild ciInternal."mydiaTestBuild-${databaseType}"}
             ${stopServices}
-            ${startRustfs}
             ${lib.optionalString postgres startPostgres}
 
             mix do loadpaths --no-deps-check + ecto.create + ecto.migrate
@@ -295,8 +245,7 @@
         e2e-browser = e2eBrowser;
 
         # workflow_triggers_test.exs, taken out of the shards. It needs no
-        # services: test_helper.exs excludes :s3 when no server answers
-        # and MYDIA_TEST_S3_REQUIRED is unset.
+        # services.
         ci-workflow-triggers = mkCheck {
           name = "ci-workflow-triggers";
           set = lib.fileset.unions [
@@ -319,11 +268,10 @@
 
       # Build-time inputs every shard shares. None is in a shard's output
       # closure, so pushing a shard never uploads them; exposed here, the CI
-      # planner builds and pushes each once (rustfs is a full Rust build).
-      # assets is e2e-browser's alone, exposed so it is pinned and cached
-      # like the rest.
+      # planner builds and pushes each once. assets is e2e-browser's alone,
+      # exposed so it is pinned and cached like the rest.
       ciInternal = {
-        inherit rustfs assets;
+        inherit assets;
       };
     };
 }

@@ -1,8 +1,6 @@
 defmodule Mydia.Storage.Source do
   @moduledoc """
-  One file inside a `Mydia.Storage.Location`. `path` is the absolute path for a
-  local file and the `s3://` display path for an object. Use `path` for
-  extensions, basenames and logging, never to open the file.
+  One file inside a `Mydia.Storage.Location`. `path` is the file's absolute path.
   """
   alias Mydia.Storage.Location
 

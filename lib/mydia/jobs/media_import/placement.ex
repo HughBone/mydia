@@ -6,7 +6,6 @@ defmodule Mydia.Jobs.MediaImport.Placement do
   alias Mydia.Library
   alias Mydia.Library.{Dirs, FileOrganizer, MediaFile}
   alias Mydia.Settings
-  alias Mydia.Storage
   alias Mydia.Upgrades
   alias Mydia.Jobs.MediaImport.{Args, Discovery, Paths, Records}
 
@@ -46,14 +45,6 @@ defmodule Mydia.Jobs.MediaImport.Placement do
 
     # Check if file already exists
     case destination_exists?(dest_path) do
-      {:error, error} ->
-        Logger.error("Could not check the destination",
-          dest: dest_path,
-          reason: inspect(error)
-        )
-
-        {:error, error}
-
       true ->
         import_into_existing_destination(file, dest_path, episode, download, library_path, args)
 
@@ -112,14 +103,6 @@ defmodule Mydia.Jobs.MediaImport.Placement do
 
       {:ok, _other} ->
         place_conflicting_file(file, dest_path, episode, download, library_path, args)
-
-      {:error, error} ->
-        Logger.error("Could not read the size of the existing destination",
-          dest: dest_path,
-          reason: inspect(error)
-        )
-
-        {:error, error}
     end
   end
 
@@ -152,15 +135,6 @@ defmodule Mydia.Jobs.MediaImport.Placement do
 
       {:ok, _other} ->
         place_conflicting_file(file, dest_path, episode, download, library_path, args)
-
-      {:error, error} ->
-        # A storage error says nothing about the content; never guess "different".
-        Logger.error("Could not read the size of the existing destination",
-          dest: dest_path,
-          reason: inspect(error)
-        )
-
-        {:error, error}
     end
   end
 
@@ -215,7 +189,6 @@ defmodule Mydia.Jobs.MediaImport.Placement do
       candidate = Path.join(dir, "#{base}.#{n}#{ext}")
 
       case destination_exists?(candidate) do
-        {:error, error} -> {:halt, {:error, error}}
         false -> {:halt, {:new, candidate}}
         true -> conflict_candidate(candidate, size)
       end
@@ -230,38 +203,14 @@ defmodule Mydia.Jobs.MediaImport.Placement do
     case file_size(candidate) do
       {:ok, ^size} -> {:halt, {:existing, candidate}}
       {:ok, _other} -> {:cont, nil}
-      {:error, error} -> {:halt, {:error, error}}
     end
   end
 
-  # An S3 library has no directories to create, and its existence checks ask
-  # the bucket.
-  defp ensure_destination_dir("s3://" <> _), do: :ok
   defp ensure_destination_dir(dir), do: File.mkdir_p(dir)
-
-  # Tri-state: true, false, or {:error, error}. Only a not-found answer from
-  # the bucket means the name is free; an outage must never read as "free".
-  defp destination_exists?("s3://" <> _ = path) do
-    with {:ok, source} <- Storage.at(path) do
-      case Storage.stat(source) do
-        {:ok, _} -> true
-        {:error, %Storage.Error{kind: :not_found}} -> false
-        {:error, error} -> {:error, error}
-      end
-    end
-  end
 
   defp destination_exists?(path), do: File.exists?(path)
 
-  # `{:ok, size | nil}` or `{:error, error}`. On S3 any storage error is
-  # surfaced, since "unknown size" must not read as "different content".
-  defp file_size("s3://" <> _ = path) do
-    with {:ok, source} <- Storage.at(path),
-         {:ok, %{size: size}} <- Storage.stat(source) do
-      {:ok, size}
-    end
-  end
-
+  # `{:ok, size | nil}`.
   # File.stat/1 rather than File.stat!/1: the caller has already checked the
   # path exists, but a file that vanishes in between should not crash the job.
   defp file_size(path) do
@@ -311,7 +260,6 @@ defmodule Mydia.Jobs.MediaImport.Placement do
       for {source, {:ok, %MediaFile{relative_path: rel}}} <- Enum.zip(paths, results),
           is_binary(rel),
           dest = Path.join(library_path.path, rel),
-          not Storage.s3?(source) and not Storage.s3?(dest),
           same_size?(source, dest),
           do: {source, dest}
 
@@ -469,7 +417,7 @@ defmodule Mydia.Jobs.MediaImport.Placement do
     overlaps? =
       Settings.list_library_paths()
       |> Enum.map(& &1.path)
-      |> Enum.filter(&(is_binary(&1) and not String.starts_with?(&1, "s3://")))
+      |> Enum.filter(&is_binary/1)
       |> Enum.any?(
         &(Dirs.normalize(&1) == Dirs.normalize(save_path) or Dirs.inside?(&1, save_path))
       )

@@ -298,7 +298,7 @@ Read the relevant one before working in that area:
 | `lib/mydia_web/gettext/README.md` | translating the web UI: conventions, locale resolution, catalog checks |
 | `lib/mydia/metadata/README.md` | what TVDB and TMDB actually send |
 | `lib/mydia/streaming/README.md` | where codec data lives |
-| `lib/mydia/storage/README.md` | the storage seam, S3 libraries, presigned-URL redaction, writes, multipart and the in-bucket trash |
+| `lib/mydia/storage/README.md` | the storage seam, its failure kinds and writes |
 | `lib/mydia/config/README.md` | layered config lifecycle |
 | `lib/mydia/downloads/README.md`, `lib/mydia/indexers/README.md` | trackerless releases, Torznab categories, release ranking |
 | `native/README.md`, `plugins/README.md` | NIF crates, Rust lint rules, wasip2 guests, the host-vs-plugin ownership rule |

@@ -112,7 +112,6 @@ defmodule MydiaWeb.I18nSmokeTest do
     path_mappings: "Asignaciones de rutas",
     subtitle_providers: "Proveedores de subtítulos",
     media_servers: "Servidores multimedia",
-    storage_backends: "Almacenamiento",
     requests: "Solicitudes",
     jobs: "Tareas en segundo plano",
     release_blacklist: "Lista de bloqueo de lanzamientos",

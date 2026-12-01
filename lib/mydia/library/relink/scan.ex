@@ -15,7 +15,7 @@ defmodule Mydia.Library.Relink.Scan do
   require Logger
 
   alias Mydia.Library.{MediaFile, MediaFiles, Relink, Trash}
-  alias Mydia.{Repo, Storage}
+  alias Mydia.Repo
   alias Mydia.Settings.LibraryPath
 
   @doc """
@@ -160,20 +160,15 @@ defmodule Mydia.Library.Relink.Scan do
 
   Anything that cannot be decided reads as `false`: a row with no resolvable
   path, a local library whose root directory is missing or empty (an
-  unmounted share looks exactly like either), or an S3 error other than
-  not-found. Used to decide whether an active row may be repointed at a file
+  unmounted share looks exactly like either). Used to decide whether an active row may be repointed at a file
   found elsewhere, where guessing wrong would steal a row from a library that
   is merely offline. `media_file` needs `:library_path` preloaded.
   """
   @spec absent?(MediaFile.t()) :: boolean()
   def absent?(%MediaFile{} = media_file) do
-    if Storage.s3?(media_file) do
-      object_absent?(media_file)
-    else
-      case MediaFile.absolute_path(media_file) do
-        nil -> false
-        path -> library_root_present?(media_file) and not File.exists?(path)
-      end
+    case MediaFile.absolute_path(media_file) do
+      nil -> false
+      path -> library_root_present?(media_file) and not File.exists?(path)
     end
   end
 
@@ -197,28 +192,9 @@ defmodule Mydia.Library.Relink.Scan do
   defp gone_from_disk?(%MediaFile{} = media_file), do: absent?(media_file)
 
   defp present?(media_file) do
-    cond do
-      Storage.s3?(media_file) -> object_present?(media_file)
-      path = MediaFile.absolute_path(media_file) -> File.exists?(path)
-      true -> false
-    end
-  end
-
-  defp object_present?(media_file) do
-    with {:ok, source} <- Storage.source(media_file),
-         {:ok, _} <- Storage.stat(source) do
-      true
-    else
-      _ -> false
-    end
-  end
-
-  defp object_absent?(media_file) do
-    with {:ok, source} <- Storage.source(media_file),
-         {:error, %Storage.Error{kind: :not_found}} <- Storage.stat(source) do
-      true
-    else
-      _ -> false
+    case MediaFile.absolute_path(media_file) do
+      nil -> false
+      path -> File.exists?(path)
     end
   end
 

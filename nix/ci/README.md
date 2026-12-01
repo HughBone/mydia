@@ -55,16 +55,15 @@ niks3 binary cache. Design: `design/specs/2026-11-20-nix-ci-checks-design.md`.
   history and stay an ordinary job (`Lint / Ratchet`, below).
 - `tests.nix`: the ExUnit shards `test-sqlite-{1..4}` and
   `test-postgres-{1..3}`, on top of `mydiaTestBuild` (through
-  `elixir.nix`'s `_module.args.ciElixir` helpers). Each starts its own
-  RustFS and, for PostgreSQL, its own server on loopback, then runs
+  `elixir.nix`'s `_module.args.ciElixir` helpers). For PostgreSQL each
+  starts its own server on loopback, then runs
   `mix test --partitions N --warnings-as-errors --seed 0`; the output is
   `test.log`. `testReads` lists the repo files outside the app and `test/`
   that tests read. `test/ci/workflow_triggers_test.exs`, the one test that
   reads `.github/workflows`, is left out of the shards and runs alone in
   `ci-workflow-triggers`, so a workflow edit reruns that check instead of
   all seven shards. What the sandbox means for tests: `test/README.md`,
-  "Sandboxed CI runs". The input every shard shares is `ciInternal.rustfs`
-  (devenv's RustFS override, a full Rust build).
+  "Sandboxed CI runs".
   `tests.nix` also holds `e2e-browser`, the Wallaby `:feature` suite in
   nixpkgs chromium and chromedriver over `mydiaTestBuild-sqlite` and
   `ciInternal.assets` (the digested esbuild and Tailwind output the
@@ -118,7 +117,7 @@ its inputs changes. The intermediate derivations are `ciInternal` entries.
     plugins/                              ─► pluginWasm
     mixDepsCompiled, NIFs, pluginWasm,
       lib/, config/, priv/, test/support  ─► mydiaTestBuild-{sqlite,postgres}
-    mydiaTestBuild-sqlite, test/, rustfs,
+    mydiaTestBuild-sqlite, test/,
       cardigannGuest                      ─► test-sqlite-{1..4}
     mydiaTestBuild-postgres, test/, ...   ─► test-postgres-{1..3}
     mydiaTestBuild-sqlite                 ─► elixir-lint, ci-cardigann-hash,

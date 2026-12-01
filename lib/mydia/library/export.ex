@@ -278,7 +278,7 @@ defmodule Mydia.Library.Export do
     }
   end
 
-  # Same shape as MediaFile.storage_path/1 (an s3:// root yields an s3:// path),
+  # Same shape as MediaFile.storage_path/1,
   # falling back to the legacy column for a pre-invariant row.
   defp file_path(%{library_path: root, relative_path: rel})
        when is_binary(root) and is_binary(rel),

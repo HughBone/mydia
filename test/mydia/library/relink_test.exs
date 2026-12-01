@@ -100,13 +100,6 @@ defmodule Mydia.Library.RelinkTest do
       f = found("/lib/A/y.mkv", 900)
       assert {[], [^g], [^f]} = Relink.pair([g], [f])
     end
-
-    test "pairs a rename within one folder of an S3 library" do
-      lp = %LibraryPath{id: "lp-s3", path: "s3://media/movies"}
-      g = %MediaFile{id: "1", relative_path: "A/old.mkv", size: 900, library_path: lp}
-      f = found("s3://media/movies/A/new.mkv", 900)
-      assert {[{^g, ^f}], [], []} = Relink.pair([g], [f])
-    end
   end
 
   describe "Relink.Scan.renamed/3" do

@@ -25,7 +25,7 @@ while remaining settings stay editable in the browser.
 
 ### Features
 
-- **Library and metadata.** Scans local folders or S3 buckets and fetches
+- **Library and metadata.** Scans local folders and fetches
   posters, descriptions and episode data from TMDB and TVDB.
 - **Automated downloads.** Monitors missing movies and episodes, selects
   releases matching your languages, quality profile and custom formats, and

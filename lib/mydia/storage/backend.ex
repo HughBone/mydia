@@ -1,5 +1,5 @@
 defmodule Mydia.Storage.Backend do
-  @moduledoc "Callbacks implemented by `Mydia.Storage.Local` and `Mydia.Storage.S3`."
+  @moduledoc "Callbacks implemented by `Mydia.Storage.Local`."
   alias Mydia.Storage.{Entry, Error, Location}
 
   @type rel :: String.t()

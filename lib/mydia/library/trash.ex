@@ -97,8 +97,6 @@ defmodule Mydia.Library.Trash do
   """
   @spec trash_media_file(MediaFile.t(), keyword()) ::
           {:ok, MediaFile.t()} | {:error, Ecto.Changeset.t()} | {:error, term()}
-  # Besides the errors above, an S3 outage returns
-  # `{:error, {:trash_move_failed, %Mydia.Storage.Error{}}}`.
   def trash_media_file(%MediaFile{} = media_file, opts \\ []) do
     media_file
     |> Repo.preload(:library_path)
@@ -510,27 +508,6 @@ defmodule Mydia.Library.Trash do
   # (`:enoent`) and not a failure. The sidecar is left alone in that case: this
   # call removed nothing, and a same-named `.nfo` can belong to another copy of
   # the episode (`Episode.mp4` beside a vanished `Episode.mkv`).
-  def delete_path_from_disk("s3://" <> _ = path) do
-    with {:ok, source} <- Mydia.Storage.at(path) do
-      case Mydia.Storage.stat(source) do
-        # Removed nothing, so the sidecar is left alone, as for a local :enoent.
-        {:error, %Mydia.Storage.Error{kind: :not_found}} ->
-          Logger.debug("Media file already doesn't exist in storage", path: path)
-          :ok
-
-        {:error, _} = error ->
-          error
-
-        {:ok, _} ->
-          with :ok <- Mydia.Storage.delete(source) do
-            Logger.info("Deleted media file from storage", path: path)
-            Mydia.Metadata.NfoWriter.delete_nfo_for_file(path)
-            :ok
-          end
-      end
-    end
-  end
-
   def delete_path_from_disk(absolute_path) when is_binary(absolute_path) do
     case File.rm(absolute_path) do
       :ok ->

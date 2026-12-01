@@ -22,7 +22,7 @@ silence is normal here, not a hang.
 the suite through `scripts/test-partitioned.sh`, which does on one machine what
 CI does across runners: `mix test --partitions N`, here as side-by-side
 processes. Each partition has its own SQLite file (`mydia_testN.db`), its own
-empty TMPDIR and its own S3 bucket, and the BEAMs split the cores between them.
+empty TMPDIR, and the BEAMs split the cores between them.
 On a 16-thread machine the suite takes about 140s instead of about 640s, and
 the whole precommit about 210s instead of about 700s. A failing partition
 prints its numbered failures and the path of its full log.
@@ -125,8 +125,7 @@ one keeps it in `result/test.log`). New files must be visible to git
 A shard runs in the Nix build sandbox, which differs from `./dev test` in
 ways a test can trip over:
 
-- **No network.** Loopback works, so Bypass, the shard's own RustFS
-  (`127.0.0.1:9000`, `MYDIA_TEST_S3_REQUIRED=1`) and PostgreSQL
+- **No network.** Loopback works, so Bypass and PostgreSQL
   (`localhost:5433`, the `config/test.exs` defaults) do too. There is no
   non-loopback interface and no default route: a connect to anything else
   fails at once with `:enetunreach` rather than timing out. A test that
@@ -703,7 +702,3 @@ and `describe "list_media_items/1 :ids filter"` blocks would not have compiled.
 
 Add an `import Mydia.MediaFixtures` line as the first line of each new block,
 matching the file's existing per-block convention.
-
-## S3 storage tests
-
-Tests tagged `:s3` run against RustFS when it is reachable at `MYDIA_TEST_S3_ENDPOINT`. devenv sets the variable, and `./dev up` starts the `rustfs` process (`mydia-s3` runs the same server by hand). When nothing answers, the tag is excluded. CI sets `MYDIA_TEST_S3_REQUIRED=1`, so an unreachable server aborts the run there instead of silently skipping. Each test isolates itself under a unique key prefix. MinIO is not used because it is archived.

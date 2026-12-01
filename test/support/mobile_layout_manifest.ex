@@ -104,7 +104,6 @@ defmodule MydiaWeb.MobileLayoutManifest do
       "/admin/duplicates" => page("/admin/duplicates"),
       "/admin/trash" => page("/admin/trash"),
       "/admin/media-servers" => page("/admin/media-servers"),
-      "/admin/storage-backends" => page("/admin/storage-backends"),
       "/admin/plugins" => page("/admin/plugins"),
       "/admin/path-mappings" => page("/admin/path-mappings"),
       "/admin/api-keys" => page("/admin/api-keys"),

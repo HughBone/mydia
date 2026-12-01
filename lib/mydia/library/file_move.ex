@@ -25,8 +25,6 @@ defmodule Mydia.Library.FileMove do
   alias Mydia.Settings.LibraryPath
 
   @chunk 65_536
-  # One ranged GET per chunk on S3.
-  @stored_chunk 8 * 1024 * 1024
 
   @type place_result :: {:ok, :hardlink | :move | :copy | :skip | :exists} | {:error, term()}
 
@@ -73,17 +71,11 @@ defmodule Mydia.Library.FileMove do
   # published atomically (see FileOrganizer), so a truncated partial is never
   # at the destination, and FileOrganizer is never handed :expected_size for a
   # local path: that option deletes a destination of another size.
-  #
-  # S3 is left to FileOrganizer.place_via_storage: an object only appears once
-  # complete, and one of a different size is refused as :destination_exists.
-  # One of the same size is ours only when its bytes match the source's.
-  defp place_checked(source_path, dest_path, target, size, opts) do
+
+  defp place_checked(source_path, dest_path, target, _size, opts) do
     cond do
       dest_path == source_path ->
         {:ok, :skip}
-
-      Mydia.Storage.s3?(dest_path) or Mydia.Storage.s3?(source_path) ->
-        place_stored(source_path, dest_path, target, [expected_size: size] ++ opts)
 
       not File.exists?(dest_path) ->
         place_file(source_path, dest_path, target, opts)
@@ -107,16 +99,6 @@ defmodule Mydia.Library.FileMove do
         confine_to: target.path
       ] ++ Keyword.take(opts, [:expected_size])
     )
-  end
-
-  defp place_stored(source_path, dest_path, target, opts) do
-    case place_file(source_path, dest_path, target, opts) do
-      {:ok, :exists} ->
-        if identical_copy?(source_path, dest_path), do: {:ok, :exists}, else: {:error, :conflict}
-
-      other ->
-        other
-    end
   end
 
   defp ours?(source_path, dest_path),
@@ -151,9 +133,7 @@ defmodule Mydia.Library.FileMove do
 
   @doc """
   True when both paths exist with the same size and bytes. Read in chunks;
-  meant for rare retry and cleanup paths. An `s3://` path is read through
-  `Mydia.Storage`, so this downloads the object: never call it per file on a
-  hot path.
+  meant for rare retry and cleanup paths.
   """
   @spec identical_copy?(String.t(), String.t()) :: boolean()
   def identical_copy?(source_path, dest_path),
@@ -167,12 +147,6 @@ defmodule Mydia.Library.FileMove do
   """
   @spec compare_copy(String.t(), String.t()) :: :same | :different | {:error, term()}
   def compare_copy(source_path, dest_path) do
-    if Mydia.Storage.s3?(source_path) or Mydia.Storage.s3?(dest_path),
-      do: compare_stored(source_path, dest_path),
-      else: compare_local(source_path, dest_path)
-  end
-
-  defp compare_local(source_path, dest_path) do
     with {:ok, a} <- File.stat(source_path),
          {:ok, b} <- File.stat(dest_path),
          true <- a.size == b.size,
@@ -182,33 +156,6 @@ defmodule Mydia.Library.FileMove do
       :same
     else
       _ -> :different
-    end
-  end
-
-  defp compare_stored(source_path, dest_path) do
-    with {:ok, a} <- Mydia.Storage.at(source_path),
-         {:ok, b} <- Mydia.Storage.at(dest_path),
-         {:ok, %{size: size}} <- Mydia.Storage.stat(a),
-         {:ok, %{size: ^size}} <- Mydia.Storage.stat(b) do
-      same_ranges(a, b, 0, size)
-    else
-      {:ok, %{size: _other}} -> :different
-      {:error, %Mydia.Storage.Error{kind: :not_found}} -> :different
-      {:error, reason} -> {:error, reason}
-    end
-  end
-
-  defp same_ranges(_a, _b, offset, size) when offset >= size, do: :same
-
-  defp same_ranges(a, b, offset, size) do
-    length = min(@stored_chunk, size - offset)
-
-    case {Mydia.Storage.read_range(a, offset, length),
-          Mydia.Storage.read_range(b, offset, length)} do
-      {{:ok, same}, {:ok, same}} -> same_ranges(a, b, offset + length, size)
-      {{:ok, _}, {:ok, _}} -> :different
-      {{:error, reason}, _} -> {:error, reason}
-      {_, {:error, reason}} -> {:error, reason}
     end
   end
 
@@ -322,24 +269,18 @@ defmodule Mydia.Library.FileMove do
   end
 
   @doc """
-  Deletes `source_path` after a committed relink. On S3 the delete is
-  idempotent (a missing object is `:ok`), so it is never gated on an
-  existence check: an outage there would skip the delete silently.
+  Deletes `source_path` after a committed relink.
   """
   @spec cleanup_source(String.t() | nil, String.t()) :: :ok | {:error, term()}
   def cleanup_source(nil, _dest_path), do: :ok
   def cleanup_source(same, same), do: :ok
 
   def cleanup_source(source_path, _dest_path) do
-    if Mydia.Storage.s3?(source_path) or File.exists?(source_path),
-      do: remove(source_path),
+    if File.exists?(source_path),
+      do: File.rm(source_path),
       else: :ok
   end
 
-  defp remove("s3://" <> _ = path), do: Mydia.Storage.delete_path(path)
-  defp remove(path), do: File.rm(path)
-
   @spec exists?(String.t()) :: boolean()
-  def exists?("s3://" <> _ = path), do: Mydia.Storage.path_exists?(path)
   def exists?(path), do: File.exists?(path)
 end

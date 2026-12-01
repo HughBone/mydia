@@ -75,7 +75,7 @@ defmodule Mydia.Media.Posters do
 
   @doc """
   Image files (`.jpg .jpeg .png .webp`) sitting directly in the folder(s) of a
-  media item's files, across local and S3 libraries.
+  media item's files.
 
   A movie's folder is its file's directory. A show's is its episode file's
   directory, one level up when that directory is a season folder. Files in the
@@ -222,8 +222,6 @@ defmodule Mydia.Media.Posters do
 
   defp symlink?(%Location{kind: :local, root: root}, name),
     do: match?({:ok, %File.Stat{type: :symlink}}, File.lstat(Path.join(root, name)))
-
-  defp symlink?(_, _), do: false
 
   defp sort_key(%Candidate{name: name}) do
     base = name |> Path.rootname() |> String.downcase()

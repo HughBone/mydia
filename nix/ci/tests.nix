@@ -135,8 +135,7 @@
       '';
 
       # Files outside the app and test/ that tests read: parity and guard
-      # tests over CSS, scripts, the BEAM and gluetun pins, the player's
-      # tables and GraphQL documents, and the Nix Wasmex lock. A test that
+      # tests over CSS, scripts, the BEAM pins, and the Nix Wasmex lock. A test that
       # reads a repo file missing here fails with :enoent, not a skip;
       # plugins-extra is also globbed at compile time, one test per manifest.
       # .github/workflows is not here: see workflowTriggersTest.
@@ -144,13 +143,9 @@
         sources.pluginsExtra
         (root + "/.elixir-version")
         (root + "/.otp-version")
-        (root + "/vendor/gluetun/VERSION")
         (root + "/assets/css")
-        (root + "/docker/vpn-preflight.sh")
         (root + "/scripts/build_plugin_index.exs")
         (root + "/scripts/harvest_sonarr_fixtures.exs")
-        (root + "/player/lib/core/language/language_equivalents.dart")
-        (root + "/player/lib/graphql")
         (root + "/nix/wasmex-Cargo.lock")
       ];
 

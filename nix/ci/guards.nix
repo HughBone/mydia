@@ -44,18 +44,14 @@
         root;
 
       nixCrateList = pkgs.writeText "rust-nix-crate-dirs" (lib.concatLines (lib.filter
-        (d: lib.hasPrefix "native/" d || lib.hasPrefix "player/rust/" d)
+        (d: lib.hasPrefix "native/" d)
         ciRust.crateDirs));
     in
     {
       ciChecks.guards = check {
         name = "guards";
         set = fs.unions [
-          (root + "/Dockerfile")
           (root + "/devenv.nix")
-          (root + "/nix/devShells/flake-module.nix")
-          (root + "/player/flatpak")
-          (root + "/player/appimage")
           (root + "/lib/mix/tasks/mydia.backup_before_migrate.ex")
           (root + "/rust-lints.toml")
           (root + "/scripts/check-rust-lints.sh")
@@ -72,29 +68,10 @@
           # pin. Keep them narrow; these files are full of unrelated Elixir,
           # NDK and build-tools versions. See issue #252.
           echo "==> Rust toolchain pin"
-          if grep -nE -- '--default-toolchain[[:space:]]+[0-9]' Dockerfile; then
-            echo "::error::Dockerfile pins a Rust version; it must come from rust-toolchain.toml"
-            FAIL=1
-          fi
-          # Matches a quoted literal (rust-bin.stable."1.96.0") but not an
-          # interpolated channel (rust-bin.stable.''${rustChannel}), which is
-          # how the Android shell reads the pin.
-          if grep -nE 'rust-bin\.[a-z]+\."' nix/devShells/flake-module.nix; then
-            echo "::error::the Android shell names a Rust version; read it from rust-toolchain.toml"
-            FAIL=1
-          fi
           if grep -nE '^[[:space:]]*version[[:space:]]*=[[:space:]]*"[0-9]' devenv.nix; then
             echo "::error::devenv.nix names a version literal; read it from rust-toolchain.toml"
             FAIL=1
           fi
-          # The Flatpak build installs rustup with --default-toolchain none
-          # and lets it resolve rust-toolchain.toml, so nothing under
-          # player/flatpak may name a channel.
-          if grep -rnE -- '--default-toolchain[[:space:]]+[0-9]|^[[:space:]]*channel[[:space:]]*=' player/flatpak/ player/appimage/; then
-            echo "::error::player/flatpak or player/appimage pins a Rust version; rustup resolves rust-toolchain.toml on its own"
-            FAIL=1
-          fi
-
           # Every first-party crate carries a copy of rust-lints.toml's
           # tables. The negative test lists the manifests with git ls-files.
           echo "==> Rust lint tables"
@@ -103,56 +80,6 @@
           git add -A
           scripts/check-rust-lints.sh || FAIL=1
           scripts/test-check-rust-lints.sh || FAIL=1
-
-          # BUILD_COMMIT's value changes on every commit, and BuildKit folds
-          # a RUN's environment into its ExecOp cache key while a COPY is a
-          # FileOp that ignores it. Declared above the dependency layers it
-          # therefore leaves `mix deps.get` and `mix deps.compile`
-          # permanently uncacheable across commits, in both ci-docker.yml
-          # and release.yml, while the build log still reports the COPY
-          # above them as CACHED.
-          #
-          # Below `mix compile` is wrong for the opposite reason: Mydia.System
-          # captures BUILD_COMMIT into a module attribute, `mix release`
-          # recompiles nothing, and the commit suffix would disappear from
-          # the version and from crash reports with no build or test failure.
-          # Both bounds are checked. Comments are blanked rather than deleted,
-          # so line numbers survive: the Dockerfile comment explaining this
-          # rule quotes every string the guard searches for.
-          echo "==> Docker build-identity placement"
-          scrub="$TMPDIR/Dockerfile.scrubbed"
-          sed 's/^[[:space:]]*#.*//' Dockerfile > "$scrub"
-
-          find_line() { grep -nE "$1" "$scrub" | head -1 | cut -d: -f1 || true; }
-
-          deps=$(find_line '^[[:space:]]*mix deps\.compile$')
-          comp=$(find_line '^[[:space:]]*mix compile$')
-          argline=$(find_line '^ARG BUILD_COMMIT')
-          envline=$(find_line '^ENV BUILD_COMMIT')
-
-          anchors=1
-          for a in "mix deps.compile:$deps" "mix compile:$comp" \
-                   "ARG BUILD_COMMIT:$argline" "ENV BUILD_COMMIT:$envline"; do
-            if [ -z "''${a##*:}" ]; then
-              echo "::error::Docker build-identity guard lost its anchor (''${a%%:*}); update the guard in nix/ci/guards.nix"
-              FAIL=1
-              anchors=0
-            fi
-          done
-          if [ "$anchors" = 1 ]; then
-            for pair in "ARG:$argline" "ENV:$envline"; do
-              kind=''${pair%%:*}
-              line=''${pair##*:}
-              if [ "$line" -lt "$deps" ]; then
-                echo "::error file=Dockerfile,line=$line::$kind BUILD_COMMIT sits above 'mix deps.compile' (line $deps). Its value changes on every commit, so every RUN below it misses cache in ci-docker.yml and release.yml. Keep it beside BUILD_VERSION, just above 'mix compile'."
-                FAIL=1
-              fi
-              if [ "$line" -gt "$comp" ]; then
-                echo "::error file=Dockerfile,line=$line::$kind BUILD_COMMIT sits below 'mix compile' (line $comp). Mydia.System captures it into a module attribute at compile time and 'mix release' recompiles nothing, so the commit suffix would silently vanish from the version and from crash reports."
-                FAIL=1
-              fi
-            done
-          fi
 
           # This task runs from devenv's mydia:ecto against a database that
           # may have no tables yet. Booting the supervision tree there is
@@ -209,7 +136,6 @@
         set = fs.unions [
           (root + "/scripts/check-rust.sh")
           (fs.fileFilter (f: f.name == "Cargo.toml") (root + "/native"))
-          (fs.fileFilter (f: f.name == "Cargo.toml") (root + "/player/rust"))
         ];
         script = ''
           bash scripts/check-rust.sh --list | sort > "$TMPDIR/script"

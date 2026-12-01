@@ -63,11 +63,6 @@ let
   cratePathDeps = {
     "native/mydia_p2p" = [ "native/mydia_p2p_core" ];
     "native/mydia_plugin_sdk" = [ "native/mydia_plugin_macros" ];
-    "player/rust/mydia_player_p2p" = [
-      "native/mydia_media_names"
-      "native/mydia_p2p_core"
-      "player/rust/mydia_smb"
-    ];
   };
 
   crateAt = dir: fs.unions ([
@@ -77,10 +72,6 @@ let
 
   # A NIF or guest crate directory under native/, with its path deps.
   nativeCrate = name: crateAt "native/${name}";
-
-  # A player crate under player/rust/ (outside the coverage check's code
-  # directories, but linted and tested by the Rust checks).
-  playerCrate = name: crateAt "player/rust/${name}";
 
   # Plugin guests path-depend on the plugin SDK and its proc-macro crate.
   plugins = fs.unions [
@@ -95,12 +86,10 @@ let
   pluginsExtra = at "plugins-extra";
 
   # The server workspace path-depends on native/mydia_media_names, and its
-  # contract tests read the player's GraphQL documents (schema.graphql there
-  # is a symlink to priv/graphql/schema.graphql).
+  # contract tests read priv/graphql/schema.graphql.
   server = fs.unions [
     (at "server")
     (at "native/mydia_media_names")
-    (at "player/lib/graphql")
     (at "priv/graphql/schema.graphql")
     toolchainFiles
   ];
@@ -130,71 +119,13 @@ let
     (at "metadata-relay/test")
   ];
 
-  # The Flutter player's platform directories, which the Linux and web
-  # checks never read. Android has its own set (its build is a separate
-  # check); the rest are built outside Nix (ci-player.yml's Windows and
-  # macOS legs, the packaging workflows) and are listed only so coverage
-  # holds.
-  playerAndroid = at "player/android";
-
-  playerOtherPlatforms = fs.unions (map (d: at "player/${d}") [
-    "windows"
-    "macos"
-    "ios"
-    "flatpak"
-    "appimage"
-    "windows-vm-scripts"
-  ]);
-
-  # The player as the Linux and web checks see it: pub inputs (pubspec.*,
-  # the JSON form of the lock, the rust_builder and packages/ path deps),
-  # the Dart sources and their codegen config, linux/ and web/. Leaves out
-  # build output, the Rust crates under player/rust (playerCrate), the
-  # other platforms, and generated Dart, which is gitignored and produced
-  # by ciInternal.player-codegen.
-  playerApp = fs.difference (at "player") (fs.unions [
-    (maybe "player/build")
-    (maybe "player/.dart_tool")
-    (at "player/rust")
-    playerAndroid
-    playerOtherPlatforms
-    (fs.fileFilter
-      (file: lib.hasSuffix ".g.dart" file.name || lib.hasSuffix ".freezed.dart" file.name)
-      (at "player"))
-  ]);
-
-  # What ciInternal.player-codegen unpacks: playerApp plus the GraphQL
-  # schema that player/lib/graphql/schema.graphql symlinks to, which
-  # graphql_codegen reads through the symlink.
-  playerCodegen = fs.unions [
-    playerApp
-    (at "priv/graphql/schema.graphql")
-  ];
-
-  # The platform files player tests read from disk (the Android manifest,
-  # the iOS and macOS plists, the Xcode project), laid over playerCodegen by
-  # the player-test check. Apart from playerCodegen so that the files the
-  # other checks never read do not invalidate player-codegen.
-  playerTestReads = fs.unions (map at [
-    "player/android/app/src/main/AndroidManifest.xml"
-    "player/ios/Runner/Info.plist"
-    "player/ios/Runner.xcodeproj/project.pbxproj"
-    "player/macos/Runner/Info.plist"
-  ]);
-
-  # Every crate directory under player/rust/, for the coverage union.
-  playerCrateNames = builtins.attrNames
-    (lib.filterAttrs (_: type: type == "directory") (builtins.readDir (at "player/rust")));
-
   # What the production package (mkMydia in nix/packages/flake-module.nix)
   # reads: the Elixir app without its lint configs, the assets the release
   # bundles, the two Rustler NIF crates `mix compile` builds (lib/mydia/p2p.ex,
   # lib/mydia/subsync.ex), the bundled plugin guests and their SDK (the
-  # `:plugins` compiler), and the Cardigann guest directory, whose tracked
-  # files Mydia.Indexers.Cardigann.Wasm.SourceHash hashes at compile time
-  # (with its ARTIFACT_SHA256 and PROWLARR_REF pins). The root
+  # `:plugins` compiler). The root
   # .cargo/config.toml is the cargo config every crate build walks up to.
-  # Nothing else in the repository reaches the release, so a docs or player
+  # Nothing else in the repository reaches the release, so a docs
   # change leaves the package, and the VM tests built on it, cached.
   mydiaPackage = fs.unions [
     (fs.difference elixirApp (fs.unions [
@@ -204,7 +135,6 @@ let
     assets
     (nativeCrate "mydia_p2p")
     (nativeCrate "mydia_subsync")
-    (at "native/cardigann_guest")
     plugins
     (at ".cargo/config.toml")
   ];
@@ -216,10 +146,8 @@ let
     (lib.filterAttrs (_: type: type == "directory") (builtins.readDir (at "native")));
 in
 {
-  inherit elixirApp mixProject elixirTest assets gettext patches nativeCrate playerCrate plugins
-    pluginsExtra server relay relayProject relayTest playerApp playerAndroid
-    playerOtherPlatforms playerCodegen playerTestReads mydiaPackage toSource nativeCrateNames
-    playerCrateNames;
+  inherit elixirApp mixProject elixirTest assets gettext patches nativeCrate plugins
+    pluginsExtra server relay relayProject relayTest mydiaPackage toSource nativeCrateNames;
 
   # Union of everything above, for the coverage check.
   all = fs.unions ([
@@ -230,9 +158,5 @@ in
     plugins
     server
     relay
-    playerApp
-    playerAndroid
-    playerOtherPlatforms
-  ] ++ map nativeCrate nativeCrateNames
-  ++ map playerCrate playerCrateNames);
+  ] ++ map nativeCrate nativeCrateNames);
 }

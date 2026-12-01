@@ -1,7 +1,7 @@
 { ... }:
 
 {
-  perSystem = { pkgs, lib, self', ciPlayer, ... }: {
+  perSystem = { pkgs, lib, self', ... }: {
     # The VM tests below build both package variants, so they are not
     # repeated here as checks of their own.
     checks = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
@@ -13,15 +13,6 @@
       nixos-module-postgres = import ../tests/module-postgres.nix {
         inherit pkgs;
         mydiaPackage = self'.packages.postgres;
-      };
-    } // lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "x86_64-linux") {
-      # Test / Player E2E. Not `nixos-`-prefixed on purpose: scripts/ci-plan.sh
-      # puts that group in ci.yml's non-blocking NixOS job, and this check is
-      # a required one, so it builds in the Nix / Checks matrix.
-      player-e2e = import ../tests/player-e2e.nix {
-        inherit pkgs lib ciPlayer;
-        mydiaPackage = self'.packages.default;
-        relayPackage = self'.packages.metadata-relay;
       };
     };
 

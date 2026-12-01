@@ -11,9 +11,8 @@ SKIP_DIRS = {"target", ".git", "node_modules", "build", ".dart_tool", ".claude",
 
 # Lint roots: (manifest, table) where table is "lints" or "workspace.lints".
 WORKSPACE = "server/Cargo.toml"
-GLOBS = ["native/*/Cargo.toml", "player/rust/*/Cargo.toml", "plugins/*/Cargo.toml", "plugins-extra/*/Cargo.toml"]
+GLOBS = ["native/*/Cargo.toml", "plugins/*/Cargo.toml", "plugins-extra/*/Cargo.toml"]
 EXCLUDE = {
-    "native/cardigann_guest/Cargo.toml",
     # A doc example for the plugin SDK, never linted by check-rust.sh.
     "native/mydia_plugin_sdk/examples/minimal/Cargo.toml",
 }

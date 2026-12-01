@@ -11,7 +11,7 @@
 # make them, so they have their own release dependency builds.
 #
 # The crate list below mirrors the manifest globs in scripts/check-rust.sh
-# (native/* minus cardigann_guest, plus player/rust/*); a new crate needs an
+# (native/*); a new crate needs an
 # entry here, and the ci-crate-list check (nix/ci/guards.nix) fails until it
 # has one.
 { ... }:
@@ -131,23 +131,6 @@
           name = "mydia_subsync";
           dir = "native/mydia_subsync";
           set = sources.nativeCrate "mydia_subsync";
-        }
-        {
-          # The Samba integration tests need a root smbd
-          # (tests/samba/run-samba.sh starts it with sudo), which the sandbox
-          # cannot provide. Here, without MYDIA_SMB_TEST_HOST, they report
-          # "skipped" and pass, and the unit tests run as before. The
-          # integration tests stay in an ordinary ci.yml job that starts the
-          # harness and runs with MYDIA_SMB_REQUIRE_HARNESS=1.
-          name = "mydia_smb";
-          dir = "player/rust/mydia_smb";
-          set = sources.playerCrate "mydia_smb";
-          testArgs = "--features test-introspection";
-        }
-        {
-          name = "mydia_player_p2p";
-          dir = "player/rust/mydia_player_p2p";
-          set = sources.playerCrate "mydia_player_p2p";
         }
         {
           # The former ci-server.yml's commands: no --all-features on clippy, and the
@@ -286,46 +269,15 @@
           '';
         });
 
-      # The player's flutter_rust_bridge library, release profile, at
-      # lib/libmydia_player_p2p.so, as cargokit builds it for `flutter build
-      # linux --release`. ciPlayer's player-linux hands it to the plugin's
-      # CMake glue instead of letting cargokit run cargo.
-      #
-      # Its dependency build is its own: the crate's cargoDeps above are the
-      # dev profile, which a --release build cannot reuse (cargo keeps
-      # target/release apart). What is shared with the crate's checks is the
-      # vendored registry, which crane keys on the lockfile.
-      playerP2pSo =
-        let
-          common = crateArgs {
-            name = "player-p2p-so";
-            dir = "player/rust/mydia_player_p2p";
-            set = sources.playerCrate "mydia_player_p2p";
-            profile = "release";
-          } // {
-            cargoExtraArgs = "--locked --lib";
-            doCheck = false;
-          };
-        in
-        craneLib.buildPackage (common // {
-          cargoArtifacts = craneLib.buildDepsOnly common;
-          installPhaseCommand = ''
-            mkdir -p $out/lib
-            cp target/release/libmydia_player_p2p.so $out/lib/
-          '';
-        });
-
       rustChecks = crateChecks // {
         rust-p2p-core-wasm = p2pCoreWasm;
         rust-plugins = rustPlugins;
       };
     in
     {
-      # For ci-crate-list (nix/ci/guards.nix), and the player's p2p library
-      # for player-linux (nix/ci/player.nix).
+      # For ci-crate-list (nix/ci/guards.nix).
       _module.args.ciRust = {
         crateDirs = map (c: c.dir) crates;
-        inherit playerP2pSo;
       };
 
       ciChecks = rustChecks;
@@ -335,7 +287,6 @@
       ciInternal = crateDeps // {
         nifs-mydia_p2p = mkNif "mydia_p2p";
         nifs-mydia_subsync = mkNif "mydia_subsync";
-        player-p2p-so = playerP2pSo;
         inherit pluginWasm;
       };
     };

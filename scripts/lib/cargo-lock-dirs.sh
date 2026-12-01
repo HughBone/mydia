@@ -13,5 +13,4 @@ cargo_lock_dirs=(
   plugins/webhook_notifier
   plugins/simkl_sync
   server
-  player/rust/mydia_player_p2p
 )

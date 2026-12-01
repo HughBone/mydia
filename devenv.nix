@@ -3,23 +3,17 @@
 # Mydia developer environment (devenv.sh).
 #
 # Replaces the Docker-based `./dev` toolchain. The daily loop (Phoenix server,
-# `mix test`, `mix precommit`, Flutter codegen) runs natively in this shell;
+# `mix test`, `mix precommit`) runs natively in this shell;
 # each git worktree derives its own non-colliding ports and isolated state.
 #
 # The Elixir minor and the OTP major are NOT named in this file. They live in
 # .elixir-version and .otp-version, resolved as a matched pair by
-# beam-version.nix, which this file and nix/packages/flake-module.nix import
-# and the Dockerfile's base tag is checked against. ci-nix.yml's
+# beam-version.nix, which this file and nix/packages/flake-module.nix import ci-nix.yml's
 # "Check / BEAM Pin" job fails the build if any other file names either one.
 #
-# Two toolchains are NOT listed above and must not be named here, because each
-# lives in exactly one file that everything else reads:
-#   - Flutter lives in player/.fvmrc, resolved by player/flutter-version.nix.
-#     devenv, the Android shell (nix/devShells), all four workflows and the
-#     Dockerfile read that one file, and a mismatch between it and nixpkgs is an
-#     eval error rather than something a reader has to notice.
-#   - Rust lives in rust-toolchain.toml, read by this file, by cargokit, by both
-#     Dockerfiles, and by every rustup proxy invocation in the tree.
+# Rust is NOT listed above and must not be named here: it lives in
+# rust-toolchain.toml, read by this file and by every rustup proxy invocation
+# in the tree.
 # CI fails the build if any other file names a Rust version.
 
 let
@@ -60,7 +54,6 @@ let
   phxPort = portBase;
   p2pPort = portBase + 1;
   pgPort = portBase + 2;
-  flutterPort = portBase + 3;
   httpsPort = portBase + 4;
   s3Port = portBase + 5;
   # Built-in torrent client (rqbit is in `packages`, so it auto-enables).
@@ -85,18 +78,12 @@ let
   # ── CI task guard (KTD7) ────────────────────────────────────────────────────
   # In CI the workflow runs its own hex/deps/ecto/asset setup explicitly inside
   # the devenv shell, so the first-run tasks below must NOT auto-fire on shell
-  # entry — otherwise every CI job would run `flutter pub get` and a dev-DB
+  # entry — otherwise every CI job would run a dev-DB
   # migrate against dev defaults, polluting results and inflating the measured
   # closure. GitHub Actions (and most CI) export CI=true; read it at eval time
   # and drop the enterShell trigger when set. Local shells are unaffected.
   isCI = builtins.getEnv "CI" != "";
   onEnterShell = lib.optionals (!isCI) [ "devenv:enterShell" ];
-
-  # ── Flutter (single source of truth) ────────────────────────────────────────
-  # player/.fvmrc is the only place the Flutter version is written. The resolver
-  # throws if nixpkgs disagrees, so a `devenv update` that moves Flutter fails
-  # loudly here instead of silently shipping a different SDK than CI uses.
-  flutterPkg = import ./player/flutter-version.nix { inherit pkgs; };
 
   # Elixir and OTP (single source of truth). .elixir-version and .otp-version
   # are the only places the Elixir minor and the OTP major are written.
@@ -125,15 +112,9 @@ in
     components = [ "rustc" "cargo" "clippy" "rustfmt" "rust-analyzer" "rust-src" ];
   };
 
-  # Remaining dev toolchain. Flutter comes from nixpkgs (KTD3); the Android
-  # shell (nix/devShells) resolves it through the same player/flutter-version.nix,
-  # so the NixOS dynamic-linker/patchelf handling is proven for this codebase. wasm-tools is carried from the flake's
-  # shells (used by scripts/check-plugins.sh).
-  #
-  # The Flutter version is NOT named here. It comes from player/.fvmrc through
-  # flutterPkg above, shared with the Android shell, CI and Docker.
+  # Remaining dev toolchain. wasm-tools is carried from the flake's shells
+  # (used by scripts/check-plugins.sh).
   packages = with pkgs; [
-    flutterPkg
 
     # OTP and rebar3, from the resolver's beam set rather than
     # languages.erlang. The pinned devenv's languages.erlang builds rebar3 as
@@ -170,8 +151,7 @@ in
       };
     }))
 
-    # Built-in torrent engine, started by Mydia in the native dev loop. The
-    # VPN is Docker-only.
+    # Built-in torrent engine, started by Mydia in the native dev loop.
     #
     # nixpkgs' cargo setup hook now exports AWS_LC_SYS_USE_SYSTEM=1 for every
     # Rust package, but its rqbit lists only openssl, so aws-lc-sys finds no
@@ -197,29 +177,8 @@ in
     git
     curl
 
-    # Rasterize the player's SVG logo into the web icon set
-    # (player/tool/gen-web-icons.sh). librsvg is cross-platform in nixpkgs, so it
-    # belongs in this unconditional list, not the Linux-gated one below.
-    librsvg
-
     # Inspect/validate WASM components (WIT plugin guests)
     wasm-tools
-
-    # player/tool/build_web.sh builds mydia_p2p_core for wasm through
-    # `flutter pub run flutter_rust_bridge build-web`, which shells out to
-    # `wasm-pack` directly (not the cargo-installed flutter_rust_bridge_codegen
-    # binary). Without wasm-pack on PATH, that Dart code falls back to `cargo
-    # install wasm-pack`, which compiles the crate from source and costs
-    # minutes on every CI run instead of resolving a Cachix-cached derivation.
-    # Verified this pair closes the gap rather than just shrinking it: with
-    # both present, wasm-pack finds this wasm-opt on PATH directly
-    # ("found wasm-opt at .../binaryen-.../bin/wasm-opt") and never downloads
-    # one. It still downloads wasm-bindgen from a GitHub release regardless,
-    # since that one must match the exact wasm-bindgen crate version pinned in
-    # Cargo.lock and wasm-pack does not trust a PATH copy for that. Fine on a
-    # normal internet-connected runner, just not eliminated by this package.
-    wasm-pack
-    binaryen
   ]
   # ── Linux-only packages (KTD7) ────────────────────────────────────────────
   # These have meta.platforms = linux, so listing them unconditionally made the
@@ -279,7 +238,6 @@ in
     PORT = lib.mkDefault (toString phxPort);
     HTTPS_PORT = lib.mkDefault (toString httpsPort);
     P2P_BIND_PORT = lib.mkDefault (toString p2pPort);
-    FLUTTER_DEV_PORT = lib.mkDefault (toString flutterPort);
 
     # Built-in torrent client: per-worktree ports and state, so worktrees do
     # not fight over 3030/51413 and nothing writes to /config or /data.
@@ -358,13 +316,6 @@ in
   # supervision tree's Ecto.Migrator never runs under mix. Booting against an
   # unmigrated database dies in ClientHealth.init/1, so wait for the task.
   processes.phoenix.after = [ "mydia:ecto@succeeded" ];
-
-  # build_runner watch performs GraphQL/Riverpod codegen for the player. This is
-  # distinct from MydiaWeb.FlutterWatcher (config/dev.exs), which runs
-  # `flutter build web` on source changes — codegen feeds the web build, so both
-  # are needed and they do not double-run.
-  processes.flutter-codegen.exec =
-    "cd player && flutter pub run build_runner watch";
 
   # ── First-run / re-entry setup tasks (R6) ───────────────────────────────────
   # Replace docker-entrypoint.sh. Guarded with execIfModified so re-entry is
@@ -464,67 +415,19 @@ in
       after = [ "mydia:deps" ];
     };
 
-    "mydia:flutter" = {
-      # pub get also runs gen_l10n (`generate: true`), which writes the gitignored
-      # player/lib/l10n/gen/ that the dart-analyze hook needs. The ARB files and
-      # l10n.yaml are inputs, so a pulled translation update regenerates it too.
-      exec = "cd player && flutter pub get";
-      execIfModified = [
-        "player/pubspec.yaml"
-        "player/pubspec.lock"
-        "player/l10n.yaml"
-        "player/lib/l10n"
-      ];
-      before = onEnterShell;
-    };
-
-    # Override devenv's built-in git-hooks install task. Devenv's default task
-    # runs `prek install -c "$DEVENV_ROOT/.pre-commit-config.yaml" -t pre-commit`,
-    # which hardcodes `--config="<worktree-root>/.pre-commit-config.yaml"` into the
-    # shared `.git/hooks/pre-commit` file. In a multi-worktree repo, entering any
-    # worktree's shell rewrites that shared file, moves the previous hook to
-    # `pre-commit.legacy` (triggering prek refusal mode), and forces all other
-    # worktrees to run against the last-entered worktree's config.
-    # Running `prek install -t pre-commit` without `-c` generates a worktree-neutral
-    # hook shim that dynamically resolves the active worktree's git root and its
-    # `.pre-commit-config.yaml` at commit time, remaining 100% identical and
-    # idempotent across all worktrees.
-    "devenv:git-hooks:install".exec = lib.mkForce ''
-      if ! git rev-parse --git-dir &> /dev/null; then
-        exit 0
-      fi
-      ${pkgs.prek}/bin/prek install -t pre-commit -t pre-push
-    '';
-
-    # Keep the full hook suite off shell entry. devenv 2.3.1 added a third
-    # scheduling pass ("include every selected task's prerequisites") that pulls
-    # `devenv:enterTest` into the shell's task set; its prerequisite
-    # `devenv:git-hooks:run` then executes on every `devenv shell` and every
-    # direnv load, running prek over the whole tree (dart analyze across
-    # player/, four cargo crates, mix format) for ~60s before the prompt
-    # returns. 2.2.2 entered the same shell in 3s. Upstream:
-    # https://github.com/cachix/devenv/issues/3184
-    #
-    # Clearing the `before` edge takes `devenv:git-hooks:run` out of every
-    # graph that reaches it, so nothing schedules it implicitly. Hooks still
-    # run where they matter: prek at commit time via .git/hooks/pre-commit, and
-    # `mix precommit` / CI on demand. Nothing in this repo invokes
-    # `devenv test`, so losing the enterTest wiring costs nothing. Revisit once
-    # 3184 is fixed upstream.
-    "devenv:git-hooks:run".before = lib.mkForce [ ];
   };
 
   # ── Git hooks (KTD7 / R17) ──────────────────────────────────────────────────
   # devenv owns the generated .pre-commit-config.yaml (git-ignored). Hooks run
-  # inside this shell, so cargo/mix/dart resolve to the pinned toolchain — no
+  # inside this shell, so cargo/mix resolve to the pinned toolchain — no
   # `nix develop .#rust -c …` subshell needed. Patterns mirror the retired
   # .pre-commit-config.yaml.
   git-hooks.hooks = {
     native-rust = {
       enable = true;
-      name = "cargo fmt + clippy (native and player crates)";
+      name = "cargo fmt + clippy (native crates)";
       entry = "scripts/check-rust.sh";
-      files = "^(native|player/rust)/.*\\.rs$";
+      files = "^native/.*\\.rs$";
       pass_filenames = false;
     };
     server-fmt = {
@@ -562,21 +465,6 @@ in
       files = "\\.(ex|exs|heex)$";
       pass_filenames = false;
     };
-    dart-format = {
-      enable = true;
-      name = "dart format";
-      entry = "dart format --set-exit-if-changed --line-length 80";
-      files = "\\.dart$";
-      excludes = [ "\\.(g|freezed)\\.dart$" ];
-    };
-    dart-analyze = {
-      enable = true;
-      name = "dart analyze";
-      entry = "dart analyze --fatal-infos";
-      files = "\\.dart$";
-      excludes = [ "\\.(g|freezed)\\.dart$" ];
-      pass_filenames = false;
-    };
     # Recomputes the fetchNpmDeps hashes in nix/packages/flake-module.nix
     # whenever either lockfile is committed, and stops the commit if it had
     # to rewrite one.
@@ -606,18 +494,6 @@ in
       pass_filenames = false;
       always_run = true;
     };
-    glass-diff = {
-      enable = true;
-      name = "Liquid Glass visual diff";
-      entry = "scripts/check-glass-diff.sh";
-      # Runs on every commit, not behind a `files` filter: pre-commit leaves
-      # deleted files out of the list it filters, so a deletion-only commit
-      # would skip the gate. The check reads GLASS_PATHS from
-      # scripts/glass-paths.sh, exits at once when none are staged, and costs
-      # one `git diff --cached`.
-      pass_filenames = false;
-      always_run = true;
-    };
   };
 
   # ── Shell-entry banner (R10) ────────────────────────────────────────────────
@@ -626,7 +502,6 @@ in
     echo "Mydia dev environment (devenv) — $DEVENV_ROOT"
     echo "  Phoenix:   http://localhost:$PORT  ·  https://localhost:$HTTPS_PORT"
     echo "  P2P bind:  $P2P_BIND_PORT"
-    echo "  Flutter:   dev-server port $FLUTTER_DEV_PORT"
     echo "  Torrents:  rqbit API $MYDIA_TORRENT_API_PORT, peer port $MYDIA_TORRENT_PORT"
     ${lib.optionalString usePostgres ''
       echo "  Postgres:  127.0.0.1:$DATABASE_PORT (mydia_dev / mydia_test)"''}

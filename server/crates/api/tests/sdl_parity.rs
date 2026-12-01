@@ -20,7 +20,7 @@ use mydia_api::sdl::canonicalize;
 fn reference_sdl() -> String {
     std::fs::read_to_string(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../../../player/lib/graphql/schema.graphql"
+        "/../../../priv/graphql/schema.graphql"
     ))
     .expect("reference schema not found")
 }

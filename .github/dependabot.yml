@@ -23,8 +23,7 @@ version: 2
 #
 # Version updates matter even with security updates on. Without them a tree
 # drifts until the advisory fix is a major bump the security updater cannot
-# land cleanly. That is how 44 site alerts accumulated behind an Astro 5 tree
-# in August 2026.
+# land cleanly.
 #
 # `cooldown` gives a release a week to be yanked, or for its peers to catch
 # up, before it is proposed. Entries in a multi-ecosystem group need
@@ -37,13 +36,7 @@ multi-ecosystem-groups:
   relay:
     schedule:
       interval: monthly
-  player:
-    schedule:
-      interval: monthly
   rust:
-    schedule:
-      interval: monthly
-  tooling:
     schedule:
       interval: monthly
 
@@ -130,78 +123,6 @@ updates:
     cooldown:
       default-days: 7
 
-  # --- player: the Flutter app and everything that ships inside it ----------
-  #
-  # flutter_rust_bridge is pinned on both the Dart and the Rust side and the
-  # generated bindings carry its version; the app aborts at startup when they
-  # disagree. A bump needs flutter_rust_bridge_codegen, which nothing here
-  # runs, so its version updates are ignored on both sides and it is bumped by hand.
-  #
-  # window_manager 0.6 is a rewrite on nativeapi that drops `windowManager` and
-  # `WindowListener`, which lib/core/window/ is built on, and screen_retriever
-  # 0.3 is the same rewrite (`screenRetriever` moves to legacy.dart).
-  # Dependabot reads a 0.x minor as non-breaking, so their minor updates are
-  # ignored until that port is done.
-  - package-ecosystem: pub
-    directory: /player
-    multi-ecosystem-group: player
-    patterns: ["*"]
-    ignore:
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: window_manager
-        update-types:
-          - "version-update:semver-minor"
-          - "version-update:semver-major"
-      - dependency-name: screen_retriever
-        update-types:
-          - "version-update:semver-minor"
-          - "version-update:semver-major"
-      - dependency-name: flutter_rust_bridge
-        update-types:
-          - "version-update:semver-patch"
-          - "version-update:semver-minor"
-          - "version-update:semver-major"
-    cooldown:
-      default-days: 7
-
-  - package-ecosystem: cargo
-    directories:
-      - /player/rust/mydia_player_p2p
-      - /player/rust/mydia_smb
-    multi-ecosystem-group: player
-    patterns: ["*"]
-    ignore:
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
-      - dependency-name: flutter_rust_bridge
-        update-types:
-          - "version-update:semver-patch"
-          - "version-update:semver-minor"
-          - "version-update:semver-major"
-    cooldown:
-      default-days: 7
-
-  - package-ecosystem: bundler
-    directory: /player/ios
-    multi-ecosystem-group: player
-    patterns: ["*"]
-    ignore:
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
-    cooldown:
-      default-days: 7
-
-  - package-ecosystem: bundler
-    directory: /player/android
-    multi-ecosystem-group: player
-    patterns: ["*"]
-    ignore:
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
-    cooldown:
-      default-days: 7
-
   # --- rust: the server and the backend's native crates ---------------------
   #
   # server/ is a workspace, so one entry covers every crate under crates/.
@@ -240,29 +161,6 @@ updates:
     cooldown:
       default-days: 7
 
-  # --- tooling: the marketing site, the docs site and the appcast generator --
-  - package-ecosystem: npm
-    directories:
-      - /site
-      - /scripts/appcast
-    multi-ecosystem-group: tooling
-    patterns: ["*"]
-    ignore:
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
-    cooldown:
-      default-days: 7
-
-  - package-ecosystem: uv
-    directory: /docs
-    multi-ecosystem-group: tooling
-    patterns: ["*"]
-    ignore:
-      - dependency-name: "*"
-        update-types: ["version-update:semver-major"]
-    cooldown:
-      default-days: 7
-
   # --- nix: flake.lock, and devenv.lock through the fixup --------------------
   #
   # Dependabot reads flake.lock only. devenv.lock is not a file it knows, and
@@ -277,16 +175,12 @@ updates:
   # track commits rather than versions, so there is no semver and no major to
   # ignore. Without `groups` Dependabot opens one pull request per input.
   #
-  # Nothing here is built or published only on a master push, which is what
-  # broke the Cardigann guest: the gate merges with GITHUB_TOKEN, so the merge
+  # Nothing here is built or published only on a master push, because
+  # the gate merges with GITHUB_TOKEN, so the merge
   # starts no workflows, and every check this bump needs has to run on the
   # pull request. It does: devenv.lock moving gates in the ci.yml suite, and
   # flake.lock moving gates in the NixOS module tests. The fixup edits only
   # devenv.lock, never a file under .github/workflows/, so the gate can merge it.
-  #
-  # nixpkgs-android is ignored. flake.nix pins it to a commit so the shipped
-  # Android SDK, NDK and Flutter move only on purpose, together with
-  # player/.fvmrc. Move it by hand.
   - package-ecosystem: nix
     directory: /
     schedule:
@@ -294,8 +188,6 @@ updates:
     groups:
       nix:
         patterns: ["*"]
-    ignore:
-      - dependency-name: nixpkgs-android
     cooldown:
       default-days: 7
 
@@ -303,8 +195,7 @@ updates:
   #
   # Not in a multi-ecosystem group. The merge gate's GITHUB_TOKEN may not land
   # changes under .github/workflows/ (see .github/ci.md), so this pull request
-  # is always merged by hand; grouped with site and docs it would take them
-  # down with it. Majors stay on: action majors are mostly Node runtime bumps,
+  # is always merged by hand; grouping it would take the rest down with it. Majors stay on: action majors are mostly Node runtime bumps,
   # and CI runs every action it bumps.
   # "/" covers .github/workflows only. The composite actions under
   # .github/actions need their own entry, or their pins drift from the

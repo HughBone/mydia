@@ -175,10 +175,36 @@ Prerequisites: Nix, devenv, and direnv. Run `./dev` without arguments to see all
 - `./dev shell` - Open an interactive devenv shell
 - `./dev logs phoenix` - Show the Phoenix process logs
 
+### Production builds
+
+Mydia ships as a standard Elixir release, a self-contained folder rather than a
+single binary. See the README's "Running in production" for the full steps.
+The things that trip people up:
+
+- Build: `MIX_ENV=prod mix deps.get --only prod`, `mix compile`,
+  `mix assets.deploy`, `mix release` (all with `MIX_ENV=prod`, inside the devenv
+  shell). Output: `_build/prod/rel/mydia/bin/mydia`.
+- `PHX_SERVER=true` is required at runtime, or the endpoint never listens
+  (`config/runtime.exs`). The app still boots and runs jobs, so it looks
+  healthy apart from the closed port.
+- Required env in prod: `DATABASE_PATH` (SQLite), `SECRET_KEY_BASE` and
+  `GUARDIAN_SECRET_KEY` (`config/runtime.exs`, via `Mydia.Release.Env`). A
+  missing one aborts boot with a crash dump naming it.
+- Migrations run automatically on release start (`Mydia.Release`), with a
+  pre-migration backup. Under `mix phx.server` they do not; use `./dev db.setup`
+  or `mix ecto.migrate`.
+- Wasmex carries a local patch (`patches/wasmex/`), so its NIF must be built
+  from source: `WASMEX_BUILD=1` (the devenv shell sets it) and a working Rust
+  toolchain with its standard library. Without `WASMEX_BUILD=1` it downloads
+  the unpatched precompiled NIF.
+- A release only runs on the OS/architecture it was built on.
+- `nix build .#default` is the Nix equivalent (adds `ffmpeg`/`sqlite` to `PATH`);
+  `nix/module.nix` is the NixOS module.
+
 ### User management
 
 - **Development**: `./dev mix mydia.user <command>` (list, add, delete, reset-password)
-- **Production container**: `mydia-cli user <command>` (wraps the mix task via release eval)
+- **Release**: `MYDIA_BIN=_build/prod/rel/mydia/bin/mydia scripts/mydia-cli.sh user <command>` (wraps the mix task via release eval)
 - **Default dev credentials**: username `admin`, password `adminadmin`
 
 ### Git Guidelines

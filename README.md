@@ -67,6 +67,61 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the quality gates and
 [TRANSLATING.md](TRANSLATING.md) for translation terminology and formatting
 conventions.
 
+## Running in production
+
+Mydia builds into a standard Elixir release: one self-contained folder
+(`_build/prod/rel/mydia/`, about 160 MB) that bundles its own Erlang runtime.
+The target machine does not need Erlang, Elixir, Rust or Node. It is not a
+single file: copy the whole folder and run `bin/mydia`. A release runs only
+on the OS and CPU architecture it was built on (for example Linux x86_64 with
+glibc), so build it on the platform you deploy to. Install `ffmpeg` on the
+host for media analysis.
+
+### Build
+
+From the devenv shell (it sets `WASMEX_BUILD=1`, which builds the patched
+Wasmex NIF from source; the first build takes several minutes):
+
+```bash
+MIX_ENV=prod mix deps.get --only prod
+MIX_ENV=prod mix compile
+MIX_ENV=prod mix assets.deploy
+MIX_ENV=prod mix release
+```
+
+### Run
+
+```bash
+PHX_SERVER=true \
+DATABASE_PATH=/var/lib/mydia/mydia.db \
+SECRET_KEY_BASE=<random, at least 64 chars> \
+GUARDIAN_SECRET_KEY=<random, at least 64 chars> \
+PHX_HOST=localhost PORT=4000 \
+_build/prod/rel/mydia/bin/mydia start
+```
+
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `PHX_SERVER` | yes | Without it the app boots and runs background jobs but never starts the web server. |
+| `DATABASE_PATH` | yes (SQLite) | Path to the SQLite file; created on first start. |
+| `SECRET_KEY_BASE` | yes | Generate once (`openssl rand -base64 48`) and keep it. |
+| `GUARDIAN_SECRET_KEY` | yes | Same; changing either secret logs everyone out. |
+| `PHX_HOST`, `PORT` | no | Public host name and listen port. |
+
+Migrations run automatically at startup, after a backup of the database. On a
+fresh database the first visit redirects to `/setup` to create the admin
+account.
+
+Other commands: `bin/mydia daemon` (start in the background), `bin/mydia stop`,
+`bin/mydia remote` (IEx attached to the running node). User management against
+a release: `MYDIA_BIN=_build/prod/rel/mydia/bin/mydia scripts/mydia-cli.sh user list`.
+
+### Nix
+
+`nix build .#default` builds the same release wrapped with `ffmpeg` and
+`sqlite` on its `PATH` (`.#postgres` for the PostgreSQL build), and
+`nix/module.nix` provides a NixOS module (`nixosModules.default`).
+
 ## License
 
 [AGPL-3.0](LICENSE).

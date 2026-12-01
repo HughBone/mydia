@@ -92,19 +92,6 @@ defmodule Mydia.Config.LoaderBuiltInTorrentTest do
            )
   end
 
-  test "provider implies vpn_enabled, blank does not" do
-    r = BuiltInTorrentEnv.load(env(%{"MYDIA_VPN_SERVICE_PROVIDER" => " ProtonVPN "}))
-    assert r.vpn_enabled == true
-    assert r.vpn_provider == "protonvpn"
-
-    assert BuiltInTorrentEnv.load(env(%{"MYDIA_VPN_SERVICE_PROVIDER" => "  "})) == %{}
-  end
-
-  test "port forwarding accepts on" do
-    r = BuiltInTorrentEnv.load(env(%{"MYDIA_VPN_VPN_PORT_FORWARDING" => "on"}))
-    assert r.vpn_port_forwarding == true
-  end
-
   describe "reload/1" do
     setup do
       previous = Application.fetch_env(:mydia, :runtime_config)

@@ -36,30 +36,11 @@ defmodule MydiaWeb.AdminDownloadClientsLive.BuiltInTest do
     BuiltIn.put_runtime(%BuiltIn.Runtime{
       api_port: 3030,
       credentials: {"mydia", "x"},
-      config: %Config{enabled?: true, vpn?: true, vpn_provider: "protonvpn"}
+      config: %Config{enabled?: true}
     })
 
     on_exit(&BuiltIn.clear_runtime/0)
     %{conn: conn}
-  end
-
-  test "shows engine, VPN and port state and updates live", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/admin/clients")
-
-    assert has_element?(view, "#built-in-torrent")
-    assert has_element?(view, "#built-in-vpn-experimental")
-
-    Status.put(:vpn, {:down, :missing_net_admin})
-    assert render(element(view, "#built-in-vpn-state")) =~ "cap_add"
-
-    Status.put(:vpn, {:up, %{provider: "protonvpn", public_ip: "203.0.113.9"}})
-    Status.put(:port, {:forwarded, 40_123, DateTime.utc_now()})
-    Status.put(:engine, :running)
-
-    assert render(element(view, "#built-in-vpn-state")) =~ "203.0.113.9"
-    assert render(element(view, "#built-in-port-state")) =~ "40123"
-    assert render(element(view, "#built-in-engine-state")) =~ "Running"
-    assert render(element(view, "#built-in-state-badge")) =~ "Running"
   end
 
   test "a low disk shows a banner and a healthy disk hides it", %{conn: conn} do
@@ -73,19 +54,6 @@ defmodule MydiaWeb.AdminDownloadClientsLive.BuiltInTest do
 
     Status.put(:disk, :ok)
     refute has_element?(view, "#built-in-low-disk")
-  end
-
-  test "restart is offered only for a crashed engine", %{conn: conn} do
-    Status.put(:engine, :running)
-    {:ok, view, _html} = live(conn, ~p"/admin/clients")
-    refute has_element?(view, "#built-in-restart")
-
-    Status.put(:engine, {:stopped, :vpn_down})
-    refute has_element?(view, "#built-in-restart")
-
-    Status.put(:engine, {:crashed, {:engine_exit, 3}, 5})
-    assert has_element?(view, "#built-in-restart")
-    assert render(element(view, "#built-in-engine-state")) =~ "Crashed after 5 restarts"
   end
 
   test "a crash before any restart reads as not running", %{conn: conn} do

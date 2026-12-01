@@ -28,8 +28,8 @@ defmodule Mydia.Downloads.BuiltIn.SpaceGuard do
 
   A failed measurement changes nothing and is logged at most once an hour.
   Client errors are logged and retried on the next check. Nothing is sent to
-  the client while `Status` reports a blocking reason (engine starting, VPN
-  down), since every call would fail.
+  the client while `Status` reports a blocking reason (engine starting or
+  stopped), since every call would fail.
   """
 
   use GenServer

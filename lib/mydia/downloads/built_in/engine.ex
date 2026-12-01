@@ -8,8 +8,7 @@ defmodule Mydia.Downloads.BuiltIn.Engine do
   a crashed BEAM is killed on the next start.
 
   It restarts with backoff up to 5 times, then holds `:crashed` until
-  `restart/1`. With the VPN on, the binary is installed setgid
-  `mydia-torrent` in the image, which is what puts its traffic in the tunnel.
+  `restart/1`.
   """
 
   use GenServer
@@ -35,8 +34,8 @@ defmodule Mydia.Downloads.BuiltIn.Engine do
 
   @doc """
   Starts the child on `listen_port`, or restarts it when the port or the
-  listen address differs from the running one. `listen_ip` is the tunnel
-  address in VPN mode and `nil` otherwise.
+  listen address differs from the running one. `listen_ip` is an
+  optional address to bind, `nil` for all.
   """
   def start_engine(server \\ __MODULE__, listen_port, listen_ip \\ nil),
     do: GenServer.call(server, {:start, listen_port, listen_ip}, @call_timeout_ms)
@@ -51,19 +50,14 @@ defmodule Mydia.Downloads.BuiltIn.Engine do
   @spec restart(GenServer.server()) :: :ok | {:error, :not_crashed}
   def restart(server \\ __MODULE__), do: GenServer.call(server, :restart, @call_timeout_ms)
 
-  # `--listen-ip` pins the listening sockets to the tunnel address. Bound to
-  # 0.0.0.0, replies to inbound UDP (uTP, DHT) pick the eth0 source address
-  # before the split-tunnel mark applies, and gluetun's MASQUERADE then remaps
-  # the source port.
+  # `--listen-ip` pins the listening sockets to one address.
   @spec args(Config.t(), pos_integer(), pos_integer(), String.t() | nil) :: [String.t()]
   def args(%Config{} = config, api_port, listen_port, listen_ip \\ nil) do
-    bind = if config.vpn?, do: ["--bind-device", config.vpn_interface], else: []
     listen = if is_binary(listen_ip), do: ["--listen-ip", listen_ip], else: []
 
     ["--http-api-listen-addr", "127.0.0.1:#{api_port}", "--listen-port", "#{listen_port}"] ++
       listen ++
       ["--disable-upnp-port-forward"] ++
-      bind ++
       rate_limit_arg("--ratelimit-download", config.download_limit_bps) ++
       rate_limit_arg("--ratelimit-upload", config.upload_limit_bps) ++
       ["server", "start", "--persistence-location", config.state_dir, config.download_path]
@@ -107,8 +101,8 @@ defmodule Mydia.Downloads.BuiltIn.Engine do
     {:ok, state}
   end
 
-  # The VPN gate repeats its start every poll. While the engine is meant to
-  # run on this port and address, that is a no-op whether the child is up,
+  # While the engine is meant to run on this port and address, a repeated
+  # start is a no-op whether the child is up,
   # waiting out a backoff or crashed: only a new target, or `restart/1` after a
   # crash, resets the restart counter.
   @impl true
@@ -134,8 +128,8 @@ defmodule Mydia.Downloads.BuiltIn.Engine do
     {:reply, :ok, spawn_child(state)}
   end
 
-  # A stop also ends a crash, so `restart/1` cannot spawn rqbit while the VPN
-  # gate that stopped it still holds it down.
+  # A stop also ends a crash, so `restart/1` cannot spawn rqbit after an
+  # explicit stop.
   def handle_call({:stop, reason}, _from, state) do
     state = %{state | desired: :stopped, crashed?: false} |> cancel_timer() |> kill_child()
     {:reply, :ok, report(state, {:stopped, reason})}
@@ -198,8 +192,8 @@ defmodule Mydia.Downloads.BuiltIn.Engine do
     %{state | timer: nil}
   end
 
-  # Status is written only when the engine's state changes, so the VPN gate
-  # repeating a stop every poll does not re-broadcast it.
+  # Status is written only when the engine's state changes, so a repeated stop
+  # does not re-broadcast it.
   defp report(%{reported: value} = state, value), do: state
 
   defp report(state, value) do
@@ -252,8 +246,7 @@ defmodule Mydia.Downloads.BuiltIn.Engine do
     end
   end
 
-  # rqbit inherits the BEAM's environment, which holds the VPN credentials and
-  # Mydia's own secrets. Those are unset; the variables set here win.
+  # rqbit inherits the BEAM's environment, which holds Mydia's own secrets. Those are unset; the variables set here win.
   @doc false
   def child_env(state, parent_env \\ System.get_env()) do
     {user, pass} = state.credentials

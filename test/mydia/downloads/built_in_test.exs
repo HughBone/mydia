@@ -90,12 +90,11 @@ defmodule Mydia.Downloads.BuiltInTest do
   test "guard/2 returns the blocking reason for a managed config" do
     name = :"status_#{System.unique_integer([:positive])}"
     start_supervised!({Status, name: name})
-    Status.put(name, :vpn, {:down, :missing_net_admin})
+    Status.put(name, :engine, {:stopped, {:engine_exit, 1}})
 
     assert {:error, %{message: message}} = BuiltIn.guard(%{options: %{"managed" => true}}, name)
-    assert message =~ "cap_add"
+    assert message =~ "exited with code 1"
 
-    Status.put(name, :vpn, {:up, %{provider: "protonvpn", public_ip: "203.0.113.9"}})
     Status.put(name, :engine, :running)
     assert BuiltIn.guard(%{options: %{"managed" => true}}, name) == :ok
   end

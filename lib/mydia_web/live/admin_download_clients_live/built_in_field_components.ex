@@ -114,79 +114,6 @@ defmodule MydiaWeb.AdminDownloadClientsLive.BuiltInFieldComponents do
     """
   end
 
-  @doc """
-  A secret input that is never bound to a value. A saved secret shows "Saved"
-  and a Replace button; a typed one stays in the browser
-  (`phx-update="ignore"`) until the form is submitted.
-  """
-  attr :form, Phoenix.HTML.Form, required: true
-  attr :field, :atom, required: true
-  attr :label, :string, required: true
-  attr :sources, :map, required: true
-  attr :saved_secrets, :map, required: true
-  attr :replacing, :list, required: true
-  attr :typed_secrets, :list, required: true
-
-  def secret_field(assigns) do
-    field = assigns.field
-    saved? = Map.get(assigns.saved_secrets, field, false)
-
-    assigns =
-      assigns
-      |> assign(:id, field_id(field))
-      |> assign(:locked?, locked?(assigns.sources, field))
-      |> assign(:show_saved?, saved? and field not in assigns.replacing)
-      |> assign(:errors, secret_errors(assigns.form, field, assigns.typed_secrets))
-
-    ~H"""
-    <%!-- The label points at the input only when one is rendered. --%>
-    <.field_row
-      field={@field}
-      label={@label}
-      sources={@sources}
-      for={if(@locked? or @show_saved?, do: nil, else: @id)}
-    >
-      <%= cond do %>
-        <% @locked? -> %>
-          <p class="text-sm text-base-content/70">{gettext("Set in the environment")}</p>
-        <% @show_saved? -> %>
-          <div class="flex items-center gap-2">
-            <span class="badge badge-success badge-soft gap-1">
-              <.icon name="hero-lock-closed" class="size-3" /> {gettext("Saved")}
-            </span>
-            <button
-              id={"built-in-secret-replace-#{@field}"}
-              type="button"
-              class="btn btn-sm border-base-content/20"
-              phx-click="replace_built_in_secret"
-              phx-value-field={@field}
-            >
-              {gettext("Replace")}
-            </button>
-          </div>
-        <% true -> %>
-          <%!-- Never bound to a value: the typed secret stays in the browser across re-renders. --%>
-          <div id={"#{@id}-wrapper"} phx-update="ignore">
-            <input
-              type="password"
-              id={@id}
-              name={@form[@field].name}
-              value=""
-              autocomplete="new-password"
-              class={[
-                "w-full input bg-base-200/50 transition-colors duration-150 focus:bg-base-100",
-                @errors != [] && "input-error"
-              ]}
-            />
-          </div>
-          <p :for={msg <- @errors} class="label text-error">
-            <.icon name="hero-exclamation-circle" class="size-4" /> {msg}
-          </p>
-      <% end %>
-    </.field_row>
-    """
-  end
-
   @doc "Whether the field's value comes from the environment, which makes it read-only."
   def locked?(sources, field), do: source(sources, field) == :env
 
@@ -198,16 +125,5 @@ defmodule MydiaWeb.AdminDownloadClientsLive.BuiltInFieldComponents do
 
   defp choice_label(options, value) do
     Enum.find_value(options, value, fn {v, label} -> if v == value, do: label end)
-  end
-
-  # Secret params are stripped from the changeset, so `used_input?/1` never
-  # sees them. Show the error only once the form has been edited and the user
-  # has not typed a value the server cannot see on this event.
-  defp secret_errors(form, field, typed_secrets) do
-    if form.params != %{} and field not in typed_secrets do
-      for {^field, error} <- form.errors, do: translate_error(error)
-    else
-      []
-    end
   end
 end

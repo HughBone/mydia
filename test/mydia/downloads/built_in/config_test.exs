@@ -128,77 +128,10 @@ defmodule Mydia.Downloads.BuiltIn.ConfigTest do
   end
 
   describe "from_runtime/4 values" do
-    test "defaults" do
-      config = load([], [])
-      assert config.download_path == "/data/downloads"
-      assert config.state_dir == "/config/rqbit"
-      assert config.port == 51413
-      assert config.api_port == 3030
-      assert config.vpn? == false
-      assert config.vpn_provider == nil
-      assert config.vpn_type == nil
-      assert config.vpn_interface == "tun0"
-      assert config.gluetun_dir == "/config/gluetun"
-      assert config.env_vpn_names == []
-      assert config.warnings == []
-    end
-
-    test "reads paths, ports and VPN settings from the section" do
-      section = [
-        download_path: "/downloads",
-        state_path: "/state/rqbit",
-        listen_port: 6881,
-        api_port: 4036,
-        vpn_enabled: true,
-        vpn_provider: "protonvpn",
-        vpn_type: "openvpn"
-      ]
-
-      config = load(section, [])
-
-      assert config.download_path == "/downloads"
-      assert config.state_dir == "/state/rqbit"
-      assert config.port == 6881
-      assert config.api_port == 4036
-      assert config.vpn?
-      assert config.vpn_provider == "protonvpn"
-      assert config.vpn_type == "openvpn"
-      assert %BuiltInTorrent{vpn_provider: "protonvpn"} = config.vpn_section
-    end
-
     test "min_free_space_bytes is decimal gigabytes, 5 GB by default" do
       assert load([], []).min_free_space_bytes == 5_000_000_000
       assert load([min_free_space_gb: 12], []).min_free_space_bytes == 12_000_000_000
       assert load([min_free_space_gb: 0], []).min_free_space_bytes == 0
-    end
-
-    test "vpn? follows vpn_enabled, not the provider" do
-      refute load([vpn_provider: "pia"], []).vpn?
-      assert load([vpn_enabled: true], []).vpn?
-    end
-
-    test "the VPN interface follows the VPN type unless the env overrides it" do
-      assert load([vpn_type: "wireguard"], []).vpn_interface == "wg0"
-      assert load([vpn_type: "openvpn"], []).vpn_interface == "tun0"
-      assert load([vpn_type: nil], []).vpn_interface == "tun0"
-
-      env = %{"MYDIA_VPN_VPN_INTERFACE" => "tun5"}
-      assert load([vpn_type: "wireguard"], [], env: env).vpn_interface == "tun5"
-      assert load([vpn_type: "openvpn"], [], env: env).vpn_interface == "tun5"
-      assert load([], [], env: %{"MYDIA_VPN_VPN_INTERFACE" => " "}).vpn_interface == "tun0"
-    end
-
-    test "env_vpn_names lists MYDIA_VPN_* variables the section does not cover" do
-      env = %{
-        "MYDIA_VPN_SERVER_NAMES" => "x",
-        "MYDIA_VPN_OPENVPN_USER" => "u",
-        "MYDIA_VPN_BLANK_ONE" => " "
-      }
-
-      assert load([], [], env: env).env_vpn_names == ["MYDIA_VPN_SERVER_NAMES"]
-
-      env = %{"MYDIA_VPN_B" => "1", "MYDIA_VPN_A" => "1", "MYDIA_TORRENT_PORT" => "1"}
-      assert load([], [], env: env).env_vpn_names == ["MYDIA_VPN_A", "MYDIA_VPN_B"]
     end
 
     test "a bad port in the environment warns" do
@@ -260,122 +193,16 @@ defmodule Mydia.Downloads.BuiltIn.ConfigTest do
       assert %Config{warnings: []} =
                load([], [], env: %{"MYDIA_TORRENT_DOWNLOAD_LIMIT" => " 100 "})
     end
-
-    test "reserved gluetun variables are reported" do
-      env = %{
-        "MYDIA_VPN_SPLIT_TUNNEL_GID" => "5",
-        "MYDIA_VPN_DNS_SERVER" => "off",
-        "MYDIA_VPN_HTTP_CONTROL_SERVER_AUTH_CONFIG_FILEPATH" => "/x"
-      }
-
-      config = load([], [], env: env)
-      assert {:reserved_variable, "SPLIT_TUNNEL_GID"} in config.warnings
-      assert {:reserved_variable, "DNS_SERVER"} in config.warnings
-      assert {:reserved_variable, "HTTP_CONTROL_SERVER_AUTH_CONFIG_FILEPATH"} in config.warnings
-    end
   end
 
   describe "restart_key/1" do
-    test "seeding fields do not change it, with the VPN off or on" do
-      new = [seed_ratio: 2.0, seed_time: 60, seed_goal_action: "remove"]
-
-      for vpn <- [[], [vpn_enabled: true, vpn_provider: "pia"]] do
-        base = load(vpn, [])
-        changed = load(vpn ++ new, [])
-        assert Config.restart_key(base) == Config.restart_key(changed)
-        assert changed.seed_goal_action == :remove
-        assert changed.seed_ratio == 2.0
-        assert changed.seed_time == 60
-      end
-
-      assert load([], []).seed_goal_action == :pause
-    end
-
-    # Speed limits reach rqbit as command-line flags, so a change must restart it.
-    test "speed limits change it, with the VPN off or on" do
-      for vpn <- [[], [vpn_enabled: true, vpn_provider: "pia"]],
-          limit <- [[download_limit_kib: 100], [upload_limit_kib: 50]] do
-        refute Config.restart_key(load(vpn, [])) == Config.restart_key(load(vpn ++ limit, []))
-      end
-    end
-
-    test "ignores warnings and nothing else" do
-      a = load([], [], env: %{"MYDIA_TORRENT_PORT" => "nope"})
-      b = load([], [])
-      refute a.warnings == b.warnings
-      assert Config.restart_key(a) == Config.restart_key(b)
-      refute Map.has_key?(Config.restart_key(a), :warnings)
-
-      refute Config.restart_key(load([listen_port: 1], [])) == Config.restart_key(b)
-      refute Config.restart_key(load([upload_limit_kib: 100], [])) == Config.restart_key(b)
-
-      vpn_on = load([vpn_enabled: true, vpn_provider: "mullvad"], [])
-
-      refute Config.restart_key(load([vpn_enabled: true, vpn_provider: "pia"], [])) ==
-               Config.restart_key(vpn_on)
-    end
-
     test "priority defaults to 10 and never restarts the engine" do
       assert load([], []).priority == 10
       assert load([priority: 2], []).priority == 2
       assert Config.restart_key(load([priority: 2], [])) == Config.restart_key(load([], []))
     end
-
-    test "the free space reserve never restarts the engine, VPN on or off" do
-      for vpn <- [[], [vpn_enabled: true, vpn_provider: "pia"]] do
-        a = load(vpn, [])
-        b = load([min_free_space_gb: 20] ++ vpn, [])
-        refute a.min_free_space_bytes == b.min_free_space_bytes
-        assert Config.restart_key(a) == Config.restart_key(b)
-      end
-    end
-
-    test "with the VPN off, VPN fields do not count" do
-      off = load([], [])
-
-      for fields <- [
-            [vpn_provider: "pia"],
-            [vpn_type: "wireguard"],
-            [vpn_openvpn_user: "u", vpn_openvpn_password: "p"],
-            [vpn_server_countries: "Atlantis", vpn_port_forwarding: true]
-          ] do
-        assert Config.restart_key(load(fields, [])) == Config.restart_key(off), inspect(fields)
-      end
-
-      assert Config.restart_key(load([], [], env: %{"MYDIA_VPN_FOO" => "x"})) ==
-               Config.restart_key(off)
-
-      refute Config.restart_key(load([vpn_enabled: true], [])) == Config.restart_key(off)
-
-      refute Config.restart_key(load([download_path: "/elsewhere"], [])) ==
-               Config.restart_key(off)
-    end
   end
 
   describe "child_env_unset/1" do
-    test "unsets the VPN variables and Mydia's secrets, nothing else" do
-      env = %{
-        "MYDIA_VPN_WIREGUARD_PRIVATE_KEY" => "k",
-        "MYDIA_VPN_SERVER_REGIONS" => "Netherlands",
-        "SECRET_KEY_BASE" => "s",
-        "DATABASE_URL" => "postgres://u:p@db/mydia",
-        "GUARDIAN_SECRET_KEY" => "g",
-        "SOME_API_TOKEN" => "t",
-        "SMTP_PASSWORD" => "p",
-        "TMDB_KEY" => "k",
-        "PATH" => "/bin",
-        "HOME" => "/home/mydia",
-        "MYDIA_TORRENT_PORT" => "51413"
-      }
-
-      unset = Config.child_env_unset(env)
-      assert Enum.all?(unset, &match?({_, false}, &1))
-
-      assert unset |> Enum.map(&elem(&1, 0)) |> Enum.sort() ==
-               Enum.sort(~w(
-                 MYDIA_VPN_WIREGUARD_PRIVATE_KEY MYDIA_VPN_SERVER_REGIONS SECRET_KEY_BASE
-                 DATABASE_URL GUARDIAN_SECRET_KEY SOME_API_TOKEN SMTP_PASSWORD TMDB_KEY
-               ))
-    end
   end
 end

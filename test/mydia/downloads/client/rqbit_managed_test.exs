@@ -8,7 +8,7 @@ defmodule Mydia.Downloads.Client.RqbitManagedTest do
   describe "managed built-in config" do
     test "returns the built-in status reason instead of calling rqbit" do
       start_supervised!({Status, name: Status})
-      Status.put(:engine, {:stopped, :vpn_down})
+      Status.put(:engine, {:stopped, {:engine_exit, 1}})
 
       config = %{
         type: :rqbit,
@@ -19,7 +19,7 @@ defmodule Mydia.Downloads.Client.RqbitManagedTest do
       }
 
       assert {:error, %{message: message}} = Rqbit.test_connection(config)
-      assert message =~ "VPN tunnel is down"
+      assert message =~ "exited with code 1"
     end
   end
 end

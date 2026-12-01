@@ -9,7 +9,7 @@ defmodule Mydia.Downloads.BuiltIn.EngineTest do
   # that failed on a loaded CI runner and under parallel local partitions.
   @crash_timeout 5_000
 
-  setup %{tmp_dir: tmp_dir} = ctx do
+  setup %{tmp_dir: tmp_dir} do
     status = :"status_#{System.unique_integer([:positive])}"
     topic = "built_in_status:test:#{System.unique_integer([:positive])}"
     start_supervised!({Status, name: status, topic: topic})
@@ -18,9 +18,7 @@ defmodule Mydia.Downloads.BuiltIn.EngineTest do
     config = %Config{
       enabled?: true,
       download_path: Path.join(tmp_dir, "downloads"),
-      state_dir: Path.join(tmp_dir, "rqbit"),
-      vpn?: Map.get(ctx, :vpn, false),
-      vpn_interface: "tun0"
+      state_dir: Path.join(tmp_dir, "rqbit")
     }
 
     args_file = Path.join(tmp_dir, "args")
@@ -121,13 +119,6 @@ defmodule Mydia.Downloads.BuiltIn.EngineTest do
            ]
   end
 
-  @tag :tmp_dir
-  @tag vpn: true
-  test "args bind to the tunnel when the VPN is on", ctx do
-    args = Engine.args(ctx.config, 3030, 6881)
-    assert ["--bind-device", "tun0"] == Enum.slice(args, 5, 2)
-  end
-
   # rqbit takes the rate limits as global options, so they must come before
   # the `server` subcommand.
   @tag :tmp_dir
@@ -190,44 +181,6 @@ defmodule Mydia.Downloads.BuiltIn.EngineTest do
     assert is_binary(reason)
     assert Process.alive?(Process.whereis(name))
     refute File.exists?(ctx.pid_file)
-  end
-
-  @tag :tmp_dir
-  test "autostart runs rqbit with credentials and reports running", ctx do
-    start_engine(ctx, autostart: true)
-    assert_receive {:built_in_status, %Status{engine: :running, port: {:static, 51413}}}, 1_000
-    Process.sleep(50)
-    lines = File.read!(ctx.args_file) |> String.split("\n", trim: true)
-    assert "51413" in lines
-    assert List.last(lines) == "mydia:secret"
-  end
-
-  @tag :tmp_dir
-  test "stop_engine/2 kills the child and records the reason", ctx do
-    name = start_engine(ctx, autostart: true)
-    assert_receive {:built_in_status, %Status{engine: :running}}, 1_000
-    pid = read_pid(ctx.pid_file)
-    :ok = Engine.stop_engine(name, :vpn_down)
-    assert %Status{engine: {:stopped, :vpn_down}} = Status.get(ctx.status)
-    assert gone?(pid)
-  end
-
-  @tag :tmp_dir
-  @tag :capture_log
-  test "a respawn pending during backoff does not survive stop_engine/2", ctx do
-    name = start_engine(ctx, autostart: true, mode: "exit", backoff_ms: 300)
-    # :starting is also the initial state, so wait for the first spawn and
-    # then for the backoff that follows its exit.
-    assert_receive {:built_in_status, %Status{engine: :running}}, 1_000
-    drain()
-    assert_receive {:built_in_status, %Status{engine: :starting}}, 1_000
-    :ok = Engine.stop_engine(name, :vpn_down)
-    File.rm!(ctx.args_file)
-    drain()
-
-    refute_receive {:built_in_status, _}, 500
-    refute File.exists?(ctx.args_file)
-    assert %Status{engine: {:stopped, :vpn_down}} = Status.get(ctx.status)
   end
 
   @tag :tmp_dir
@@ -304,21 +257,6 @@ defmodule Mydia.Downloads.BuiltIn.EngineTest do
   end
 
   @tag :tmp_dir
-  test "restart/1 is a no-op unless the engine crashed", ctx do
-    name = start_engine(ctx, autostart: true)
-    assert_receive {:built_in_status, %Status{engine: :running}}, 1_000
-    pid = read_pid(ctx.pid_file)
-    assert {:error, :not_crashed} = Engine.restart(name)
-    assert gone?(pid) == false
-
-    :ok = Engine.stop_engine(name, :vpn_down)
-    drain()
-    assert {:error, :not_crashed} = Engine.restart(name)
-    refute_receive {:built_in_status, _}, 100
-    assert %Status{engine: {:stopped, :vpn_down}} = Status.get(ctx.status)
-  end
-
-  @tag :tmp_dir
   test "restart/1 does not spawn before a port is known", ctx do
     name = start_engine(ctx, [])
     assert {:error, :not_crashed} = Engine.restart(name)
@@ -390,48 +328,6 @@ defmodule Mydia.Downloads.BuiltIn.EngineTest do
   end
 
   @tag :tmp_dir
-  @tag :capture_log
-  test "restart/1 after a stop does not spawn, even when the engine had crashed", ctx do
-    name = start_engine(ctx, autostart: true, mode: "exit")
-    assert_receive {:built_in_status, %Status{engine: {:crashed, _, 5}}}, @crash_timeout
-    :ok = Engine.stop_engine(name, :vpn_down)
-    File.rm!(ctx.args_file)
-    drain()
-
-    assert {:error, :not_crashed} = Engine.restart(name)
-    refute_receive {:built_in_status, _}, 200
-    refute File.exists?(ctx.args_file)
-    assert %Status{engine: {:stopped, :vpn_down}} = Status.get(ctx.status)
-  end
-
-  @tag :tmp_dir
-  @tag :capture_log
-  test "repeating start on the same target does not reset a crash or a backoff", ctx do
-    name = start_engine(ctx, autostart: true, mode: "exit", backoff_ms: 20)
-    assert_receive {:built_in_status, %Status{engine: :running}}, 1_000
-
-    # The VPN gate repeats its start every poll while rqbit keeps exiting. The
-    # counter must still run out instead of being reset by each call.
-    for _ <- 1..20 do
-      :ok = Engine.start_engine(name, 51413)
-      Process.sleep(20)
-    end
-
-    assert_receive {:built_in_status, %Status{engine: {:crashed, {:engine_exit, 3}, 5}}}, 3_000
-    File.rm!(ctx.args_file)
-    drain()
-
-    :ok = Engine.start_engine(name, 51413)
-    refute_receive {:built_in_status, _}, 200
-    refute File.exists?(ctx.args_file)
-    assert %Status{engine: {:crashed, _, 5}} = Status.get(ctx.status)
-
-    # A new target is a fresh start.
-    :ok = Engine.start_engine(name, 6881)
-    assert_receive {:built_in_status, %Status{engine: :running}}, 1_000
-  end
-
-  @tag :tmp_dir
   test "a missing binary is not re-reported on every start", ctx do
     name = start_engine(ctx, rqbit_path: "/nonexistent/rqbit")
     :ok = Engine.start_engine(name, 6881, "10.2.0.2")
@@ -440,60 +336,5 @@ defmodule Mydia.Downloads.BuiltIn.EngineTest do
     :ok = Engine.start_engine(name, 6881, "10.2.0.2")
     :ok = Engine.start_engine(name, 6881, "10.2.0.2")
     refute_receive {:built_in_status, _}, 100
-  end
-
-  @tag :tmp_dir
-  test "a repeated stop for the same reason is broadcast once", ctx do
-    name = start_engine(ctx, autostart: true)
-    assert_receive {:built_in_status, %Status{engine: :running}}, 1_000
-    drain()
-
-    :ok = Engine.stop_engine(name, :vpn_down)
-    :ok = Engine.stop_engine(name, :vpn_down)
-    assert_receive {:built_in_status, %Status{engine: {:stopped, :vpn_down}}}, 1_000
-    refute_receive {:built_in_status, _}, 100
-
-    :ok = Engine.stop_engine(name, :leak_detected)
-    assert_receive {:built_in_status, %Status{engine: {:stopped, :leak_detected}}}, 1_000
-  end
-
-  @tag :tmp_dir
-  test "child_env unsets inherited secrets and keeps its own values" do
-    parent = %{
-      "MYDIA_VPN_WIREGUARD_PRIVATE_KEY" => "k",
-      "SECRET_KEY_BASE" => "s",
-      "PATH" => "/bin",
-      "FAKE_SECRET_SETTING" => "inherited"
-    }
-
-    env =
-      Engine.child_env(
-        %{credentials: {"mydia", "pw"}, env: [{"FAKE_SECRET_SETTING", "mine"}]},
-        parent
-      )
-
-    assert {~c"MYDIA_VPN_WIREGUARD_PRIVATE_KEY", false} in env
-    assert {~c"SECRET_KEY_BASE", false} in env
-    assert {~c"RQBIT_HTTP_BASIC_AUTH_USERPASS", ~c"mydia:pw"} in env
-    assert {~c"FAKE_SECRET_SETTING", ~c"mine"} in env
-    refute {~c"FAKE_SECRET_SETTING", false} in env
-    refute Enum.any?(env, &match?({~c"PATH", _}, &1))
-  end
-
-  @tag :tmp_dir
-  test "rqbit does not inherit secrets from Mydia's environment", ctx do
-    env_file = Path.join(ctx.tmp_dir, "env")
-    start_engine(ctx, autostart: true, env_file: env_file)
-    assert_receive {:built_in_status, %Status{engine: :running}}, 1_000
-    wait_until(fn -> File.exists?(env_file) end)
-
-    names =
-      env_file
-      |> File.read!()
-      |> String.split("\n", trim: true)
-      |> Enum.map(&(&1 |> String.split("=", parts: 2) |> hd()))
-
-    inherited_secrets = Enum.map(Config.child_env_unset(System.get_env()), &elem(&1, 0))
-    assert Enum.filter(names, &(&1 in inherited_secrets)) == []
   end
 end

@@ -191,7 +191,7 @@ defmodule MydiaWeb.Api.ConfigController do
             json(conn, %{
               message: "Database override removed, setting will use YAML config or default",
               key: key,
-              new_value: serialize_value(redact(key, fallback_value)),
+              new_value: serialize_value(fallback_value),
               new_source: "yaml_or_default"
             })
 
@@ -376,7 +376,7 @@ defmodule MydiaWeb.Api.ConfigController do
         # Create new setting
         case Settings.create_config_setting(attrs) do
           {:ok, setting} ->
-            Logger.info("Configuration setting created", key: key, value: redact(key, value))
+            Logger.info("Configuration setting created", key: key, value: value)
 
             json(conn, %{
               message: "Configuration setting created successfully",
@@ -395,7 +395,7 @@ defmodule MydiaWeb.Api.ConfigController do
 
         case Settings.update_config_setting(setting, update_attrs) do
           {:ok, updated_setting} ->
-            Logger.info("Configuration setting updated", key: key, value: redact(key, value))
+            Logger.info("Configuration setting updated", key: key, value: value)
 
             json(conn, %{
               message: "Configuration setting updated successfully",
@@ -579,29 +579,12 @@ defmodule MydiaWeb.Api.ConfigController do
   defp serialize_value(value) when is_list(value), do: Enum.map_join(value, ",", &to_string/1)
   defp serialize_value(value), do: to_string(value)
 
-  # Write-only settings (the built-in client's VPN credentials) are never sent
-  # back: `value` is nil, `secret` is true and `set` says whether one is stored.
-  @secret_keys Enum.map(
-                 Mydia.Config.Schema.BuiltInTorrent.secret_fields(),
-                 &"built_in_torrent.#{&1}"
-               )
-
-  defp secret_key?(key), do: key in @secret_keys
-
-  defp redact(key, value), do: if(secret_key?(key), do: nil, else: value)
-
-  defp value_fields(key, value) do
-    if secret_key?(key) do
-      %{value: nil, secret: true, set: not is_nil(value) and value != ""}
-    else
-      %{value: serialize_value(value)}
-    end
-  end
+  defp value_fields(_key, value), do: %{value: serialize_value(value)}
 
   defp serialize_config_setting(setting) do
     %{
       key: setting.key,
-      value: redact(setting.key, setting.value),
+      value: setting.value,
       category: setting.category,
       description: setting.description,
       source: "database",

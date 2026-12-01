@@ -1,5 +1,5 @@
 defmodule Mydia.Downloads.BuiltIn.ManagerTest do
-  # Not async: the trees it starts register Status, Engine and Vpn under their
+  # Not async: the trees it starts register Status and Engine under their
   # module names, and the runtime entry is a global persistent_term.
   use ExUnit.Case, async: false
 
@@ -7,7 +7,7 @@ defmodule Mydia.Downloads.BuiltIn.ManagerTest do
 
   alias Mydia.Config.Schema.BuiltInTorrent
   alias Mydia.Downloads.BuiltIn
-  alias Mydia.Downloads.BuiltIn.{Config, Manager, Settings, Status, Vpn, VpnSettings}
+  alias Mydia.Downloads.BuiltIn.{Config, Manager, Settings, Status}
 
   @fake Path.expand("../../../support/fixtures/fake_rqbit.sh", __DIR__)
 
@@ -98,7 +98,7 @@ defmodule Mydia.Downloads.BuiltIn.ManagerTest do
       {:ok, store} = Agent.start_link(fn -> section end)
       on_exit(&BuiltIn.clear_runtime/0)
 
-      %{instances: instances, store: store, gluetun_dir: Path.join(dir, "gluetun")}
+      %{instances: instances, store: store}
     end
 
     defp start_manager(ctx, extra \\ []) do
@@ -112,8 +112,7 @@ defmodule Mydia.Downloads.BuiltIn.ManagerTest do
             runtime_fun: fn -> Agent.get(ctx.store, & &1) end,
             env_fun: fn -> %{} end,
             clients_fun: fn -> {[], false} end,
-            rqbit_path: @fake,
-            gluetun_dir: ctx.gluetun_dir
+            rqbit_path: @fake
           ],
           extra
         )
@@ -135,8 +134,6 @@ defmodule Mydia.Downloads.BuiltIn.ManagerTest do
       # Messages from one sender arrive in order, so the reload is handled first.
       Manager.await_applied(manager)
     end
-
-    defp settings_file(ctx), do: Path.join([ctx.gluetun_dir, "settings", "settings.env"])
 
     # Holding Status's registered name makes the tree fail to start, until
     # the returned process is sent :stop.
@@ -224,21 +221,6 @@ defmodule Mydia.Downloads.BuiltIn.ManagerTest do
       assert %Config{upload_limit_bps: 65_536} = Manager.await_applied(manager)
     end
 
-    test "a VPN field edited while the VPN is off leaves the instance alone", ctx do
-      manager = start_manager(ctx)
-      [pid] = instance_pids(ctx)
-      runtime = BuiltIn.runtime()
-
-      set(ctx, vpn_provider: "protonvpn", vpn_server_countries: "Atlantis")
-      reload(manager)
-
-      assert [^pid] = instance_pids(ctx)
-      # The runtime entry now carries the reloaded config, with the same engine address.
-      assert %{api_port: api_port, credentials: credentials} = BuiltIn.runtime()
-      assert {api_port, credentials} == {runtime.api_port, runtime.credentials}
-      assert File.read!(settings_file(ctx)) == "VPN_ENABLED=false\n"
-    end
-
     test "a new listen port replaces the instance and the runtime entry", ctx do
       manager = start_manager(ctx)
       [pid] = instance_pids(ctx)
@@ -255,82 +237,11 @@ defmodule Mydia.Downloads.BuiltIn.ManagerTest do
       assert %Config{port: 6999} = Manager.await_applied(manager)
     end
 
-    test "disabling the client stops the instance and clears the runtime", ctx do
-      manager = start_manager(ctx)
-      [pid] = instance_pids(ctx)
-
-      set(ctx, enabled: false)
-      reload(manager)
-
-      assert instance_pids(ctx) == []
-      refute Process.alive?(pid)
-      assert BuiltIn.runtime() == nil
-      assert File.read!(settings_file(ctx)) == "VPN_ENABLED=false\n"
-    end
-
     test "apply_now/1 re-reads the section", ctx do
       manager = start_manager(ctx)
       set(ctx, listen_port: 7001)
       assert :ok = Manager.apply_now(manager)
       assert %Config{port: 7001} = Manager.await_applied(manager)
-    end
-
-    test "with the VPN on, Vpn waits for the hash of the file it wrote", ctx do
-      set(ctx, vpn_enabled: true, vpn_provider: "mullvad", vpn_type: "wireguard")
-      manager = start_manager(ctx)
-
-      content = File.read!(settings_file(ctx))
-      assert content =~ "VPN_ENABLED=true\n"
-      assert content =~ "VPN_SERVICE_PROVIDER=mullvad\n"
-      assert %Config{vpn?: true} = Manager.await_applied(manager)
-      assert :sys.get_state(Vpn).expected_hash == VpnSettings.hash(content)
-    end
-
-    test "turning the VPN on replaces the tree with a gated one", ctx do
-      manager = start_manager(ctx)
-      [pid] = instance_pids(ctx)
-      refute Process.whereis(Vpn)
-
-      set(ctx, vpn_enabled: true, vpn_provider: "mullvad")
-      reload(manager)
-
-      assert [new_pid] = instance_pids(ctx)
-      refute new_pid == pid
-      content = File.read!(settings_file(ctx))
-      assert :sys.get_state(Vpn).expected_hash == VpnSettings.hash(content)
-    end
-
-    test "changing a VPN field replaces the tree with the new settings hash", ctx do
-      set(ctx, vpn_enabled: true, vpn_provider: "mullvad", vpn_type: "wireguard")
-      manager = start_manager(ctx)
-
-      old_content = File.read!(settings_file(ctx))
-      old_hash = :sys.get_state(Vpn).expected_hash
-      assert old_hash == VpnSettings.hash(old_content)
-      [old_pid] = instance_pids(ctx)
-
-      set(ctx, vpn_provider: "protonvpn")
-      reload(manager)
-
-      assert [new_pid] = instance_pids(ctx)
-      refute new_pid == old_pid
-      new_content = File.read!(settings_file(ctx))
-      assert new_content =~ "VPN_SERVICE_PROVIDER=protonvpn\n"
-      new_hash = :sys.get_state(Vpn).expected_hash
-      assert new_hash == VpnSettings.hash(new_content)
-      refute new_hash == old_hash
-    end
-
-    test "a failed settings write is a Status warning, and Vpn stays gated", ctx do
-      blocker = Path.join(ctx.tmp_dir, "blocker")
-      File.write!(blocker, "")
-      set(ctx, vpn_enabled: true, vpn_provider: "mullvad")
-      manager = start_manager(ctx, gluetun_dir: blocker)
-
-      config = Manager.await_applied(manager)
-      assert {:vpn_settings_write_failed, :enotdir} in Status.get().warnings
-      expected = VpnSettings.hash(VpnSettings.render(config, %{}))
-      assert :sys.get_state(Vpn).expected_hash == expected
     end
 
     test "a tree that fails to start is reported and retried until it starts", ctx do

@@ -362,9 +362,6 @@ gh api repos/getmydia/mydia/actions/jobs/<job-id> --jq '.steps[] | "\(.conclusio
 - `Cardigann.Wasm.HostHttpTest`: `"honours request_delay_ms"` now measures the
   monotonic interval between request arrivals at the Bypass stub rather than
   timing only the second `exchange/2` call.
-- `BuiltIn.VpnTest`: replaced the bare `Agent.start_link/1` in `"a later hash
-  match recovers after the timeout"` with supervised `start_state/1` so ExUnit
-  stops `Vpn` before tearing down the shared state agent.
 - `AdminMediaServersLive.PluginInstancesTest`: awaits `render_async/1` and the
   `TaskSupervisor` sync task before the sandbox owner exits.
 - `DownloadServiceTest`: uses `BlockingTranscoder` and drains `JobManager` in

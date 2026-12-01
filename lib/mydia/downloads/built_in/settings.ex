@@ -1,21 +1,20 @@
 defmodule Mydia.Downloads.BuiltIn.Settings do
   @moduledoc """
-  The admin form's API for the built-in torrent client and its VPN.
+  The admin form's API for the built-in torrent client.
 
   Values live in `config_settings` under `built_in_torrent.<field>` and are
   layered by `Mydia.Config.Loader`: an environment variable wins over a saved
   row, which wins over the default. A field whose variable is set is read-only:
   it is skipped by validation and never written.
 
-  `save/2` follows `Mydia.Indexers.Cardigann.EngineSetting`: the writes and the
-  config reload share one transaction, so a reload that fails leaves no row
+  `save/2` writes the rows and reloads the config in one transaction, so a reload that fails leaves no row
   behind. It does not touch the running client; `BuiltIn.Manager` applies the
   reloaded config.
 
   Values are stored as the strings `Mydia.Config.Schema.Paths.cast_overlay/2`
   casts back: `"true"`/`"false"`, decimal integers and decimal floats. A blank text field
-  deletes its row (back to the default), `enabled = "automatic"` deletes its
-  row, and a blank secret keeps the stored value.
+  deletes its row (back to the default) and `enabled = "automatic"` deletes
+  its row.
   """
 
   import Ecto.Changeset
@@ -25,16 +24,13 @@ defmodule Mydia.Downloads.BuiltIn.Settings do
   alias Mydia.Config.Schema.BuiltInTorrent
   alias Mydia.Downloads.BuiltIn
   alias Mydia.Downloads.BuiltIn.Config
-  alias Mydia.Downloads.BuiltIn.VpnProviders
   alias Mydia.Downloads.Download
   alias Mydia.Repo
   alias Mydia.Settings
 
   @env_vars BuiltInTorrent.env_vars()
   @fields Keyword.keys(@env_vars)
-  @secret_fields BuiltInTorrent.secret_fields()
 
-  @booleans [:vpn_enabled, :vpn_port_forwarding]
   @integers [
     :listen_port,
     :api_port,
@@ -46,21 +42,10 @@ defmodule Mydia.Downloads.BuiltIn.Settings do
   ]
   @floats [:seed_ratio]
   @enabled_choices ["automatic", "true", "false"]
-  @text_fields @fields -- (@booleans ++ @integers ++ @floats ++ [:enabled, :seed_goal_action])
-  @identifier_fields [:vpn_provider, :vpn_type]
-  # Written to the VPN settings file, which the root-side loop reads only up
-  # to 64 KiB (`VpnSettings.render/2`): eleven fields of 4096 bytes fit.
-  @vpn_text_fields Enum.filter(@text_fields, &String.starts_with?(Atom.to_string(&1), "vpn_"))
-  @max_vpn_value_bytes 4096
-
-  # Providers whose OpenVPN login is not a username and password
-  # (gluetun's `isUserRequired` in settings/openvpn.go).
-  @no_login_providers ["airvpn", "vpnsecure"]
-
+  @text_fields @fields -- (@integers ++ @floats ++ [:enabled, :seed_goal_action])
   @types (for field <- @fields, into: %{} do
             type =
               cond do
-                field in @booleans -> :boolean
                 field in @integers -> :integer
                 field in @floats -> :float
                 true -> :string
@@ -79,13 +64,11 @@ defmodule Mydia.Downloads.BuiltIn.Settings do
   Validates form params against the current layered section.
 
   Returns a changeset with action `:validate`. `current` supplies the values
-  of fields the params leave out. Options: `:getenv`. Secret values are
-  removed from the returned changeset, so rendering or inspecting it never
-  exposes them.
+  of fields the params leave out. Options: `:getenv`.
   """
   @spec form_changeset(map(), BuiltInTorrent.t(), keyword()) :: Ecto.Changeset.t()
   def form_changeset(params, %BuiltInTorrent{} = current, opts \\ []) do
-    params |> build_changeset(current, opts) |> redact_secrets()
+    build_changeset(params, current, opts)
   end
 
   defp build_changeset(params, current, opts) do
@@ -96,11 +79,9 @@ defmodule Mydia.Downloads.BuiltIn.Settings do
       params
       |> stringify_keys()
       |> Map.take(Enum.map(@fields -- locked, &Atom.to_string/1))
-      |> drop_blank_secrets()
 
     {current_data(current), @types}
     |> cast(params, @fields -- locked)
-    |> update_change_each(@identifier_fields, &normalize_identifier/1)
     |> validate_inclusion(:enabled, @enabled_choices)
     |> validate_inclusion(:seed_goal_action, BuiltInTorrent.seed_goal_actions())
     |> validate_number(:seed_ratio, greater_than_or_equal_to: 0)
@@ -111,8 +92,6 @@ defmodule Mydia.Downloads.BuiltIn.Settings do
     |> validate_number(:priority, greater_than_or_equal_to: 1)
     |> BuiltInTorrent.validate_rate_limits()
     |> validate_single_line(@text_fields -- locked)
-    |> validate_lengths(@vpn_text_fields -- locked)
-    |> validate_vpn(locked)
     |> Map.put(:action, :validate)
   end
 
@@ -132,7 +111,7 @@ defmodule Mydia.Downloads.BuiltIn.Settings do
     if changeset.valid? do
       persist(changeset, current, opts[:updated_by_id], reload)
     else
-      {:error, redact_secrets(changeset)}
+      {:error, changeset}
     end
   end
 
@@ -151,15 +130,6 @@ defmodule Mydia.Downloads.BuiltIn.Settings do
 
       {field, source}
     end)
-  end
-
-  @doc "Whether a non-blank value is saved for a secret field."
-  @spec secret_saved?(atom()) :: boolean()
-  def secret_saved?(field) when field in @secret_fields do
-    case Settings.get_config_setting_by_key(setting_key(field)) do
-      %{value: value} when is_binary(value) -> value != ""
-      _ -> false
-    end
   end
 
   @doc """
@@ -219,22 +189,21 @@ defmodule Mydia.Downloads.BuiltIn.Settings do
   end
 
   @doc """
-  Whether saving `params` would stop work in progress or expose the server's
-  address, so the form asks first. `running` is the config of the running
+  Whether saving `params` would stop work in progress, so the form asks
+  first. `running` is the config of the running
   client (nil when none runs, which makes nothing disruptive).
 
     * `{:disable, count}` when `enabled` resolves to off while `count`
       built-in downloads are active. `"false"` is off; `"automatic"` is
       resolved with `Config.from_runtime/4`'s rule against the running
       section, the configured clients and the environment.
-    * `:vpn_off` when `vpn_enabled` is `"false"` and the VPN is on.
 
   Options (tests): `:clients` (`{types, name_taken?}` or `:unknown`, default
   `Manager.configured_clients/0`), `:env` (default `System.get_env/0`), and
   `:find_executable` / `:file_exists?`, passed to `Config.from_runtime/4`.
   """
   @spec disruptive_change(map(), Config.t() | nil, keyword()) ::
-          nil | {:disable, pos_integer()} | :vpn_off
+          nil | {:disable, pos_integer()}
   def disruptive_change(params, running, opts \\ [])
 
   def disruptive_change(_params, nil, _opts), do: nil
@@ -248,9 +217,6 @@ defmodule Mydia.Downloads.BuiltIn.Settings do
           0 -> nil
           count -> {:disable, count}
         end
-
-      params["vpn_enabled"] == "false" and running.vpn? ->
-        :vpn_off
 
       true ->
         nil
@@ -267,7 +233,7 @@ defmodule Mydia.Downloads.BuiltIn.Settings do
       end
 
     env = Keyword.get_lazy(opts, :env, &System.get_env/0)
-    section = %{running.vpn_section | enabled: nil}
+    section = %{running.section | enabled: nil}
     config_opts = Keyword.take(opts, [:find_executable, :file_exists?])
 
     not Config.from_runtime(section, env, types, config_opts).enabled?
@@ -295,12 +261,8 @@ defmodule Mydia.Downloads.BuiltIn.Settings do
         :ok
 
       {:error, _reason} ->
-        # The reason can be a changeset or an error holding a submitted secret,
-        # so it is never put into the message or logged.
         {:error,
-         changeset
-         |> add_error(:base, "The settings could not be saved. Nothing was changed.")
-         |> redact_secrets()}
+         add_error(changeset, :base, "The settings could not be saved. Nothing was changed.")}
     end
   end
 
@@ -381,46 +343,15 @@ defmodule Mydia.Downloads.BuiltIn.Settings do
 
   defp current_section, do: Settings.get_runtime_config().built_in_torrent
 
-  # Stored secrets stay out of the changeset data; `require_value/3` asks
-  # `secret_saved?/1` instead.
   defp current_data(current) do
-    data = current |> Map.take(@fields) |> Map.merge(Map.new(@secret_fields, &{&1, nil}))
+    data = Map.take(current, @fields)
     %{data | enabled: enabled_choice(data.enabled)}
-  end
-
-  defp redact_secrets(changeset) do
-    keys = Enum.map(@secret_fields, &Atom.to_string/1)
-
-    %{
-      changeset
-      | changes: Map.drop(changeset.changes, @secret_fields),
-        params: changeset.params && Map.drop(changeset.params, keys)
-    }
   end
 
   defp enabled_choice(nil), do: "automatic"
   defp enabled_choice(value), do: to_string(value)
 
   defp stringify_keys(params), do: Map.new(params, fn {k, v} -> {to_string(k), v} end)
-
-  # A blank or absent secret keeps the stored value.
-  defp drop_blank_secrets(params) do
-    Enum.reduce(@secret_fields, params, fn field, acc ->
-      key = Atom.to_string(field)
-      if blank?(Map.get(acc, key)), do: Map.delete(acc, key), else: acc
-    end)
-  end
-
-  defp blank?(value), do: value in [nil, ""] or (is_binary(value) and String.trim(value) == "")
-
-  defp update_change_each(changeset, fields, fun) do
-    Enum.reduce(fields, changeset, &update_change(&2, &1, fun))
-  end
-
-  defp normalize_identifier(value) when is_binary(value),
-    do: value |> String.trim() |> String.downcase()
-
-  defp normalize_identifier(value), do: value
 
   defp validate_single_line(changeset, fields) do
     Enum.reduce(fields, changeset, fn field, acc ->
@@ -430,106 +361,8 @@ defmodule Mydia.Downloads.BuiltIn.Settings do
     end)
   end
 
-  defp validate_lengths(changeset, fields) do
-    Enum.reduce(fields, changeset, fn field, acc ->
-      validate_length(acc, field, max: @max_vpn_value_bytes, count: :bytes)
-    end)
-  end
-
   defp line_break?(value) when is_binary(value), do: String.contains?(value, ["\n", "\r"])
   defp line_break?(_), do: false
-
-  defp validate_vpn(changeset, locked) do
-    provider = get_field(changeset, :vpn_provider)
-    vpn? = get_field(changeset, :vpn_enabled) == true
-
-    if vpn? or present?(provider) do
-      info = VpnProviders.get(provider)
-
-      changeset
-      |> validate_provider(info, provider, locked)
-      |> validate_type(info, locked)
-      |> validate_port_forwarding(info, locked)
-      |> validate_credentials(info, vpn?, locked)
-    else
-      changeset
-    end
-  end
-
-  defp validate_provider(changeset, nil, provider, locked) do
-    message = if present?(provider), do: "is not a supported provider", else: "can't be blank"
-    error_unless_locked(changeset, :vpn_provider, message, locked)
-  end
-
-  defp validate_provider(changeset, _info, _provider, _locked), do: changeset
-
-  defp validate_type(changeset, nil, _locked), do: changeset
-
-  defp validate_type(changeset, info, locked) do
-    type = get_field(changeset, :vpn_type)
-
-    if present?(type) and type not in info.types do
-      error_unless_locked(
-        changeset,
-        :vpn_type,
-        "is not available for #{info.label} (use #{Enum.join(info.types, " or ")})",
-        locked
-      )
-    else
-      changeset
-    end
-  end
-
-  defp validate_port_forwarding(changeset, nil, _locked), do: changeset
-
-  defp validate_port_forwarding(changeset, info, locked) do
-    if get_field(changeset, :vpn_port_forwarding) == true and not info.port_forwarding? do
-      error_unless_locked(
-        changeset,
-        :vpn_port_forwarding,
-        "is not supported by #{info.label}",
-        locked
-      )
-    else
-      changeset
-    end
-  end
-
-  defp validate_credentials(changeset, _info, false, _locked), do: changeset
-  defp validate_credentials(changeset, nil, _vpn?, _locked), do: changeset
-
-  defp validate_credentials(changeset, info, true, locked) do
-    type = get_field(changeset, :vpn_type)
-
-    cond do
-      type == "wireguard" ->
-        changeset
-        |> require_value(:vpn_wireguard_private_key, locked)
-        |> require_value(:vpn_wireguard_addresses, locked)
-
-      info.name in @no_login_providers ->
-        changeset
-
-      true ->
-        changeset
-        |> require_value(:vpn_openvpn_user, locked)
-        |> require_value(:vpn_openvpn_password, locked)
-    end
-  end
-
-  defp require_value(changeset, field, locked) do
-    if present?(get_field(changeset, field)) or (field in @secret_fields and secret_saved?(field)) do
-      changeset
-    else
-      error_unless_locked(changeset, field, "can't be blank", locked)
-    end
-  end
-
-  defp error_unless_locked(changeset, field, message, locked) do
-    if field in locked, do: changeset, else: add_error(changeset, field, message)
-  end
-
-  defp present?(value), do: is_binary(value) and String.trim(value) != ""
 
   ## Helpers
 

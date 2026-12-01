@@ -2,7 +2,14 @@
 
 ## Quality gates
 
-Mydia enforces a small set of automated quality gates in CI: the compiler's
+Mydia has no hosted CI: everything runs locally. `./dev mix precommit` is the
+gate to run before committing. It runs `compile`, `deps.unlock --unused`,
+`format --check-formatted`, `credo --strict`, `gettext.extract
+--check-up-to-date`, `mydia.ratchet` and `test --warnings-as-errors`. The
+devenv pre-commit hooks add `mix format`, `cargo fmt`/`clippy` for the Rust
+crates and plugins, and a few file guards.
+
+The quality gates are: the compiler's
 set-theoretic type checker (`mix compile --warnings-as-errors`), Credo
 (`mix credo --strict`), a ratchet on complexity, nesting and module size
 (`mix mydia.ratchet`), compile warnings in test files
@@ -17,7 +24,7 @@ Run the Rust gates with `scripts/check-rust.sh` (native crates) and
 `scripts/check-plugins.sh` (wasm plugins); `--fix` rewrites formatting.
 Clippy findings need a code fix. Both scripts find crates by directory
 (`native/*`, `plugins/*`, `plugins-extra/*`), so a new crate is
-gated without editing a list; the pre-commit hook and CI both call them. All
+gated without editing a list; the pre-commit hook calls them. All
 first-party crates share one lint set, described in
 [`native/README.md`](native/README.md#rust-rules).
 
@@ -51,7 +58,7 @@ Every finding from a gate gets exactly one of these:
 
 ### Ratchets
 
-`mix mydia.ratchet` (run by `mix precommit` and CI) judges a branch against its
+`mix mydia.ratchet` (run by `mix precommit`) judges a branch against its
 merge base with `origin/main` rather than judging the whole tree. It fails when
 the branch adds a cyclomatic-complexity or nesting finding, makes an existing one
 worse, adds a file over 800 lines under `lib/`, or grows a file that is already over 800
@@ -84,10 +91,10 @@ write translatable UI code.
 
 ### Dialyzer
 
-`./dev dialyzer` (and the `dialyzer` flake check, shown in CI as
-`Nix / dialyzer`) must report zero findings. There is
+`./dev dialyzer` must report zero findings. It is not part of
+`mix precommit` (it is slow), so run it after changing types or specs. There is
 no ignore list: no `ignore_warnings`, no `.dialyzer_ignore.exs`, no `@dialyzer`
-attributes. CI fails if any appear.
+attributes.
 
 Fix a finding by making the code and its `@spec` agree, and prefer correcting
 the spec. A clause Dialyzer calls unreachable is either dead (delete it) or
@@ -113,10 +120,9 @@ Because each of these is a list of deferred findings, not a rule:
 
 - Dialyzer ignores: `ignore_warnings` in `mix.exs`, a `.dialyzer_ignore.exs`
   file (Dialyxir loads it by default, so the file alone is enough), or `@dialyzer`
-  attributes in `lib/` or `test/support/`. CI checks for each.
-- `exit_status: 0` on an otherwise-enabled Credo check. CI greps `.credo.exs`
-  for this and fails the build if it reappears.
-- `mix credo --mute-exit-status` in CI.
+  attributes in `lib/` or `test/support/`.
+- `exit_status: 0` on an otherwise-enabled Credo check.
+- `mix credo --mute-exit-status`.
 - Per-finding inline disables (`# credo:disable-for-...`) placed over a real
   finding to make the build pass.
 - Accumulated `{Module, :function, arity}` ignore tuples added to `mix_unused`
@@ -129,18 +135,18 @@ enabled-and-gating at zero findings, or `false` with a rationale. There is no
 
 ### A note on the dead-code gate
 
-`mix_unused` runs in CI as an advisory (non-blocking) step. This is a
+`mix_unused` is an advisory (non-blocking) report; run it with
+`UNUSED_CHECK=true ./dev mix compile --force`. This is a
 deliberate disposition, not grandfathering: a Phoenix app's export analysis
 cannot trace controller actions, HEEx components, behaviour callbacks, or
 runtime dispatch, and the irreducible residual is intentional public API plus
 default-argument arity artifacts. Rule-shaped ignores cover the structural
 blind spots and provably-dead code is deleted at the source, but the gate
-reports rather than blocks. See `.github/workflows/ci.yml`.
+reports rather than blocks.
 
 ### Deprecated code versus compatibility shims
 
 `DEPRECATED:` must not appear in `lib/`. If code is deprecated, delete it.
-CI greps for it and fails the build if it reappears.
 
 Code that reads old data or old configuration is not deprecated; it is
 load-bearing, and it is marked `COMPAT:`. A `COMPAT:` block states three things:
@@ -172,7 +178,7 @@ test environment, so without it the task cannot see test references and
 misreports every test-only module as orphaned. Pass `--format json` for
 machine-readable output.
 
-Like `mix_unused`, this is advisory: it is not wired into CI and does not
+Like `mix_unused`, this is advisory: it is not part of `mix precommit` and does not
 fail the build. Verify every finding by hand before deleting anything. The
 known blind spot is attribution: the task attributes a template's edges to
 the module it believes owns the template (a colocated `foo.ex` for

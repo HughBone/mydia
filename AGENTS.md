@@ -24,16 +24,18 @@ This repository contains only the Mydia server application:
 | `priv/repo/` | Ecto migrations (SQLite and PostgreSQL) |
 | `native/` | Rust: the `mydia_subsync` NIF and the plugin SDK crates |
 | `plugins/`, `plugins-extra/` | Rust plugins compiled to `wasm32-wasip2` components and run via Wasmex |
-| `nix/`, `flake.nix`, `devenv.nix` | Nix package, CI checks and the devenv dev shell |
-| `scripts/`, `dev` | Dev and CI helper scripts |
+| `nix/`, `flake.nix`, `devenv.nix` | Nix package, NixOS module and the devenv dev shell |
+| `scripts/`, `dev` | Dev helper scripts |
 
 Intentionally removed, so do not reintroduce them or treat references to them as
 bugs to restore: the Flutter player app, the docs site and `docs/`, `design/`,
 Docker images and compose files, the Rust `server/`, streaming/transcoding and
 remote access (P2P), the GraphQL API, the Cardigann indexer engine, the torrent
 client's VPN (gluetun) support, S3/RustFS storage backends, the
-`metadata-relay/` service source, and all Kubernetes deployment config
-(`infra/`).
+`metadata-relay/` service source, all Kubernetes deployment config
+(`infra/`), and all CI (GitHub Actions workflows and the Nix CI checks).
+Everything is built, checked and tested locally: `./dev mix precommit` is
+the gate.
 
 ## Metadata Relay Service
 
@@ -278,7 +280,7 @@ debugging the code.
 the same version. `Ecto.Migrator` raises `migration version N is duplicated`, and
 because `lib/mydia/application.ex` starts `{Ecto.Migrator, ...}` in the
 supervision tree, a duplicate is a boot failure on every install. It only appears
-once both branches merge, so neither PR's CI catches it. Prefer a real timestamp,
+once both branches merge, so neither branch's own test run catches it. Prefer a real timestamp,
 and check every remote branch before finalising a filename:
 
 ```bash
@@ -295,9 +297,9 @@ done | cut -d_ -f1 | sort | uniq -d
 **Babysitting PRs.** When asked to create a PR and babysit it until merged:
 - Push the branch to origin (`git push -u origin <branch>`) and create the PR (`gh pr create`).
 - Enable auto-merge immediately (`gh pr merge <pr-number> --auto --merge`).
-- Poll checks and review comments (`gh pr checks <pr-number>`, `gh pr view <pr-number> --comments`).
-- Actively review and resolve CodeRabbit comments or reviewer feedback: evaluate technical validity, apply changes, run `./dev mix precommit`, commit inside devenv shell, and push to update the PR.
-- Monitor until CI checks complete and the PR is successfully merged into `main`.
+- There is no hosted CI, so run `./dev mix precommit` (and `./dev feature-test` for UI changes) locally before pushing.
+- Poll review comments (`gh pr view <pr-number> --comments`), evaluate their technical validity, apply changes, rerun `./dev mix precommit`, commit inside the devenv shell, and push to update the PR.
+- Monitor until the PR is successfully merged into `main`.
 - Only clean up or delete the worktree after the merge is verified.
 
 ### Scratch files
@@ -323,7 +325,6 @@ Read the relevant one before working in that area:
 | `lib/mydia/config/README.md` | layered config lifecycle |
 | `lib/mydia/downloads/README.md`, `lib/mydia/indexers/README.md` | trackerless releases, Torznab categories, release ranking |
 | `native/README.md`, `plugins/README.md` | NIF crates, Rust lint rules, wasip2 guests, the host-vs-plugin ownership rule |
-| `.github/ci.md`, `.github/ci-flakes.md` | CI mechanics and the flake catalogue |
 
 ### Phoenix v1.8 guidelines
 

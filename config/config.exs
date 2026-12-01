@@ -498,9 +498,8 @@ config :mydia, :downloads,
   max_concurrent_transcodes: 2
 
 # MYDIA_PREBUILT_NIFS=1 makes `mix compile` load the Rustler NIFs from
-# priv/native/ instead of running cargo. The Docker image builds them in its
-# `nifs` stage (see Dockerfile) and the Nix CI checks in nix/ci/rust.nix, so it
-# applies in every env. Unset (dev, test, the Nix package), Rustler builds them
+# priv/native/ instead of running cargo (use it when a prebuilt .so is already
+# in place). It applies in every env. Unset (dev, test, the Nix package), Rustler builds them
 # as usual.
 if System.get_env("MYDIA_PREBUILT_NIFS") == "1" do
   config :mydia, Mydia.Subsync, skip_compilation?: true

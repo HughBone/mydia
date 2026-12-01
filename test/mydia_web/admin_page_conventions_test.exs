@@ -192,7 +192,7 @@ defmodule MydiaWeb.AdminPageConventionsTest do
   # A dependency's LiveView mounted under /admin (the error tracker dashboard)
   # is not ours to restyle. Told apart by application rather than by source
   # path: a module compiled with ERL_COMPILER_OPTIONS [deterministic] (as the
-  # deps are in nix/ci/mix-deps.nix) records no source at all.
+  # deps come from deps.nix) records no source at all.
   defp page_files(module) do
     Code.ensure_loaded!(module)
 

@@ -7,10 +7,8 @@
 # Dockerfile.e2e (rustup resolves it directly), and every rustup proxy
 # invocation anywhere in the tree.
 #
-# No other build or CI config may pin a Rust toolchain version; the "Guard the
-# Rust toolchain pin" step in ci.yml fails the build if one does. That guard
-# targets pinning mechanisms, not every occurrence of a version string, so
-# version literals used as test data are fine.
+# No other build config may pin a Rust toolchain version. Version literals used
+# as test data are fine.
 #
 # Bumping `channel` is not just a newer compiler. The bundled plugin guests are
 # wasip2 components whose WASI world tracks the Rust version (1.96 emits wasi

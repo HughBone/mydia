@@ -3,7 +3,7 @@ defmodule Mydia.Repo.ExqlitePatchTest do
   # in Exqlite 0.42.0 (elixir-sqlite/exqlite#361). Unpatched, dropping a
   # statement while its connection busy-waits blocks the connection mutex and
   # stalls the VM scheduler for the full busy_timeout, which CI saw as
-  # `database is locked` flakes (.github/ci-flakes.md, CandidatePromotionTest).
+  # `database is locked` flakes (seen in CandidatePromotionTest).
   #
   # This fails if a regression reintroduces the destructor stall.
   use ExUnit.Case, async: true

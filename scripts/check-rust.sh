@@ -5,15 +5,12 @@ set -uo pipefail
 # and cargo clippy --all-targets -D warnings.
 #
 # Crates are discovered by glob, so a new crate is gated by the pre-commit hook
-# without editing a list. CI runs the same fmt/clippy/test commands as Nix
-# checks, and their crate list is mirrored in nix/ci/rust.nix: a new crate
-# needs an entry there too (the ci-crate-list check enforces it).
+# without editing a list.
 #
 # Usage: scripts/check-rust.sh [--fix | --list]
 #   (default) cargo fmt --check + cargo clippy -D warnings
 #   --fix     cargo fmt (rewrite) instead of --check
 #   --list    print each crate directory, relative to the repo root, and exit
-#             (the ci-crate-list check compares it with nix/ci/rust.nix)
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 

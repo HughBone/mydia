@@ -3,7 +3,7 @@ defmodule Mydia.Accounts.UsernameBackfillTest do
   # users table inside its sandbox transaction, and on PostgreSQL that rename
   # holds an ACCESS EXCLUSIVE lock until the transaction ends. Any other async
   # test touching users would block on it and eventually time out, which is the
-  # flake class .github/ci-flakes.md already catalogues.
+  # known SQLite contention flake class.
   use Mydia.DataCase, async: false
 
   import Mydia.AccountsFixtures

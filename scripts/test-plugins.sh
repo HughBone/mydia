@@ -3,8 +3,7 @@ set -uo pipefail
 
 # Run the test suite of every WASM plugin crate under plugins/ and plugins-extra/.
 #
-# Plugin tests run on the host (plain `cargo test`, no --target), exactly as
-# .github/workflows/plugins-publish.yml does for plugins-extra/. Crates with
+# Plugin tests run on the host (plain `cargo test`, no --target). Crates with
 # Node tests under test/*.test.mjs get those run too.
 #
 # Usage: scripts/test-plugins.sh

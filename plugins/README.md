@@ -38,7 +38,7 @@ To build one guest by hand, from the repository root inside the devenv shell:
 cargo build --release --target wasm32-wasip2 \
   --manifest-path plugins/<name>/Cargo.toml
 cp plugins/<name>/target/wasm32-wasip2/release/<name>.wasm \
-  priv/plugins/<name>.wasm   # gitignored; CI rebuilds it
+  priv/plugins/<name>.wasm   # gitignored; `mix compile` rebuilds it
 ```
 
 Host and sandbox tests use checked-in component fixtures under
@@ -64,9 +64,7 @@ a newer Mydia host (incompatible plugin contract)". The message points at the
 host and manifest rather than at the real cause.
 
 The Rust version is pinned in one place, `rust-toolchain.toml`. devenv and the
-Nix build read it, and the "Guard the
-Rust toolchain pin" step in `.github/workflows/ci.yml` fails the build if another
-file pins a version. The file's header explains what a `channel` bump moves on
+Nix build read it; no other file should pin a version. The file's header explains what a `channel` bump moves on
 both the guest and host side. Re-run the plugin tests after any bump.
 
 To diagnose, this shows the emitted WASI version. Run it inside the devenv shell,
@@ -90,14 +88,10 @@ pointing `source.crates-io` at the vendored dir. The list is hardcoded per crate
 not globbed.
 
 simkl_sync (commit `8ef14ecd`) was added without this, so only webhook_notifier
-was vendored, and `Build / Packages` (the `CI / Nix` workflow's
-`nix flake check` building `checks.x86_64-linux.package`) failed compiling the
-simkl guest. The failure is silent: the plugins Mix compiler captures cargo
+was vendored, and the Nix package build failed compiling the simkl guest. The failure is silent: the plugins Mix compiler captures cargo
 stderr, and the sandbox dies after `[plugins] compiling <name>` with no error text
 in `nix log`. It builds fine standalone, because the host has network and a cargo
-cache, so it only reproduces via `nix build .#packages.x86_64-linux.default` or
-in CI (where the package is now built as `ciInternal.package-default`, the
-input of the `Nix / NixOS` jobs).
+cache, so it only reproduces via `nix build .#packages.x86_64-linux.default`.
 
 When adding a guest, mirror the webhook_notifier vendoring block in
 `flake-module.nix`, both the `importCargoLock` and the `.cargo/config.toml` write.

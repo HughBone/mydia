@@ -1,7 +1,6 @@
-# Mix dependency sources and their native build inputs, shared by
-# nix/packages (the release, through mixRelease's mixNixDeps) and nix/ci (the
-# test-env `mix deps.compile`, nix/ci/mix-deps.nix), so both build the same
-# patched sources with the same vendored crates.
+# Mix dependency sources and their native build inputs for nix/packages (the
+# release, through mixRelease's mixNixDeps): the patched sources and the
+# vendored crates.
 #
 # `rustToolchain` is the caller's: the package builds Wasmex on its own
 # toolchain, the CI checks on the CI one.

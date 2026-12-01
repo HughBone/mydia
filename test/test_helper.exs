@@ -18,7 +18,7 @@ max_cases =
   end
 
 # Mint verifies TLS against :public_key.cacerts_get/0, which OTP fills from
-# fixed paths under /etc. The Nix build sandbox (nix/ci/tests.nix) has no
+# fixed paths under /etc. A Nix build sandbox has no
 # /etc/ssl, so without this every test that starts a TLS handshake, even to a
 # Bypass or an unroutable address, raises "default CA trust store not
 # available". SSL_CERT_FILE is the fallback only: cacerts_get/0 keeps a store

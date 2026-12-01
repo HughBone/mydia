@@ -7,8 +7,7 @@ implementation of the v1 WASM plugin ABI.
 
 The `priv/plugins/webhook_notifier.wasm` artifact is **build-produced, not
 committed**: it is gitignored (`/priv/plugins/*.wasm`) and the `:plugins` mix
-compiler builds it from this crate's source on every `mix compile` (dev, test
-and CI). Source under `plugins/*/` is the only truth —
+compiler builds it from this crate's source on every `mix compile` (dev and test). Source under `plugins/*/` is the only truth —
 there is nothing to re-copy or keep in sync by hand. Just run `mix compile`
 after changing `src/lib.rs`.
 

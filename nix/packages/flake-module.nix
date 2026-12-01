@@ -5,19 +5,18 @@
     let
       # beamPackages (pinned Elixir/OTP) and rustToolchain (rust-overlay with
       # the wasm32-wasip2 std). Defined in nix/toolchains.nix, shared with
-      # nix/ci so the CI checks build on the same pins as the package.
+      # devenv through beam-version.nix.
       inherit (import ../toolchains.nix { inherit inputs pkgs system; })
         beamPackages rustToolchain;
 
       # Mix dependencies from deps.nix with their sandbox overrides (lazy_html,
       # exqlite, argon2/bcrypt, the patched Wasmex), heroicons, and the crates.io
-      # CDN mapping. Defined in nix/beam-deps.nix, shared with nix/ci so the
-      # test-env dependency build uses the same sources.
+      # CDN mapping. Defined in nix/beam-deps.nix.
       inherit (import ../beam-deps.nix { inherit pkgs beamPackages rustToolchain; })
         crateRegistries mixNixDeps heroicons;
 
-      # The source file sets nix/ci uses; mkMydia takes its src from one.
-      ciSources = import ../ci/sources.nix { inherit lib; root = ../..; };
+      # Source file sets; mkMydia takes its src from mydiaPackage.
+      ciSources = import ../sources.nix { inherit lib; root = ../..; };
 
       # Pre-fetched Rust/Cargo dependencies, required for the sandbox build.
       #
@@ -395,14 +394,6 @@
 
     in
     {
-      # The asset toolchain, shared with nix/ci/tests.nix (ciInternal.assets,
-      # for the e2e-browser check) so CI builds the assets from the same npm
-      # cache, Tailwind and esbuild as the package, with one npmDeps hash.
-      _module.args.mydiaAssetTools = {
-        inherit npmDeps tailwindcss_4 tailwindVersion platformSuffix;
-        inherit (pkgs) esbuild;
-      };
-
       packages = {
         default = mydia;
         postgres = mydia-postgres;

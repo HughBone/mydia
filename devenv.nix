@@ -8,8 +8,8 @@
 #
 # The Elixir minor and the OTP major are NOT named in this file. They live in
 # .elixir-version and .otp-version, resolved as a matched pair by
-# beam-version.nix, which this file and nix/packages/flake-module.nix import ci-nix.yml's
-# "Check / BEAM Pin" job fails the build if any other file names either one.
+# beam-version.nix, which this file and nix/packages/flake-module.nix import.
+# No other file should name either one.
 #
 # Rust is NOT listed above and must not be named here: it lives in
 # rust-toolchain.toml, read by this file and by every rustup proxy invocation

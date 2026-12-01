@@ -566,7 +566,7 @@ Feature tests render with a pinned fontconfig from devenv,
 `MYDIA_FEATURE_TEST_FONTCONFIG`, which `scripts/run-feature-tests.sh` exports as
 `FONTCONFIG_FILE`. Every sans font resolves to Liberation Sans, with DejaVu
 only as glyph fallback and for serif and monospace, so text widths, and so the sweep's results,
-match CI; a sweep run outside `./dev feature-test` is not comparable. The
+are reproducible across machines; a sweep run outside `./dev feature-test` is not comparable. The
 `/changelog` page renders content compiled from `priv/changelog`, so a new
 release entry changes what it measures.
 

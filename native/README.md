@@ -26,15 +26,14 @@ PR #588 without this file and broke the musl build on main. Fixed in #589 by
 copying another crate's config verbatim.
 
 The trap is that no pre-merge gate is musl. All of these passed on the broken
-commit: the full Elixir suite locally and in CI, `cargo test`, `clippy` and `fmt`
-for the crate including a CI job added in that same PR, and
+commit: the full Elixir suite, `cargo test`, `clippy` and `fmt` for the crate, and
 the Nix package build (then the `package` check, now
 `nix build .#packages.x86_64-linux.default`) run locally to completion, which
 produced a working `.so`. Nix and devenv are glibc, so no pre-merge check
 compiles a new crate for musl.
 
 Copy the config into a new crate as part of the same commit that creates its
-`Cargo.toml`. Do not rely on review or CI to catch its absence. The nix
+`Cargo.toml`. Do not rely on review to catch its absence. The nix
 `postConfigure` in `nix/packages/flake-module.nix` overwrites this file with
 vendoring config, which is harmless because nix builds glibc, where neither block
 applies.
@@ -47,7 +46,7 @@ lint set: clippy pedantic, no `dbg!` or printing, no
 `unimplemented!` in non-test code, and a `reason` on every lint exception.
 
 - The canonical tables live in `rust-lints.toml`. Each `Cargo.toml` carries a
-  copy, and `scripts/check-rust-lints.sh` (pre-commit and CI) fails when one drifts. A
+  copy, and `scripts/check-rust-lints.sh` (a pre-commit hook) fails when one drifts. A
   crate may add entries, never drop or weaken one.
 - `clippy.toml` at the repo root relaxes the panic and print lints inside tests.
   It is the only clippy.toml allowed.
@@ -66,9 +65,7 @@ lint set: clippy pedantic, no `dbg!` or printing, no
   That allow is for test crates only, never for production code.
 - Adding a crate: copy the tables from `rust-lints.toml` into its `Cargo.toml`.
   Crates under `native/`, `plugins/` and `plugins-extra/` are
-  linted automatically by the pre-commit hooks. CI's checks for a new crate
-  under `native/` need an entry in `nix/ci/rust.nix`'s
-  crate list; the `ci-crate-list` check fails until it has one.
+  linted automatically by the pre-commit hooks.
 
 Each group has its own gate, all running clippy with `-D warnings`:
 
@@ -76,6 +73,5 @@ Each group has its own gate, all running clippy with `-D warnings`:
   `--all-targets --all-features`.
 - `scripts/check-plugins.sh` covers the plugins against `wasm32-wasip2`, test
   code included, and reports every failing crate instead of stopping at the first.
-- In CI, `nix/ci/rust.nix` runs these same commands as flake checks.
 - `scripts/test-plugins.sh` runs the plugin tests on the host, which clippy only
   type-checks.

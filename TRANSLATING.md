@@ -11,7 +11,7 @@ as pull requests that a maintainer merges, and ship in the next release.
 1. Open the project, pick the `default` component (the interface) or `errors`
    (form validation messages), and pick your language.
 2. Keep every `%{name}` placeholder exactly as written. You may move it, never
-   rename or translate it. Weblate flags a changed placeholder; CI rejects it.
+   rename or translate it. Weblate flags a changed placeholder, and the app rejects it.
 3. For plurals, fill every form Weblate shows for your language.
 4. Keep the tone plain and direct. Do not translate product names (Mydia, Plex,
    TMDB...).

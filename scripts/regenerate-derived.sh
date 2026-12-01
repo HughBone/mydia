@@ -15,8 +15,8 @@
 #                  shell and the Nix build share one package set
 #
 # The hand-pinned Nix hashes for fine,
-# wasmex, tailwind, heroicons and lexbor are not regenerated here;
-# .github/dependabot.yml ignores the dependencies that would move them.
+# wasmex, tailwind, heroicons and lexbor are not regenerated here; bump those
+# by hand.
 #
 # No tool here executes dependency code: mix2nix reads mix.lock, `cargo
 # metadata` resolves without running build scripts, and prefetch-npm-deps

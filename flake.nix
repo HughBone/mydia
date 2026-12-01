@@ -12,7 +12,6 @@
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    crane.url = "github:ipetkov/crane";
   };
 
   outputs = inputs@{ flake-parts, ... }:
@@ -23,8 +22,6 @@
       # per-worktree isolation, not here.
       imports = [
         ./nix/packages/flake-module.nix
-        ./nix/checks/flake-module.nix
-        ./nix/ci/flake-module.nix
         ./nix/modules/flake-module.nix
       ];
     };

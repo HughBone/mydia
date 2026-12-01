@@ -2,7 +2,7 @@
 set -euo pipefail
 
 # Feature Tests Runner
-# Works in both Docker containers and GitHub Actions
+# Runs the Wallaby :feature tests locally (used by `./dev feature-test`).
 #
 # Usage:
 #   ./scripts/run-feature-tests.sh           # Run all feature tests

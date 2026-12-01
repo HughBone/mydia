@@ -1,8 +1,7 @@
 # Resolves the Elixir/OTP pair pinned by ./.elixir-version and ./.otp-version,
 # the single sources of truth for the Elixir minor and the OTP major across
-# devenv.nix, nix/packages/flake-module.nix and the Dockerfile. ci-nix.yml's
-# "Check / BEAM Pin" job (scripts/check-beam-pin.sh) enforces that no other
-# build or CI file names either one.
+# devenv.nix and nix/packages/flake-module.nix. No other file should name
+# either one.
 #
 # The minor and the major, not the patches: nixpkgs ships one patch per
 # attribute, and devenv.lock and flake.lock may resolve different patches of

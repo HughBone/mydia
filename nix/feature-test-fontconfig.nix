@@ -1,7 +1,6 @@
 # The fonts.conf the Wallaby feature tests render with, as a store path.
 # devenv.nix sets it as MYDIA_FEATURE_TEST_FONTCONFIG for `./dev
-# feature-test`, and nix/ci/tests.nix for the e2e-browser check;
-# scripts/run-feature-tests.sh exports it as FONTCONFIG_FILE for the test
+# feature-test`; scripts/run-feature-tests.sh exports it as FONTCONFIG_FILE for the test
 # browser only.
 #
 # It offers only Liberation and DejaVu from the nix store, with Liberation

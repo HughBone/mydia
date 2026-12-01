@@ -19,9 +19,7 @@ having made its edits, run no tests, and committed nothing. Two minutes of
 silence is normal here, not a hang.
 
 `./dev test` with no arguments and the Tests step of `./dev mix precommit` run
-the suite through `scripts/test-partitioned.sh`, which does on one machine what
-CI does across runners: `mix test --partitions N`, here as side-by-side
-processes. Each partition has its own SQLite file (`mydia_testN.db`), its own
+the suite through `scripts/test-partitioned.sh`, which runs `mix test --partitions N` as side-by-side processes. Each partition has its own SQLite file (`mydia_testN.db`), its own
 empty TMPDIR, and the BEAMs split the cores between them.
 On a 16-thread machine the suite takes about 140s instead of about 640s, and
 the whole precommit about 210s instead of about 700s. A failing partition
@@ -32,7 +30,7 @@ takes the next one; `--partitions` deals files round-robin, not by duration),
 and `MYDIA_TEST_PARTITIONS=1` gives the old single `mix test`. `./dev test
 <paths>` and `./dev mix test` are unchanged. A failure that appears only in a
 partitioned run is either a load-timing test (a 2s `assert_receive`) or a
-`Database busy` from the class in `.github/ci-flakes.md`; rerun the file alone
+`Database busy` SQLite contention flake; rerun the file alone
 before treating it as yours.
 
 Req's retry backoff is zeroed for the whole suite (`Req.default_options/1` in
@@ -47,10 +45,9 @@ around it. The script says so itself. It currently runs seven steps (dependencie
 compile with `--warnings-as-errors`, unused deps, format, `credo --strict`,
 database, tests), but the sync is manual and one-directional: a step added to the
 `mix.exs` alias is silently absent from `./dev mix precommit` until someone edits
-`run_precommit()` by hand. Add it to both in the same commit, or CI will catch
-what local runs miss.
+`run_precommit()` by hand. Add it to both in the same commit.
 
-CI and `mix precommit` run the tests with `mix test --warnings-as-errors`, so a
+`mix precommit` runs the tests with `mix test --warnings-as-errors`, so a
 compile warning in a test file (an unused variable, an unused alias) fails the
 run. LiveViewTest warnings raise as well, through
 `config :phoenix_live_view, :test_warnings, :raise` in `config/test.exs`. Test
@@ -109,63 +106,20 @@ comes up; keep them as separate commands. And a full `/run/user/1000` tmpfs
 blocks the Postgres start while presenting as a Postgres or devenv fault, so
 check `df -h /run/user/1000` before debugging the database.
 
-### Sandboxed CI runs
+### Tests tagged `:external`
 
-CI runs the suite as Nix flake checks (`nix/ci/tests.nix`):
-`test-sqlite-{1..4}` and `test-postgres-{1..3}`, each one partition of
-`mix test --partitions N --warnings-as-errors --seed 0` on top of the
-compiled test build. Reproduce a shard exactly with
-
-    nix build .#checks.x86_64-linux.test-sqlite-2 -L
-
-(`nix log` on the derivation shows a failed shard's output again; a passing
-one keeps it in `result/test.log`). New files must be visible to git
-(`git add -N`) before Nix sees them.
-
-A shard runs in the Nix build sandbox, which differs from `./dev test` in
-ways a test can trip over:
-
-- **No network.** Loopback works, so Bypass and PostgreSQL
-  (`localhost:5433`, the `config/test.exs` defaults) do too. There is no
-  non-loopback interface and no default route: a connect to anything else
-  fails at once with `:enetunreach` rather than timing out. A test that
-  genuinely needs the network or the host's interfaces is tagged
-  `@tag :external`, which `test_helper.exs` excludes. This one was tagged
-  for the sandbox and no longer runs in CI; `./dev mix test --include
-  external <file>` runs it on a machine with a network:
-  - `test/mydia/plugins/net/gate_test.exs`, Plugins.Net.GateTest "a host
-    that never answers hits the connect timeout": needs a default route for
-    the SYN to black-hole on; without one the connect fails with
-    `:enetunreach` instead of timing out.
-- **`--seed 0`.** Module and test order is fixed, so a cached result is
-  reproducible. An order-dependent failure reproduces locally with
-  `./dev mix test --seed 0` over the same files.
-- **Only the files the check lists.** The source is `lib/`, `config/`,
-  `priv/`, `test/` and the extra files tests read (`testReads` in
-  `nix/ci/tests.nix`). A test that reads a new repo file outside those fails
-  with `:enoent` until the file is added there.
-- **Only the tools the check lists.** ffmpeg, chromaprint, procps, git, curl;
-  anything else a test shells out to has to be added to the shard's inputs.
-- **`HOME` is an empty scratch directory** and there is no `/etc/ssl`:
-  `test_helper.exs` loads `SSL_CERT_FILE` into OTP's trust store when the OS
-  store is missing.
-- **Four schedulers.** `ERL_FLAGS="+S 4"` matches the GitHub runner, so every
-  machine runs the PostgreSQL shards with the same shape (`max_cases: 4`).
-  Independently, `test_helper.exs` caps PostgreSQL `max_cases` at 8, under
-  the Repo's `pool_size: 10`, so a large machine never queues past the pool
-  timeout.
-
-Every shard reads all of `test/` except its Markdown, so any test edit reruns
-all seven; a doc edit under `test/`, or any edit outside the shards' files, is
-a cache hit.
+Tests that need a real network interface or default route are tagged
+`@tag :external`, which `test_helper.exs` excludes by default. Run them with
+`./dev mix test --include external <file>`.
 
 ### Feature tests are excluded from every normal run
 
 `test/test_helper.exs` runs
 `ExUnit.start(exclude: [:external, :feature, :requires_relay])`, so `./dev test`
-on either adapter never executes a single `:feature` test. The
-`Test / E2E Browser` CI job is the only thing that runs them. "Full suite green
-on SQLite and PostgreSQL" reads like total coverage and is not.
+on either adapter never executes a single `:feature` test. Only
+`./dev feature-test` runs them, and nothing runs it for you: there is no hosted
+CI. "Full suite green on SQLite and PostgreSQL" reads like total coverage and is
+not, so run `./dev feature-test` yourself after UI changes.
 
 That bit PR #611 on 2026-08-29: the relay guard was verified with two full-suite
 runs, both exiting 0 with no escape report, and `Test / E2E Browser` then went
@@ -215,8 +169,8 @@ Feature tests render with a pinned fontconfig from devenv,
 `MYDIA_FEATURE_TEST_FONTCONFIG`, which `scripts/run-feature-tests.sh` exports as
 `FONTCONFIG_FILE` and logs as `Using pinned fontconfig`. Every sans font
 resolves to Liberation Sans, with DejaVu only as glyph fallback and for serif
-and monospace, so text widths, and so geometry results such as the mobile layout sweep's, match
-CI. A run outside `./dev feature-test` uses the host's fonts and is not
+and monospace, so text widths, and so geometry results such as the mobile layout sweep's, are
+reproducible across machines. A run outside `./dev feature-test` uses the host's fonts and is not
 comparable.
 
 The mobile layout sweep (`test/mydia_web/features/mobile_layout_sweep_test.exs`)

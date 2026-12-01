@@ -41,7 +41,8 @@ file. Untranslated messages fall back to English.
 ## Files and checks
 
 - `priv/gettext/*.pot` are generated: run `./dev mix gettext.extract` after
-  changing UI text and commit them. CI fails if they are stale.
+  changing UI text and commit them. `mix precommit` fails if they are stale
+  (`gettext.extract --check-up-to-date`).
 - Never edit or merge `.po` files by hand. Weblate runs msgmerge and opens PRs.
 - `test/mydia_web/untranslated_text_test.exs` fails on any literal English in
   `lib/mydia_web` templates and on `put_flash` with a literal string.

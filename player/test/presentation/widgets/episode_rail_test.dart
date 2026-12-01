@@ -1,0 +1,103 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:player/core/downloads/download_providers.dart';
+import 'package:player/domain/detail/detail_views.dart';
+import 'package:player/l10n/l10n.dart';
+import 'package:player/presentation/widgets/episode_rail.dart';
+import 'package:player/presentation/widgets/episode_rail_card.dart';
+
+import '../../test_utils/episode_views.dart';
+import '../../test_utils/mock_network_images.dart';
+
+EpisodeView _episode(int n, {bool hasFile = true}) {
+  return testEpisodeView(
+    id: 'ep-$n',
+    episodeNumber: n,
+    title: 'Episode $n',
+    hasFile: hasFile,
+    thumbnailUrl: 'https://example.test/$n.jpg',
+  );
+}
+
+List<EpisodeView> _episodes(int count, {bool hasFile = true}) =>
+    List.generate(count, (i) => _episode(i, hasFile: hasFile));
+
+Future<void> _pump(
+  WidgetTester tester,
+  List<EpisodeView> episodes, {
+  ValueChanged<EpisodeView>? onEpisodeTap,
+}) async {
+  await mockNetworkImages(() async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          for (final e in episodes)
+            isItemDownloadedProvider(e.target.ref).overrideWith((ref) => false),
+        ],
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: Scaffold(
+            body: EpisodeRail(episodes: episodes, onEpisodeTap: onEpisodeTap),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+  });
+}
+
+void main() {
+  testWidgets('renders one card per episode, each with a stable id key', (
+    tester,
+  ) async {
+    await _pump(tester, _episodes(3));
+
+    expect(find.byType(EpisodeRailCard), findsNWidgets(3));
+    expect(find.byKey(const ValueKey('ep-0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ep-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('ep-2')), findsOneWidget);
+  });
+
+  testWidgets('an empty episode list collapses to nothing', (tester) async {
+    await _pump(tester, const []);
+
+    expect(find.byType(EpisodeRailCard), findsNothing);
+  });
+
+  testWidgets('shows the right fade and hides the left fade at offset 0', (
+    tester,
+  ) async {
+    await _pump(tester, _episodes(20, hasFile: false));
+
+    // At rest (offset 0) only the right-edge fade is shown.
+    expect(
+      find.byKey(const ValueKey('episode-rail-right-fade')),
+      findsOneWidget,
+    );
+    expect(find.byKey(const ValueKey('episode-rail-left-fade')), findsNothing);
+  });
+
+  testWidgets('shows no fades when the episodes already fit on screen', (
+    tester,
+  ) async {
+    // A single card cannot overflow the default 800px test surface, so there
+    // is nothing to scroll to and neither edge should be faded.
+    await _pump(tester, _episodes(1, hasFile: false));
+
+    expect(find.byKey(const ValueKey('episode-rail-right-fade')), findsNothing);
+    expect(find.byKey(const ValueKey('episode-rail-left-fade')), findsNothing);
+  });
+
+  testWidgets('tapping a card forwards the correct episode', (tester) async {
+    EpisodeView? tapped;
+    await _pump(tester, _episodes(3), onEpisodeTap: (e) => tapped = e);
+
+    await tester.tap(find.byKey(const ValueKey('ep-1')));
+    await tester.pump();
+
+    expect(tapped, isNotNull);
+    expect(tapped!.id, 'ep-1');
+  });
+}

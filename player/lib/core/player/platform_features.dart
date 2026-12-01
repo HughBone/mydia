@@ -1,0 +1,93 @@
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
+
+import 'platform_features_stub.dart'
+    if (dart.library.io) 'platform_features_native.dart'
+    as platform;
+
+class PlatformFeatures {
+  /// Check if running on mobile (iOS or Android)
+  static bool get isMobile {
+    if (kIsWeb) return false;
+    return platform.isIOS || platform.isAndroid;
+  }
+
+  /// Check if running on desktop (macOS, Windows, or Linux)
+  static bool get isDesktop {
+    if (kIsWeb) return false;
+    return platform.isMacOS || platform.isWindows || platform.isLinux;
+  }
+
+  /// Check if running on iOS
+  static bool get isIOS {
+    if (kIsWeb) return false;
+    return platform.isIOS;
+  }
+
+  /// Check if running on Android
+  static bool get isAndroid {
+    if (kIsWeb) return false;
+    return platform.isAndroid;
+  }
+
+  /// Check if running on macOS
+  static bool get isMacOS {
+    if (kIsWeb) return false;
+    return platform.isMacOS;
+  }
+
+  /// Check if running on Windows
+  static bool get isWindows {
+    if (kIsWeb) return false;
+    return platform.isWindows;
+  }
+
+  /// Check if running on Linux
+  static bool get isLinux {
+    if (kIsWeb) return false;
+    return platform.isLinux;
+  }
+
+  /// Check if running on web
+  static bool get isWeb => kIsWeb;
+
+  /// Check if keyboard shortcuts should be enabled: native desktop or web —
+  /// both have a physical keyboard. This was previously `isDesktop` alone,
+  /// which left a narrowed desktop *or web* browser window with no in-bar
+  /// episode-nav buttons (viewport-width-gated, not platform-gated — see
+  /// `PanelMetrics.touchTargets`/`TransportSurface.compact`), no
+  /// `UpNextOverlay` (autoplay-only, next-episode-only), and — before this
+  /// fix — no keyboard fallback either, since [supportsKeyboardShortcuts]
+  /// was false on web. `isDesktop` itself is left alone: its live consumers
+  /// are now `../window/desktop_window_native.dart` (gating OS window dragging)
+  /// and `playback_chrome.dart` (gating the window-drag and double-click
+  /// fullscreen callbacks) — the double-click-to-fullscreen gating that used
+  /// to live in `player_screen.dart` was removed from there by a later
+  /// commit on this branch.
+  static bool get supportsKeyboardShortcuts =>
+      computeSupportsKeyboardShortcuts(isDesktop: isDesktop, isWeb: isWeb);
+
+  /// Pure predicate behind [supportsKeyboardShortcuts], exposed separately so
+  /// it can be unit-tested for every platform combination without actually
+  /// running on each platform. `kIsWeb` is a compile-time constant baked in
+  /// per build target — there is no way for a single `flutter test` run
+  /// (always non-web) to observe what this evaluates to *on* web, so the
+  /// underlying boolean logic has to be testable independently of the real
+  /// [isDesktop]/[isWeb] values.
+  @visibleForTesting
+  static bool computeSupportsKeyboardShortcuts({
+    required bool isDesktop,
+    required bool isWeb,
+  }) => isDesktop || isWeb;
+
+  /// Check if Picture-in-Picture is supported (mobile only)
+  static bool get supportsPiP => isMobile;
+
+  /// Check if background audio is supported (mobile only)
+  static bool get supportsBackgroundAudio => isMobile;
+
+  /// Get a human-readable platform name
+  static String get platformName {
+    if (kIsWeb) return 'Web';
+    return platform.platformName;
+  }
+}

@@ -1,0 +1,45 @@
+# Bundled Simkl two-way watched-state sync plugin (U9). Built to wasm32-wasip2 by
+# the :plugins mix compiler into priv/plugins/simkl_sync.wasm (nix toolchain;
+# Docker dev lacks the wasip2 target).
+[package]
+name = "simkl_sync"
+version = "1.0.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+mydia-plugin-sdk = { path = "../../native/mydia_plugin_sdk" }
+tinyjson = "2"
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
+panic = "abort"
+
+# Copied from rust-lints.toml; scripts/check-rust-lints.sh keeps it in sync.
+[lints.rust]
+unsafe_code = "deny"
+unused_qualifications = "warn"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# Pedantic lints we opt out of.
+must_use_candidate = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+# Panic-free non-test code.
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+todo = "warn"
+unimplemented = "warn"
+# Hygiene.
+dbg_macro = "warn"
+print_stdout = "warn"
+print_stderr = "warn"
+undocumented_unsafe_blocks = "warn"
+allow_attributes_without_reason = "warn"

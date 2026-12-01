@@ -1,0 +1,133 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../../core/theme/app_theme.dart';
+import '../../../core/theme/liquid_glass/glass_style.dart';
+import '../../../core/theme/liquid_glass/liquid_geometry.dart';
+import '../../../core/theme/palette.dart';
+import '../focus_emphasis.dart';
+import '../glass_surface.dart';
+import 'glass_hit_target.dart';
+import 'glass_interaction.dart';
+
+/// A text button floating over content (the home hero's secondary action) on
+/// Liquid Glass: a neutral glass capsule with a white label and the Liquid
+/// Glass press feel. Elsewhere it is the [OutlinedButton] the call site used
+/// before.
+class GlassButton extends StatelessWidget {
+  const GlassButton({
+    super.key,
+    required this.label,
+    required this.onPressed,
+    this.icon,
+    this.height,
+    this.buttonKey,
+    this.grouped = false,
+  });
+
+  final String label;
+  final VoidCallback? onPressed;
+  final IconData? icon;
+
+  /// The control's height. Unset, it is 48 off Liquid Glass and the kit's
+  /// 34 pt Medium button on it; an explicit value wins on both.
+  final double? height;
+
+  /// Keys the tappable widget on both paths.
+  final Key? buttonKey;
+
+  /// Shares the enclosing `BackdropGroup`'s blur pass (glass path only).
+  final bool grouped;
+
+  static const double _frostedHeight = 48;
+
+  @override
+  Widget build(BuildContext context) {
+    final icon = this.icon;
+    if (!GlassStyle.of(context)) {
+      final style = OutlinedButton.styleFrom(
+        minimumSize: Size(0, height ?? _frostedHeight),
+        // FocusEmphasis below draws the television focus ring; the theme's
+        // focus border would sit inside it as a second one.
+        side: BorderSide.none,
+      );
+      final button = icon == null
+          ? OutlinedButton(
+              key: buttonKey,
+              onPressed: onPressed,
+              style: style,
+              child: Text(label),
+            )
+          : OutlinedButton.icon(
+              key: buttonKey,
+              onPressed: onPressed,
+              style: style,
+              icon: Icon(icon),
+              label: Text(label),
+            );
+      return FocusEmphasis(
+        borderRadius: const BorderRadius.all(
+          Radius.circular(AppTheme.radiusButton),
+        ),
+        child: button,
+      );
+    }
+    final glassHeight = height ?? LiquidGeometry.buttonMedium;
+    final radius = BorderRadius.circular(glassHeight / 2);
+    final foreground = onPressed == null
+        ? context.palette.textDisabled
+        : Colors.white;
+    final glass = GlassInteraction(
+      enabled: onPressed != null,
+      child: GlassSurface.control(
+        borderRadius: radius,
+        grouped: grouped,
+        child: Semantics(
+          button: true,
+          enabled: onPressed != null,
+          label: label,
+          excludeSemantics: true,
+          onTap: onPressed,
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              key: buttonKey,
+              onTap: onPressed,
+              borderRadius: radius,
+              splashFactory: NoSplash.splashFactory,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: glassHeight),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 22),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (icon != null) ...[
+                        Icon(icon, size: 22, color: foreground),
+                        const SizedBox(width: 8),
+                      ],
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontFamily: AppTheme.displayFamily,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: foreground,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    return GlassHitTarget(
+      height: glassHeight,
+      onTap: onPressed,
+      child: FocusEmphasis(borderRadius: radius, child: glass),
+    );
+  }
+}

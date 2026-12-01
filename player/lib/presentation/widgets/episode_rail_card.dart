@@ -1,0 +1,365 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/layout/breakpoints.dart';
+import '../../core/theme/colors.dart';
+import '../../core/theme/palette.dart';
+import '../../domain/detail/detail_views.dart';
+import '../../domain/models/watch_status.dart';
+import '../../l10n/l10n.dart';
+import '../screens/detail/detail_actions.dart';
+import 'detail_art_image.dart';
+import 'episode_download_button.dart';
+import 'focus_highlight.dart';
+import 'toast/toaster.dart';
+import 'watch_indicator.dart';
+
+/// A self-contained landscape (16:9) episode card for the horizontal episodes
+/// rail: a thumbnail with inline progress/watched overlays, the episode code +
+/// title beneath, and corner action overlays (download + watched-status menu).
+///
+/// Progress and watched state are read only from [EpisodeView.progress] with
+/// null-safe access — `progress` is nullable and absent for never-played
+/// episodes, and recomputing completion from raw player duration is a known
+/// defect during HLS transcode. No duration math happens here.
+///
+/// Episodes without a playable file render dimmed with an "unavailable" badge
+/// and are not tappable.
+class EpisodeRailCard extends StatefulWidget {
+  final EpisodeView episode;
+  final bool selected;
+
+  /// Invoked when a playable card is tapped. Ignored (and not wired) when the
+  /// episode has no file.
+  final VoidCallback? onTap;
+
+  /// Reports a watched-menu choice. Null hides the menu, for a server that
+  /// cannot record watched state.
+  final Future<void> Function(EpisodeWatchedAction)? onWatchedAction;
+
+  /// Finder handle for the hover preview of the selection ring.
+  static const selectionPreviewKey = ValueKey('episode-card-selection-preview');
+
+  const EpisodeRailCard({
+    super.key,
+    required this.episode,
+    this.selected = false,
+    this.onTap,
+    this.onWatchedAction,
+  });
+
+  @override
+  State<EpisodeRailCard> createState() => _EpisodeRailCardState();
+}
+
+class _EpisodeRailCardState extends State<EpisodeRailCard> {
+  bool _isHovered = false;
+
+  EpisodeView get _episode => widget.episode;
+
+  @override
+  Widget build(BuildContext context) {
+    final cardSize = Breakpoints.getEpisodeCardSize(context);
+    final content = _buildContent(context, cardSize);
+
+    if (!_episode.hasFile) {
+      // No playable file: dimmed and non-interactive (no tap, no hover-play).
+      return SizedBox(
+        width: cardSize.width,
+        child: Opacity(opacity: 0.5, child: content),
+      );
+    }
+
+    // FocusHighlight sits outermost, mirroring MediaCard: the ring should
+    // enclose the whole card, thumbnail and label together, which is what a
+    // viewer scanning the episode rail with a remote is actually selecting.
+    return FocusHighlight(
+      onActivate: widget.onTap,
+      borderRadius: const BorderRadius.all(Radius.circular(12)),
+      child: SizedBox(
+        width: cardSize.width,
+        child: MouseRegion(
+          onEnter: (_) => setState(() => _isHovered = true),
+          onExit: (_) => setState(() => _isHovered = false),
+          child: GestureDetector(onTap: widget.onTap, child: content),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent(BuildContext context, CardSize cardSize) {
+    final palette = context.palette;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        _buildThumbnail(context, cardSize),
+        const SizedBox(height: 8),
+        Text(
+          _episode.episodeCode,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: palette.primary,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          _episode.title,
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(fontWeight: FontWeight.w600),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildThumbnail(BuildContext context, CardSize cardSize) {
+    // Derived rather than fetched: this card already has the episode's own
+    // progress row, and an episode is a leaf, so there is no count to roll up.
+    //
+    // A file-less episode gets no status at all, and so no dot. The rollup
+    // behind a show's badge counts only episodes that have a file, so marking
+    // an unplayable episode "unwatched" here would contradict the number on
+    // the poster one screen up: a show reading "3 unwatched" would sit above a
+    // season list showing ten dots.
+    final palette = context.palette;
+    final watchStatus = !_episode.hasFile
+        ? null
+        : _episode.progress == null
+        ? const WatchStatus(watched: false)
+        : WatchStatus.fromProgress(_episode.progress!);
+
+    return Container(
+      key: const ValueKey('episode-card-border'),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: widget.selected ? palette.primary : Colors.transparent,
+          width: 2,
+        ),
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: SizedBox(
+          width: cardSize.width,
+          height: cardSize.height,
+          child: Stack(
+            children: [
+              // Thumbnail image (16:9 fills the card).
+              Positioned.fill(
+                child: DetailArtImage(
+                  art: _episode.still,
+                  slot: ArtSlot.still,
+                  placeholder: (_) => Container(color: palette.surfaceVariant),
+                  fallback: (_) => _buildPlaceholder(),
+                  errorWidget: (_) => _buildPlaceholder(),
+                ),
+              ),
+
+              // Hover preview of the selection ring. The tap selects this
+              // episode into the hero rather than playing it, so a play glyph
+              // here would promise something the tap does not do. The ring
+              // previews what the tap will actually leave behind.
+              if (!widget.selected)
+                Positioned.fill(
+                  child: IgnorePointer(
+                    child: AnimatedOpacity(
+                      key: EpisodeRailCard.selectionPreviewKey,
+                      opacity: _isHovered ? 1.0 : 0.0,
+                      duration: const Duration(milliseconds: 200),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(
+                            color: palette.primary.withValues(alpha: 0.6),
+                            width: 2,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+              // "Unavailable" badge for episodes with no playable file.
+              if (!_episode.hasFile)
+                Positioned.fill(
+                  child: Center(
+                    child: Icon(
+                      Icons.cloud_off_rounded,
+                      size: 28,
+                      color: palette.textSecondary,
+                    ),
+                  ),
+                ),
+
+              // Progress bar pinned to the bottom edge.
+              if ((_episode.progress?.percentage ?? 0) > 0)
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  right: 0,
+                  child: Container(
+                    height: 4,
+                    decoration: BoxDecoration(color: palette.surfaceVariant),
+                    child: FractionallySizedBox(
+                      alignment: Alignment.centerLeft,
+                      widthFactor: (_episode.progress!.percentage / 100).clamp(
+                        0.0,
+                        1.0,
+                      ),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: palette.primary,
+                          borderRadius: const BorderRadius.only(
+                            topRight: Radius.circular(2),
+                            bottomRight: Radius.circular(2),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+
+              // Watched checkmark (top-left, so it never collides with the
+              // top-right action overlay).
+              if (_episode.progress?.watched == true)
+                Positioned(
+                  top: 8,
+                  left: 8,
+                  child: Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: AppColors.success,
+                      shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.3),
+                          blurRadius: 4,
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      size: 12,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+
+              Positioned(
+                top: 6,
+                left: 6,
+                child: WatchIndicator(status: watchStatus),
+              ),
+
+              // Action overlay (top-right): download + watched-status menu, on a
+              // dark scrim pill for contrast against the thumbnail.
+              Positioned(top: 4, right: 4, child: _buildActions(context)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildActions(BuildContext context) {
+    // The watched menu renders independently of the download button,
+    // whenever the screen supplied a callback.
+    final actions = <Widget>[
+      if (_episode.features.contains(DetailFeature.download))
+        EpisodeDownloadButton(episode: _episode),
+      if (widget.onWatchedAction != null) _buildWatchedMenu(context),
+    ];
+    if (actions.isEmpty) return const SizedBox.shrink();
+
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: actions),
+    );
+  }
+
+  Widget _buildWatchedMenu(BuildContext context) {
+    final watched = _episode.progress?.watched ?? false;
+
+    return PopupMenuButton<String>(
+      icon: const Icon(Icons.more_vert_rounded, color: Colors.white, size: 20),
+      tooltip: context.l10n.episodeActionsTooltip,
+      padding: EdgeInsets.zero,
+      constraints: const BoxConstraints(),
+      style: const ButtonStyle(
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
+      ),
+      color: context.palette.surface,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      onSelected: _handleWatchedAction,
+      itemBuilder: (context) => [
+        PopupMenuItem(
+          value: watched ? 'unwatched' : 'watched',
+          child: Row(
+            children: [
+              Icon(
+                watched
+                    ? Icons.visibility_off_rounded
+                    : Icons.visibility_rounded,
+                size: 18,
+              ),
+              const SizedBox(width: 12),
+              Text(
+                watched
+                    ? context.l10n.commonMarkUnwatched
+                    : context.l10n.commonMarkWatched,
+              ),
+            ],
+          ),
+        ),
+        PopupMenuItem(
+          value: 'this_and_previous',
+          child: Row(
+            children: [
+              const Icon(Icons.playlist_add_check_rounded, size: 18),
+              const SizedBox(width: 12),
+              Text(context.l10n.episodeMarkThisAndPreviousWatched),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _handleWatchedAction(String value) async {
+    final callback = widget.onWatchedAction;
+    if (callback == null) return;
+    final action = switch (value) {
+      'watched' => EpisodeWatchedAction.watched,
+      'unwatched' => EpisodeWatchedAction.unwatched,
+      _ => EpisodeWatchedAction.thisAndPrevious,
+    };
+
+    try {
+      await callback(action);
+    } catch (_) {
+      if (mounted) {
+        showToast(
+          context,
+          context.l10n.commonWatchedUpdateFailed,
+          kind: ToastKind.error,
+        );
+      }
+    }
+  }
+
+  Widget _buildPlaceholder() {
+    final palette = context.palette;
+    return Container(
+      color: palette.surfaceVariant,
+      child: Center(
+        child: Icon(Icons.tv_rounded, size: 32, color: palette.textSecondary),
+      ),
+    );
+  }
+}

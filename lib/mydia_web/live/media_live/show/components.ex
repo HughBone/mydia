@@ -51,7 +51,7 @@ defmodule MydiaWeb.MediaLive.Show.Components do
         <%!-- Quick Actions --%>
         <div
           id="hero-overlay"
-          class="relative z-10 -mt-56 lg:-mt-28 flex flex-col gap-2 shrink-0 pt-4 bg-linear-to-b from-base-200/25 via-base-200/90 via-[6rem] to-base-200"
+          class="relative z-10 -mt-56 lg:-mt-28 flex flex-col gap-2 shrink-0 pt-4 bg-base-200"
         >
           <div class="grid grid-cols-2 gap-2">
             <button
@@ -238,51 +238,60 @@ defmodule MydiaWeb.MediaLive.Show.Components do
       <div id="seasons-episodes-section" class="card bg-base-200 shadow-lg">
         <%!-- Card header with stats --%>
         <div class="card-body p-4 pb-0">
-          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <h2 class="card-title text-lg">{gettext("Seasons & Episodes")}</h2>
-            <div class="flex items-center gap-2 sm:gap-4 text-sm flex-wrap">
-              <span class="text-base-content/60">
-                {ngettext("%{count} season", "%{count} seasons", length(grouped_seasons))}
-              </span>
-              <span class="text-base-content/60">•</span>
-              <span class="text-success">
-                {ngettext(
-                  "%{count} available",
-                  "%{count} available",
-                  Enum.count(@media_item.episodes, &(length(&1.media_files) > 0))
-                )}
-              </span>
-              <span class="text-base-content/60">/</span>
-              <span>{ngettext("%{count} total", "%{count} total", length(@media_item.episodes))}</span>
-              <span class="text-base-content/60">•</span>
-              <span id="show-total-size" class="text-base-content/70 font-mono">
-                {format_file_size(total_media_size(@media_item))}
-              </span>
+          <%!-- The title never wraps; when space runs out the stats and
+                controls move under it as whole groups rather than
+                breaking mid-row. --%>
+          <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+            <h2 class="card-title text-lg whitespace-nowrap shrink-0">
+              {gettext("Seasons & Episodes")}
+            </h2>
+            <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">
+              <div class="flex items-center gap-2 sm:gap-3 whitespace-nowrap">
+                <span class="text-base-content/60">
+                  {ngettext("%{count} season", "%{count} seasons", length(grouped_seasons))}
+                </span>
+                <span class="text-base-content/60">•</span>
+                <span class="text-success">
+                  {ngettext(
+                    "%{count} available",
+                    "%{count} available",
+                    Enum.count(@media_item.episodes, &(length(&1.media_files) > 0))
+                  )}
+                </span>
+                <span class="text-base-content/60">/</span>
+                <span>{ngettext("%{count} total", "%{count} total", length(@media_item.episodes))}</span>
+                <span class="text-base-content/60">•</span>
+                <span id="show-total-size" class="text-base-content/70 font-mono">
+                  {format_file_size(total_media_size(@media_item))}
+                </span>
+              </div>
 
-              <%!-- Standing rule, not an action. Independent of the presets
+              <div class="flex items-center gap-4 whitespace-nowrap">
+                <%!-- Standing rule, not an action. Independent of the presets
                     on purpose: "everything I have, but do not chase new
                     seasons" is a real thing to want, and inferring this from
                     the preset made it unsayable. --%>
-              <label
-                class="flex items-center gap-1.5 cursor-pointer text-base-content/70"
-                title={
-                  gettext(
-                    "Whether a season added later arrives monitored. Episodes added to a season you already have follow that season instead."
-                  )
-                }
-              >
-                <input
-                  type="checkbox"
-                  id="monitor-new-seasons-toggle"
-                  class="checkbox checkbox-xs"
-                  checked={@media_item.monitor_new_seasons == :all}
-                  phx-click="toggle_monitor_new_seasons"
-                />
-                <span>{gettext("New seasons")}</span>
-              </label>
+                <label
+                  class="flex items-center gap-1.5 cursor-pointer text-base-content/70"
+                  title={
+                    gettext(
+                      "Whether a season added later arrives monitored. Episodes added to a season you already have follow that season instead."
+                    )
+                  }
+                >
+                  <input
+                    type="checkbox"
+                    id="monitor-new-seasons-toggle"
+                    class="checkbox checkbox-xs"
+                    checked={@media_item.monitor_new_seasons == :all}
+                    phx-click="toggle_monitor_new_seasons"
+                  />
+                  <span>{gettext("New seasons")}</span>
+                </label>
 
-              <%!-- One-shot bulk actions. --%>
-              <MonitoringMenu.episode_monitoring_menu episodes={@media_item.episodes} />
+                <%!-- One-shot bulk actions. --%>
+                <MonitoringMenu.episode_monitoring_menu episodes={@media_item.episodes} />
+              </div>
             </div>
           </div>
         </div>

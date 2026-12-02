@@ -18,9 +18,15 @@ defmodule MydiaWeb.MediaLive.Show.OverviewComponents do
   @doc """
   The overview text, a Trailer button when the item has one, a Crew dropdown
   listing the key crew, and the first #{@cast_row_size} billed cast as a
-  sideways-scrolling row of avatar cards, always visible.
+  sideways-scrolling row of avatar cards.
+
+  On a movie the cast row is always visible. On a TV show it sits behind a
+  "Cast" disclosure, styled like the "More like this" rail, so the episode
+  list is not pushed down; the host owns `cast_expanded` and handles
+  `toggle_cast`.
   """
   attr :media_item, :map, required: true
+  attr :cast_expanded, :boolean, default: false
 
   def overview_section(assigns) do
     assigns =
@@ -28,6 +34,9 @@ defmodule MydiaWeb.MediaLive.Show.OverviewComponents do
       |> assign(:cast, get_cast(assigns.media_item, @cast_row_size))
       |> assign(:crew, get_crew(assigns.media_item))
       |> assign(:has_trailer, trailer_videos(assigns.media_item) != [])
+      |> assign(:collapsible?, assigns.media_item.type == "tv_show")
+
+    assigns = assign(assigns, :cast_open?, not assigns.collapsible? or assigns.cast_expanded)
 
     ~H"""
     <div class="mb-4 space-y-4 text-sm">
@@ -77,10 +86,28 @@ defmodule MydiaWeb.MediaLive.Show.OverviewComponents do
         </div>
       </div>
 
+      <h2 :if={@collapsible? and @cast != []} class="min-w-0">
+        <button
+          type="button"
+          id="media-cast-toggle"
+          class="flex items-center gap-2 min-w-0 w-full cursor-pointer text-left"
+          phx-click="toggle_cast"
+          aria-expanded={to_string(@cast_open?)}
+          aria-controls={if @cast_open?, do: "media-cast-row"}
+        >
+          <.icon
+            name={if @cast_open?, do: "hero-chevron-down", else: "hero-chevron-right"}
+            class="w-4 h-4 text-base-content/40 shrink-0"
+          />
+          <span class="text-lg md:text-xl font-semibold truncate">{gettext("Cast")}</span>
+          <span class="badge badge-ghost badge-sm shrink-0">{length(@cast)}</span>
+        </button>
+      </h2>
+
       <%!-- Its own id prefix: the title dialog can render the same actor at
             the same time, under the default prefix. --%>
       <PosterCardComponents.poster_rail
-        :if={@cast != []}
+        :if={@cast != [] and @cast_open?}
         id="media-cast-row"
         role="list"
         aria-label={gettext("Cast")}

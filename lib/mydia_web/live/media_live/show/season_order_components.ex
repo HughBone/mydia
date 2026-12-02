@@ -13,13 +13,11 @@ defmodule MydiaWeb.MediaLive.Show.SeasonOrderComponents do
 
   import MydiaWeb.MediaLive.Show.Formatters
 
-  alias Mydia.Media.SeasonOrder
-
   @doc """
-  Season-ordering controls for a TVDB-sourced TV show: a persistent selector
-  (whenever TVDB publishes more than one ordering for the show) and a
-  dismissible suggestion banner (only when the show has never been asked and
-  its official season looks wrong).
+  Season-ordering controls for a TVDB-sourced TV show: a dismissible
+  suggestion banner, shown only when the show has never been asked and its
+  official season looks wrong. (The persistent "Episode ordering" selector was
+  removed from the UI.)
 
   Absent entirely for non-TVDB shows, for a viewer who cannot update media
   (`change_season_order` is authorization-gated, and a control that will be
@@ -35,17 +33,10 @@ defmodule MydiaWeb.MediaLive.Show.SeasonOrderComponents do
   def season_order_controls(assigns) do
     ~H"""
     <div
-      :if={
-        tvdb_show?(@media_item) and @can_update_media and
-          (@season_order_suggestion || switchable?(@options))
-      }
+      :if={tvdb_show?(@media_item) and @can_update_media and @season_order_suggestion}
       class="mb-4 space-y-3"
     >
-      <div
-        :if={@season_order_suggestion}
-        id="season-order-suggestion"
-        class="alert alert-info items-start"
-      >
+      <div id="season-order-suggestion" class="alert alert-info items-start">
         <.icon name="hero-information-circle" class="w-5 h-5 shrink-0 mt-0.5" />
         <div class="flex-1">
           <p class="text-sm">
@@ -77,26 +68,6 @@ defmodule MydiaWeb.MediaLive.Show.SeasonOrderComponents do
           </div>
         </div>
       </div>
-
-      <form
-        :if={switchable?(@options)}
-        id="season-order-form"
-        phx-change="change_season_order"
-        class="flex items-center gap-2"
-      >
-        <label for="season-order-select" class="text-xs text-base-content/60">
-          {gettext("Episode ordering")}
-        </label>
-        <select id="season-order-select" name="order" class="select select-xs select-bordered w-auto">
-          <option
-            :for={order <- @options}
-            value={order}
-            selected={current_season_order(@media_item) == order}
-          >
-            {season_order_label(order)}
-          </option>
-        </select>
-      </form>
     </div>
     """
   end
@@ -112,15 +83,6 @@ defmodule MydiaWeb.MediaLive.Show.SeasonOrderComponents do
 
   defp tvdb_show?(media_item),
     do: media_item.type == "tv_show" and media_item.metadata_source == :tvdb
-
-  # nil means the lookup has not landed or has failed, which reads the same as
-  # "nothing to switch to": hide the control rather than offer a choice
-  # `switch/3` would refuse. A single-entry list is the show's current
-  # ordering and nothing else, so it is not a choice either.
-  defp switchable?(options) when is_list(options), do: length(options) > 1
-  defp switchable?(_options), do: false
-
-  defp current_season_order(media_item), do: SeasonOrder.effective(media_item)
 
   defp season_episode_max(media_item) do
     media_item.episodes

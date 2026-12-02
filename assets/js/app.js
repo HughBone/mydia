@@ -29,6 +29,7 @@ import PersistedCheckbox from "./hooks/persisted_checkbox.mjs";
 import FlashAutoDismiss from "./hooks/flash_auto_dismiss.mjs";
 import TrailerPlayer from "./hooks/trailer_player.mjs";
 import GridDensity from "./hooks/grid_density.mjs";
+import ViewMode from "./hooks/view_mode.mjs";
 import PwaInstallMenuItem from "./hooks/pwa_install_menu_item.mjs";
 import { initPwaInstall } from "./pwa_install.mjs";
 import {
@@ -143,6 +144,7 @@ const liveSocket = new LiveSocket("/live", Socket, {
     TrailerPlayer,
     PwaInstallMenuItem,
     GridDensity,
+    ViewMode,
     MediaSelection,
     LoadMoreSentinel,
     AlphaJumpBar,

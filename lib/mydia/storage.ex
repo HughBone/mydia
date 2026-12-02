@@ -20,6 +20,10 @@ defmodule Mydia.Storage do
   @spec list_dir(Location.t()) :: {:ok, [Entry.t()]} | {:error, Error.t()}
   def list_dir(%Location{} = loc), do: impl(loc).list_dir(loc)
 
+  @doc "Names of the directories directly inside `rel_dir` of the location."
+  @spec list_subdirs(Location.t(), String.t()) :: {:ok, [String.t()]} | {:error, Error.t()}
+  def list_subdirs(%Location{} = loc, rel_dir), do: Mydia.Storage.Local.list_subdirs(loc, rel_dir)
+
   @spec validate(Location.t()) :: :ok | {:error, Error.t()}
   def validate(%Location{} = loc), do: impl(loc).validate(loc)
 

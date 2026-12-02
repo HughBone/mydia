@@ -46,6 +46,11 @@ defmodule MydiaWeb.MediaLive.Index do
     anime: LibraryPath.series_library_types()
   }
 
+  # The grid/list choice lives in a per-browser cookie shared by every
+  # library; MydiaWeb.Plugs.ViewModeCookie copies it into the session.
+  defp session_view_mode(%{"view_mode" => "list"}), do: :list
+  defp session_view_mode(_session), do: :grid
+
   @impl true
   def mount(_params, session, socket) do
     if connected?(socket) do
@@ -55,7 +60,7 @@ defmodule MydiaWeb.MediaLive.Index do
 
     {:ok,
      socket
-     |> assign(:view_mode, :grid)
+     |> assign(:view_mode, session_view_mode(session))
      |> GridDensity.assign_current(session)
      |> PosterFieldsPref.assign_current()
      |> assign_listing_params(%ListingParams{})
@@ -157,14 +162,17 @@ defmodule MydiaWeb.MediaLive.Index do
   end
 
   @impl true
-  def handle_event("toggle_view", %{"mode" => mode}, socket) do
+  def handle_event("toggle_view", %{"mode" => mode}, socket) when mode in ~w(grid list) do
     view_mode = String.to_existing_atom(mode)
 
     {:noreply,
      socket
      |> assign(:view_mode, view_mode)
+     |> push_event("view_mode:saved", %{mode: mode})
      |> load_media_items()}
   end
+
+  def handle_event("toggle_view", _params, socket), do: {:noreply, socket}
 
   def handle_event("jump_letter", %{"letter" => letter}, socket),
     do: AlphaJump.jump_letter(socket, letter)

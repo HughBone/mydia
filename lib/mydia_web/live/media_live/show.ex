@@ -86,6 +86,7 @@ defmodule MydiaWeb.MediaLive.Show do
      |> assign(:page_title, media_item.title)
      |> assign(:show_delete_confirm, false)
      |> assign(:timeline_expanded, false)
+     |> assign(:cast_expanded, false)
      |> assign(:delete_files, false)
      |> assign(:delete_preview, nil)
      |> assign(:quality_profiles, quality_profiles)
@@ -336,6 +337,14 @@ defmodule MydiaWeb.MediaLive.Show do
   def handle_event("find_file_search", params, socket), do: FindFileEvents.search(params, socket)
   def handle_event("find_file_scan", params, socket), do: FindFileEvents.scan(params, socket)
 
+  def handle_event("find_file_open_folder", params, socket),
+    do: FindFileEvents.open_folder(params, socket)
+
+  def handle_event("find_file_up", params, socket), do: FindFileEvents.folder_up(params, socket)
+
+  def handle_event("find_file_library", params, socket),
+    do: FindFileEvents.open_library(params, socket)
+
   def handle_event("attach_found_file", params, socket),
     do: FindFileEvents.attach(params, socket)
 
@@ -560,6 +569,12 @@ defmodule MydiaWeb.MediaLive.Show do
   # a schema column.
   def handle_event("toggle_timeline", _params, socket) do
     {:noreply, assign(socket, :timeline_expanded, !socket.assigns.timeline_expanded)}
+  end
+
+  # Only TV shows collapse the cast row (see OverviewComponents). Like the
+  # timeline, the open state lasts for this page visit only.
+  def handle_event("toggle_cast", _params, socket) do
+    {:noreply, assign(socket, :cast_expanded, !socket.assigns.cast_expanded)}
   end
 
   @impl true

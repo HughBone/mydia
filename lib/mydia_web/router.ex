@@ -7,6 +7,7 @@ defmodule MydiaWeb.Router do
     plug :fetch_session
     plug MydiaWeb.Plugs.Locale
     plug MydiaWeb.Plugs.GridDensityCookie
+    plug MydiaWeb.Plugs.ViewModeCookie
     plug :fetch_live_flash
     plug :put_root_layout, html: {MydiaWeb.Layouts, :root}
     plug :protect_from_forgery

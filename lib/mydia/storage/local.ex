@@ -39,6 +39,19 @@ defmodule Mydia.Storage.Local do
     end
   end
 
+  @doc "Names of the directories directly inside `root/rel_dir`."
+  def list_subdirs(%Location{root: root}, rel_dir) do
+    dir = Path.join(root, rel_dir)
+
+    case File.ls(dir) do
+      {:ok, names} ->
+        {:ok, Enum.filter(names, &File.dir?(Path.join(dir, &1)))}
+
+      {:error, reason} ->
+        {:error, Error.from_posix(reason, dir)}
+    end
+  end
+
   @impl true
   def stat(%Location{root: root}, rel) do
     path = Path.join(root, rel)

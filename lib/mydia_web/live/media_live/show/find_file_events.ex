@@ -11,6 +11,7 @@ defmodule MydiaWeb.MediaLive.Show.FindFileEvents do
   alias Mydia.Jobs.ImportRun, as: ImportRunJob
   alias Mydia.Library
   alias Mydia.Library.CandidateSuggestions
+  alias Mydia.Library.FolderBrowser
   alias Mydia.Library.ImportRun
   alias Mydia.Media
   alias Mydia.Settings
@@ -24,6 +25,8 @@ defmodule MydiaWeb.MediaLive.Show.FindFileEvents do
       find_file_target: nil,
       find_file_query: "",
       find_file_suggestions: [],
+      find_file_libraries: [],
+      find_file_listing: nil,
       find_file_runs: %{},
       find_file_refresh_pending: false
     )
@@ -37,7 +40,8 @@ defmodule MydiaWeb.MediaLive.Show.FindFileEvents do
       {:noreply,
        socket
        |> assign(find_file_target: target, find_file_query: "", find_file_runs: %{})
-       |> refresh()}
+       |> refresh()
+       |> open_start_folder()}
     else
       {:unauthorized, socket} ->
         {:noreply, socket}
@@ -54,6 +58,33 @@ defmodule MydiaWeb.MediaLive.Show.FindFileEvents do
 
   def search(%{"query" => query}, socket) do
     {:noreply, socket |> assign(:find_file_query, query) |> refresh()}
+  end
+
+  # Folder navigation. The client only ever names a child of the folder on
+  # screen or a library from the list, so no path it sends is trusted.
+  def open_folder(%{"name" => name}, %{assigns: %{find_file_listing: %{} = listing}} = socket) do
+    case FolderBrowser.child(listing, name) do
+      {:ok, dir} -> {:noreply, browse(socket, listing.library_path, dir)}
+      :error -> {:noreply, socket}
+    end
+  end
+
+  def open_folder(_params, socket), do: {:noreply, socket}
+
+  def folder_up(_params, %{assigns: %{find_file_listing: %{} = listing}} = socket) do
+    case FolderBrowser.parent(listing.dir) do
+      nil -> {:noreply, assign(socket, :find_file_listing, nil)}
+      dir -> {:noreply, browse(socket, listing.library_path, dir)}
+    end
+  end
+
+  def folder_up(_params, socket), do: {:noreply, socket}
+
+  def open_library(%{"id" => id}, socket) do
+    case Enum.find(socket.assigns.find_file_libraries, &(to_string(&1.id) == id)) do
+      nil -> {:noreply, socket}
+      library_path -> {:noreply, browse(socket, library_path, "")}
+    end
   end
 
   def scan(_params, socket) do
@@ -172,6 +203,39 @@ defmodule MydiaWeb.MediaLive.Show.FindFileEvents do
     assign(socket, :find_file_refresh_pending, true)
   end
 
+  defp open_start_folder(%{assigns: %{find_file_target: nil}} = socket), do: socket
+
+  defp open_start_folder(socket) do
+    libraries = FolderBrowser.libraries_for(socket.assigns.find_file_target)
+    socket = assign(socket, find_file_libraries: libraries, find_file_listing: nil)
+
+    case FolderBrowser.start_folder(
+           socket.assigns.media_item,
+           libraries,
+           socket.assigns.find_file_suggestions
+         ) do
+      {lp_id, dir} ->
+        library_path = Enum.find(libraries, &(&1.id == lp_id))
+        listing = FolderBrowser.list(library_path, dir, socket.assigns.find_file_target)
+
+        # A folder that has since gone falls back to the library root.
+        if listing.error && dir != "",
+          do: browse(socket, library_path, ""),
+          else: assign(socket, :find_file_listing, listing)
+
+      nil ->
+        socket
+    end
+  end
+
+  defp browse(socket, library_path, dir) do
+    assign(
+      socket,
+      :find_file_listing,
+      FolderBrowser.list(library_path, dir, socket.assigns.find_file_target)
+    )
+  end
+
   defp refresh(%{assigns: %{find_file_target: nil}} = socket), do: socket
 
   defp refresh(socket) do
@@ -180,7 +244,13 @@ defmodule MydiaWeb.MediaLive.Show.FindFileEvents do
         query: socket.assigns.find_file_query
       )
 
-    assign(socket, :find_file_suggestions, suggestions)
+    socket = assign(socket, :find_file_suggestions, suggestions)
+
+    # Re-read the open folder so a scan's new candidates become attachable.
+    case socket.assigns.find_file_listing do
+      %{library_path: lp, dir: dir} -> browse(socket, lp, dir)
+      nil -> socket
+    end
   end
 
   defp target(%{"episode-id" => episode_id}, socket) do

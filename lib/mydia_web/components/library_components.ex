@@ -169,11 +169,14 @@ defmodule MydiaWeb.LibraryComponents do
   def view_mode_toggle(assigns) do
     ~H"""
     <.segmented_control
+      id="view-mode-toggle"
       value={@view_mode}
       event="toggle_view"
       param="mode"
       label={gettext("View mode")}
       icon_only
+      phx-hook="ViewMode"
+      data-value={@view_mode}
     >
       <:option value="grid" label={gettext("Grid")} icon="hero-squares-2x2" />
       <:option value="list" label={gettext("List")} icon="hero-list-bullet" />

@@ -16,7 +16,6 @@ defmodule MydiaWeb.MediaLive.Show do
   alias MydiaWeb.MediaLive.Show.LibraryEvents
   alias MydiaWeb.MediaLive.Show.CategoryEvents
   alias MydiaWeb.MediaLive.Show.DownloadAudioEvents
-  alias MydiaWeb.MediaLive.Show.CollectionEvents
   alias MydiaWeb.MediaLive.Show.SubtitleEvents
   alias MydiaWeb.MediaLive.Show.FileEvents
   alias MydiaWeb.MediaLive.Show.Messages
@@ -221,14 +220,6 @@ defmodule MydiaWeb.MediaLive.Show do
      |> assign(:show_target_library_modal, false)
      # Trailer modal state
      |> assign(:show_trailer_modal, false)
-     # Collection state. show_add_to_collection_modal is initialized here,
-     # not inside load_collection_data/2: that helper also runs after every
-     # add/remove/favorite toggle to refresh the read model, and it must NOT
-     # force the modal closed on those refreshes, or picking more than one
-     # collection in a single sitting becomes impossible (the modal would
-     # slam shut after the very first pick). See CollectionEvents for detail.
-     |> assign(:show_add_to_collection_modal, false)
-     |> CollectionEvents.load_collection_data(media_item)
      |> FranchiseEvents.maybe_load()
      |> RecommendationEvents.maybe_load()
      |> MediaItemEvents.maybe_load_season_order_info()
@@ -550,23 +541,6 @@ defmodule MydiaWeb.MediaLive.Show do
 
   def handle_event("update_target_library", params, socket),
     do: LibraryEvents.update_target_library(params, socket)
-
-  # Collection events
-
-  def handle_event("toggle_favorite", params, socket),
-    do: CollectionEvents.toggle_favorite(params, socket)
-
-  def handle_event("open_add_to_collection_modal", params, socket),
-    do: CollectionEvents.open_add_to_collection_modal(params, socket)
-
-  def handle_event("close_add_to_collection_modal", params, socket),
-    do: CollectionEvents.close_add_to_collection_modal(params, socket)
-
-  def handle_event("add_to_collection", params, socket),
-    do: CollectionEvents.add_to_collection(params, socket)
-
-  def handle_event("remove_from_collection", params, socket),
-    do: CollectionEvents.remove_from_collection(params, socket)
 
   # Franchise events
 

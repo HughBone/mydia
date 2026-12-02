@@ -420,11 +420,25 @@ defmodule MydiaWeb.MediaLive.Show.Helpers do
 
   # Auto search helper functions
 
-  def can_auto_search?(%Media.MediaItem{} = media_item) do
-    # Always allow auto search for supported media types
-    # Users should be able to re-search even if files exist or downloads are in history
-    media_item.type in ["movie", "tv_show"]
-  end
+  # Automatic search only ever fetches what is missing. A movie that already
+  # has a file has nothing missing; Manual search is the way to pick a
+  # replacement by hand. A show stays searchable: the job only looks for the
+  # episodes that have no file.
+  def can_auto_search?(%Media.MediaItem{type: "movie"} = media_item),
+    do: not movie_has_file?(media_item)
+
+  def can_auto_search?(%Media.MediaItem{type: "tv_show"}), do: true
+  def can_auto_search?(%Media.MediaItem{}), do: false
+
+  @doc """
+  True when the movie has a main file on disk. Extras (trailers, featurettes)
+  do not count: they are not the movie. Expects `media_files` preloaded with
+  active files only, as the show page loads them.
+  """
+  def movie_has_file?(%Media.MediaItem{media_files: files}) when is_list(files),
+    do: Enum.any?(files, &is_nil(&1.extra_kind))
+
+  def movie_has_file?(%Media.MediaItem{}), do: false
 
   def episode_in_season?(scope, episode_id, season_num) do
     episode = Media.get_episode!(scope, episode_id)
@@ -514,7 +528,6 @@ defmodule MydiaWeb.MediaLive.Show.Helpers do
   # Monitoring preset labels (shared between events and components)
   def monitoring_preset_label(:all), do: gettext("All Episodes")
   def monitoring_preset_label(:missing), do: gettext("Missing Episodes")
-  def monitoring_preset_label(:existing), do: gettext("Existing Episodes")
   def monitoring_preset_label(:future), do: gettext("Future Episodes")
   def monitoring_preset_label(:none), do: gettext("No Episodes")
   # Not a preset anyone can pick: what the episodes read as once they no longer

@@ -7,7 +7,7 @@ defmodule MydiaWeb.MobileLayoutSeedTest do
     admin = admin_user_fixture()
     ids = MydiaWeb.MobileLayoutSeed.insert!(admin)
 
-    assert Map.keys(ids) |> Enum.sort() == [:collection, :movie, :section, :show]
+    assert Map.keys(ids) |> Enum.sort() == [:movie, :show]
     assert Repo.get!(Mydia.Media.MediaItem, ids.movie).title =~ "Salt Meridian"
     assert Repo.aggregate(Mydia.Downloads.Download, :count) >= 7
     assert Repo.aggregate(Mydia.Media.Episode, :count) >= 6

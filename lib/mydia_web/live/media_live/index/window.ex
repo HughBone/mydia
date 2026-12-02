@@ -46,8 +46,6 @@ defmodule MydiaWeb.MediaLive.Index.Window do
   # does not throw the user back to the top.
   def load_media_items(socket, limit \\ nil, above \\ nil)
 
-  def load_media_items(%{assigns: %{section_error: true}} = socket, _limit, _above), do: socket
-
   def load_media_items(socket, limit, above) do
     limit = limit || max(rows_from_letter(socket.assigns), ListingParams.first_page())
     above = above || rows_above_letter(socket.assigns)
@@ -146,19 +144,6 @@ defmodule MydiaWeb.MediaLive.Index.Window do
 
   defp listing_opts(assigns, page_opts) do
     []
-    |> maybe_add_filter(:base_query, assigns[:section_query])
-    # A section's own base_query already selects its claimed categories, so
-    # excluding those same categories here would contradict it and empty the
-    # section out. The exclusion only makes sense off of section pages, where
-    # it is what removes claimed items from the built-in Movies/TV listings.
-    |> maybe_add_filter(
-      :exclude_categories,
-      if(is_nil(assigns[:section]), do: assigns[:excluded_categories], else: [])
-    )
-    |> maybe_add_filter(
-      :exclude_queries,
-      if(is_nil(assigns[:section]), do: assigns[:excluded_queries], else: [])
-    )
     |> maybe_add_filter(:type, assigns.filter_type)
     |> maybe_add_filter(:monitored, assigns.filter_monitored)
     |> maybe_add_filter(:library_path_id, assigns[:filter_library])

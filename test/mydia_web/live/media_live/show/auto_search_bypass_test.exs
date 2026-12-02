@@ -60,4 +60,20 @@ defmodule MydiaWeb.MediaLive.Show.AutoSearchBypassTest do
       }
     )
   end
+
+  # Monitoring only fetches what is missing: Auto never looks for a replacement
+  # for a movie that is already on disk. Manual search stays available.
+  test "Auto is disabled and queues nothing for a movie that has a file", %{conn: conn} do
+    movie = insert(:media_item, %{type: "movie", title: "Glass Harbor", year: 2031})
+    media_file_fixture(%{media_item_id: movie.id})
+
+    {:ok, view, _html} = live(conn, ~p"/media/#{movie.id}")
+
+    assert has_element?(view, ~s{button[phx-click="auto_search_download"][disabled]})
+    assert has_element?(view, "#manual-search-button:not([disabled])")
+
+    render_click(view, "auto_search_download", %{})
+
+    refute_enqueued(worker: Mydia.Jobs.MovieSearch)
+  end
 end

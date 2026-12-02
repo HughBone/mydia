@@ -1,9 +1,11 @@
 defmodule Mydia.Upgrades do
   @moduledoc """
-  Eligibility and pacing for automatic upgrades: quality upgrades for files
-  below their profile's cutoff, and audio language replacements for files
-  missing the preferred language (`language_eligible_movies/2`,
-  `language_eligible_episodes/2`).
+  Resolves imports that supersede an existing file.
+
+  Mydia never searches for replacements on its own: monitoring only fetches
+  media that is missing. What remains here settles a download that was grabbed
+  as a replacement for a file already on disk (`finalize_upgrade/1`), keeping
+  whichever of the two files is better and trashing the other.
   """
 
   import Ecto.Query, warn: false
@@ -12,106 +14,17 @@ defmodule Mydia.Upgrades do
 
   alias Mydia.Downloads.Blacklists
   alias Mydia.Downloads.Download
-  alias Mydia.Downloads.Queue
   alias Mydia.Events
   alias Mydia.Indexers.QualityProfileResolver
   alias Mydia.Indexers.ReleaseLanguages
-  alias Mydia.Indexers.SearchResult
-  alias Mydia.Jobs.UpgradeSweep
   alias Mydia.Library
   alias Mydia.Library.MediaFile
   alias Mydia.Library.Structs.FileMetadata
-  alias Mydia.Library.Structs.Quality
   alias Mydia.Media.{AudioLanguagePolicy, Episode, MediaItem}
   alias Mydia.Metadata.LanguageCode
   alias Mydia.Repo
-  alias Mydia.Search
-  alias Mydia.Search.SearchBackoff
   alias Mydia.Settings.QualityProfile
-  alias Mydia.Upgrades.{Comparator, FileLanguages, Reasons}
-
-  # Over-fetch factor. Most candidate rows will already be above cutoff, so
-  # fetching exactly `limit` rows would routinely return a near-empty batch.
-  @overfetch 5
-
-  # A resource whose language search has failed for this long stops being
-  # searched. A dub that has not appeared in three months is not arriving on
-  # the next daily sweep, and every search for it costs an indexer query.
-  @language_give_up_days 90
-
-  @doc """
-  Returns up to `limit` below-cutoff movies, ordered by staleness.
-
-  One movie costs exactly one search, so `limit` doubles as a search-cost
-  ceiling here: the result is truncated to `limit` after scoring.
-  """
-  @spec eligible_movies(pos_integer()) :: [map()]
-  def eligible_movies(limit) when is_integer(limit) and limit > 0 do
-    MediaItem
-    |> where([m], m.type == "movie" and m.monitored == true)
-    |> where([m], m.id in subquery(analyzed_movie_ids()))
-    |> where([m], m.id not in subquery(occupying_media_item_ids()))
-    |> where([m], m.id not in subquery(backed_off_ids("movie_upgrade")))
-    |> order_by([m], asc_nulls_first: m.last_upgrade_check_at)
-    |> limit(^(limit * @overfetch))
-    |> preload(media_files: ^analyzed_files_query())
-    |> Repo.all()
-    |> Enum.flat_map(&movie_candidate/1)
-    |> Enum.take(limit)
-  end
-
-  @doc """
-  Returns below-cutoff episodes, ordered by staleness.
-
-  Unlike `eligible_movies/1`, `limit` is **not** a cap on the number of
-  results — it is not the same kind of budget. A season pack can turn many
-  episodes into a single search, so item count and search count diverge;
-  callers that need to cap actual search cost must do so themselves after
-  grouping episodes by season (see `Mydia.Jobs.UpgradeSweep`).
-
-  Truncating the result list to `limit` would risk cutting a season's
-  below-cutoff episodes off mid-group, corrupting the percentage
-  `Mydia.Jobs.TVShowSearch.should_prefer_season_pack?/3` computes: a season
-  that would clear the 70% pack threshold in full could fall short of it
-  when only a partial, arbitrarily-truncated slice of its episodes is
-  visible. So `limit` only sizes the SQL-layer over-fetch page
-  (`limit * #{@overfetch}` raw episode rows scanned before below-cutoff
-  filtering, generous enough that whole seasons normally stay together) —
-  every below-cutoff episode found within that page is returned.
-
-  Excludes on the `"episode_upgrade"` backoff bucket, not `"episode"` - that
-  bucket is written by `TVShowSearch`'s missing-file search paths, which
-  only ever search episodes *without* a file. An episode's file-presence
-  state changes over time (imported, then later trashed), so a stale
-  `"episode"` backoff row from before this episode had a file must not
-  suppress its upgrade eligibility, and vice versa. See
-  `eligible_movies/1`'s identical namespacing for movies.
-
-  `occupying_episode_ids/0` cannot see a season-pack download - it carries
-  `media_item_id` plus `metadata.season_pack` and no `episode_id` - so the
-  result is additionally filtered through
-  `Mydia.Downloads.Queue.reject_episodes_in_active_season_packs/1`, the same
-  helper the missing-file path uses. Without it, an episode inside an
-  in-flight pack upgrade keeps generating searches every day, and once the
-  season drops below the 70% pack threshold it generates individual grabs
-  that succeed, because `check_for_active_download/4`'s `episode_id` arm
-  cannot see the pack either.
-  """
-  @spec eligible_episodes(pos_integer()) :: [map()]
-  def eligible_episodes(limit) when is_integer(limit) and limit > 0 do
-    Episode
-    |> join(:inner, [e], m in assoc(e, :media_item))
-    |> where([e, m], e.monitored == true and m.monitored == true)
-    |> where([e, _m], e.id in subquery(analyzed_episode_ids()))
-    |> where([e, _m], e.id not in subquery(occupying_episode_ids()))
-    |> where([e, _m], e.id not in subquery(backed_off_ids("episode_upgrade")))
-    |> order_by([e, _m], asc_nulls_first: e.last_upgrade_check_at)
-    |> limit(^(limit * @overfetch))
-    |> preload([_e, _m], [:media_item, media_files: ^analyzed_files_query()])
-    |> Repo.all()
-    |> Queue.reject_episodes_in_active_season_packs()
-    |> Enum.flat_map(&episode_candidate/1)
-  end
+  alias Mydia.Upgrades.{Comparator, FileLanguages}
 
   @doc """
   The audio language policy the upgrade pipeline judges `media_item` by.
@@ -165,249 +78,10 @@ defmodule Mydia.Upgrades do
   end
 
   @doc """
-  Returns up to `limit` movies whose current file misses the preferred audio
-  language, ordered by `last_language_check_at`.
-
-  "Current file" is the one the quality path upgrades, the best-scoring
-  analyzed file, so a search carrying both reasons targets one file. A gap is
-  `FileLanguages.gap?/2` under `upgrade_policy/2`.
-
-  Reads a page of `limit * #{@overfetch}` movies and stamps every one without a
-  gap, so the scan walks the library instead of re-reading the same stale page
-  each day. Candidates are left unstamped for `Mydia.Jobs.UpgradeSweep`, which
-  stamps the ones it searches.
-
-  Independent of `upgrades_allowed` and the cutoff: a file can be good enough
-  on quality and still be in the wrong language. It still needs a resolvable
-  quality profile, because picking the current file scores against one.
-  Excluded while `"movie_language_upgrade"` is backing off, and for good once
-  that bucket's first failure is #{@language_give_up_days} days old.
-
-  ## Options
-
-    * `:media_item_id` - scan only this item
-  """
-  @spec language_eligible_movies(pos_integer(), keyword()) :: [map()]
-  def language_eligible_movies(limit, opts \\ []) when is_integer(limit) and limit > 0 do
-    bucket = Reasons.bucket(:movie, :language)
-
-    MediaItem
-    |> where([m], m.type == "movie" and m.monitored == true)
-    |> where([m], m.id in subquery(analyzed_movie_ids()))
-    |> where([m], m.id not in subquery(occupying_media_item_ids()))
-    |> where([m], m.id not in subquery(backed_off_ids(bucket)))
-    |> where([m], m.id not in subquery(given_up_ids(bucket)))
-    |> scope_movies(Keyword.get(opts, :media_item_id))
-    |> order_by([m], asc_nulls_first: m.last_language_check_at)
-    |> limit(^(limit * @overfetch))
-    |> preload([:quality_profile, media_files: ^analyzed_files_query()])
-    |> Repo.all()
-    |> split_language_gaps(&movie_language_candidate/1, :movie)
-    |> Enum.take(limit)
-  end
-
-  @doc """
-  Returns episodes whose current file misses the preferred audio language,
-  ordered by `last_language_check_at`.
-
-  Like `eligible_episodes/1`, `limit` only sizes the over-fetch page and the
-  result is not truncated, so a season's episodes stay together for the
-  season-pack decision in `Mydia.Jobs.UpgradeSweep`. Stamping, give-up and
-  options follow `language_eligible_movies/2`, with the
-  `"episode_language_upgrade"` bucket. Episodes inside an active season-pack
-  download are dropped, for the reason `eligible_episodes/1` gives.
-  """
-  @spec language_eligible_episodes(pos_integer(), keyword()) :: [map()]
-  def language_eligible_episodes(limit, opts \\ []) when is_integer(limit) and limit > 0 do
-    bucket = Reasons.bucket(:episode, :language)
-
-    Episode
-    |> join(:inner, [e], m in assoc(e, :media_item))
-    |> where([e, m], e.monitored == true and m.monitored == true)
-    |> where([e, _m], e.id in subquery(analyzed_episode_ids()))
-    |> where([e, _m], e.id not in subquery(occupying_episode_ids()))
-    |> where([e, _m], e.id not in subquery(backed_off_ids(bucket)))
-    |> where([e, _m], e.id not in subquery(given_up_ids(bucket)))
-    |> scope_episodes(Keyword.get(opts, :media_item_id))
-    |> order_by([e, _m], asc_nulls_first: e.last_language_check_at)
-    |> limit(^(limit * @overfetch))
-    |> preload([_e, _m], media_item: :quality_profile, media_files: ^analyzed_files_query())
-    |> Repo.all()
-    |> Queue.reject_episodes_in_active_season_packs()
-    |> split_language_gaps(&episode_language_candidate/1, :episode)
-  end
-
-  @doc """
-  Merges quality and language candidates into one list with one entry per
-  `key_fun` value, whose `:reasons` holds every reason that found it.
-
-  The lists are interleaved before merging, so when both outgrow a caller's
-  budget, `Enum.take/2` gives each reason about half of it and a library full
-  of below-cutoff files cannot starve the language scan. Entries without
-  `:reasons` count as quality candidates.
-  """
-  @spec merge_candidates([map()], [map()], (map() -> term())) :: [map()]
-  def merge_candidates(quality, language, key_fun) do
-    {keys, by_key} =
-      quality
-      |> Enum.map(&Map.put_new(&1, :reasons, [:quality]))
-      |> interleave(language)
-      |> Enum.reduce({[], %{}}, fn candidate, {keys, by_key} ->
-        key = key_fun.(candidate)
-
-        case by_key do
-          %{^key => existing} ->
-            reasons = Enum.uniq(existing.reasons ++ candidate.reasons)
-            {keys, Map.put(by_key, key, %{existing | reasons: reasons})}
-
-          _ ->
-            {[key | keys], Map.put(by_key, key, candidate)}
-        end
-      end)
-
-    keys |> Enum.reverse() |> Enum.map(&Map.fetch!(by_key, &1))
-  end
-
-  @doc """
-  Whether `reason`'s backoff bucket for `kind` lets `resource_id` be searched
-  now: not backing off and, for `:language`, not given up. Pass
-  `season_number:` for `:season`.
-  """
-  @spec bucket_open?(Reasons.kind(), Reasons.reason(), binary(), keyword()) :: boolean()
-  def bucket_open?(kind, reason, resource_id, opts \\ []) do
-    bucket = Reasons.bucket(kind, reason)
-
-    Search.eligible?(bucket, resource_id, opts) and
-      not (reason == :language and given_up?(bucket, resource_id, opts))
-  end
-
-  @doc "Stamps `last_language_check_at` on the given movies or episodes."
-  @spec stamp_language_checked(:movie | :episode, [binary()]) :: {non_neg_integer(), nil}
-  def stamp_language_checked(_type, []), do: {0, nil}
-
-  def stamp_language_checked(type, ids) when type in [:movie, :episode] and is_list(ids) do
-    schema = if type == :movie, do: MediaItem, else: Episode
-
-    schema
-    |> where([row], row.id in ^ids)
-    |> Repo.update_all(
-      set: [last_language_check_at: DateTime.utc_now() |> DateTime.truncate(:second)]
-    )
-  end
-
-  @doc """
-  Follows a change to a media item's audio language override, saved or
-  cleared.
-
-  Forgets the item's language checks and language backoff, including its
-  episodes and seasons, so the new preference is judged at once instead of
-  after the old one's backoff and give-up clock run out, then enqueues a
-  language sweep scoped to the item. Quality stamps and quality backoff stay:
-  the override says nothing about quality.
-  """
-  @spec audio_preference_changed(MediaItem.t()) :: :ok
-  def audio_preference_changed(%MediaItem{id: media_item_id}) do
-    episode_ids = from(e in Episode, where: e.media_item_id == ^media_item_id, select: e.id)
-
-    MediaItem
-    |> where([m], m.id == ^media_item_id)
-    |> Repo.update_all(set: [last_language_check_at: nil])
-
-    Episode
-    |> where([e], e.media_item_id == ^media_item_id)
-    |> Repo.update_all(set: [last_language_check_at: nil])
-
-    item_buckets = [Reasons.bucket(:movie, :language), Reasons.bucket(:season, :language)]
-
-    SearchBackoff
-    |> where([b], b.resource_type in ^item_buckets and b.resource_id == ^media_item_id)
-    |> Repo.delete_all()
-
-    SearchBackoff
-    |> where([b], b.resource_type == ^Reasons.bucket(:episode, :language))
-    |> where([b], b.resource_id in subquery(episode_ids))
-    |> Repo.delete_all()
-
-    UpgradeSweep.enqueue_for_item(media_item_id)
-  end
-
-  @doc """
-  Filters candidate search results down to the ones `Comparator.upgrade?/6`
-  accepts as a replacement for `file`, the sole authority on that question.
-  Shared between `MovieSearch` and the TV upgrade search paths: only
-  `media_type` (`:movie` or `:episode`) differs between callers.
-
-  `opts` carries `:audio_policy` and `:reasons` through to the Comparator, and
-  each result's audio languages are detected from its title against the
-  policy's original language. With no opts this is the quality filter alone.
-
-  A candidate whose release title never parsed into a `%Quality{}` struct
-  (e.g. `result.quality` is `nil`) is dropped defensively rather than passed
-  to the Comparator, which requires one.
-  """
-  @spec filter_candidates(
-          [SearchResult.t()],
-          MediaFile.t(),
-          QualityProfile.t(),
-          :movie | :episode,
-          keyword()
-        ) :: [SearchResult.t()]
-  def filter_candidates(
-        results,
-        %MediaFile{} = file,
-        %QualityProfile{} = profile,
-        media_type,
-        opts \\ []
-      )
-      when is_list(results) and media_type in [:movie, :episode] do
-    Enum.filter(results, &match?({:ok, _}, evaluate(&1, file, profile, media_type, opts)))
-  end
-
-  @doc """
-  Why `result` qualifies as a replacement for `file`: `:language` when it wins
-  on audio language, `:quality` otherwise. Recorded on the grab as
-  `"upgrade_reason"`. Takes the same `opts` as `filter_candidates/5`.
-  """
-  @spec upgrade_reason(
-          SearchResult.t(),
-          MediaFile.t(),
-          QualityProfile.t(),
-          :movie | :episode,
-          keyword()
-        ) :: :language | :quality
-  def upgrade_reason(
-        result,
-        %MediaFile{} = file,
-        %QualityProfile{} = profile,
-        media_type,
-        opts \\ []
-      ) do
-    case evaluate(result, file, profile, media_type, opts) do
-      {:ok, %{reason: :language}} -> :language
-      _ -> :quality
-    end
-  end
-
-  defp evaluate(%{quality: %Quality{} = quality} = result, file, profile, media_type, opts) do
-    policy = Keyword.get(opts, :audio_policy)
-
-    comparator_opts = [
-      audio_policy: policy,
-      candidate_languages:
-        policy && ReleaseLanguages.detect(result.title, policy.original_language),
-      reasons: Keyword.get(opts, :reasons, [:quality])
-    ]
-
-    Comparator.upgrade?(file, quality, result.size, profile, media_type, comparator_opts)
-  end
-
-  defp evaluate(_result, _file, _profile, _media_type, _opts), do: {:error, :unparsed}
-
-  @doc """
   Returns the id of the current best analyzed, untrashed file for a movie
   (`media_item_id`) or an episode (`episode_id`) — the same "current file"
-  definition `eligible_movies/1` and `eligible_episodes/1` use everywhere
-  else, scored against the parent show's resolved quality profile.
+  definition `finalize_upgrade/1` uses, scored against the parent show's
+  resolved quality profile.
 
   Exactly one of the two arguments is expected to be non-nil; the id-less
   side is ignored. Returns `nil` when there is nothing scorable: no file at
@@ -444,25 +118,6 @@ defmodule Mydia.Upgrades do
   end
 
   def current_best_file_id(_media_item_id, _episode_id), do: nil
-
-  @spec stamp_checked(:movie | :episode, [binary()]) :: {non_neg_integer(), nil}
-  def stamp_checked(_type, []), do: {0, nil}
-
-  def stamp_checked(:movie, ids) when is_list(ids) do
-    now = DateTime.utc_now() |> DateTime.truncate(:second)
-
-    MediaItem
-    |> where([m], m.id in ^ids)
-    |> Repo.update_all(set: [last_upgrade_check_at: now])
-  end
-
-  def stamp_checked(:episode, ids) when is_list(ids) do
-    now = DateTime.utc_now() |> DateTime.truncate(:second)
-
-    Episode
-    |> where([e], e.id in ^ids)
-    |> Repo.update_all(set: [last_upgrade_check_at: now])
-  end
 
   @doc """
   Resolves the outcome of a completed automatic-upgrade import (Task 10).
@@ -940,113 +595,6 @@ defmodule Mydia.Upgrades do
 
   defp download_id_for(%MediaFile{}), do: nil
 
-  defp movie_candidate(%MediaItem{} = item) do
-    with profile when not is_nil(profile) <- QualityProfileResolver.resolve(item),
-         {file, score} <- best_file(item.media_files, profile, :movie),
-         true <- Comparator.below_cutoff?(file, profile, :movie) do
-      [%{media_item: item, media_file: file, profile: profile, score: score}]
-    else
-      _ -> []
-    end
-  end
-
-  defp episode_candidate(%Episode{} = episode) do
-    with profile when not is_nil(profile) <- QualityProfileResolver.resolve(episode.media_item),
-         {file, score} <- best_file(episode.media_files, profile, :episode),
-         true <- Comparator.below_cutoff?(file, profile, :episode) do
-      [%{episode: episode, media_file: file, profile: profile, score: score}]
-    else
-      _ -> []
-    end
-  end
-
-  # Candidates keep their place at the front of the staleness order; every
-  # other scanned row is stamped so the next run reads further in.
-  defp split_language_gaps(rows, candidate_fun, type) do
-    {candidates, clean_ids} =
-      Enum.reduce(rows, {[], []}, fn row, {candidates, clean_ids} ->
-        case candidate_fun.(row) do
-          [candidate] -> {[candidate | candidates], clean_ids}
-          [] -> {candidates, [row.id | clean_ids]}
-        end
-      end)
-
-    stamp_language_checked(type, clean_ids)
-    Enum.reverse(candidates)
-  end
-
-  defp movie_language_candidate(%MediaItem{} = item) do
-    case language_gap(item, item.media_files, :movie) do
-      {:gap, file, profile, score} ->
-        [
-          %{
-            media_item: item,
-            media_file: file,
-            profile: profile,
-            score: score,
-            reasons: [:language]
-          }
-        ]
-
-      :none ->
-        []
-    end
-  end
-
-  defp episode_language_candidate(%Episode{} = episode) do
-    case language_gap(episode.media_item, episode.media_files, :episode) do
-      {:gap, file, profile, score} ->
-        [
-          %{
-            episode: episode,
-            media_file: file,
-            profile: profile,
-            score: score,
-            reasons: [:language]
-          }
-        ]
-
-      :none ->
-        []
-    end
-  end
-
-  defp language_gap(%MediaItem{} = media_item, files, media_type) do
-    with profile when not is_nil(profile) <- QualityProfileResolver.resolve(media_item),
-         {file, score} <- best_file(files, profile, media_type),
-         policy = upgrade_policy(media_item),
-         true <- FileLanguages.gap?(policy, FileLanguages.detect(file)) do
-      {:gap, file, profile, score}
-    else
-      _ -> :none
-    end
-  end
-
-  defp scope_movies(query, nil), do: query
-  defp scope_movies(query, media_item_id), do: where(query, [m], m.id == ^media_item_id)
-
-  defp scope_episodes(query, nil), do: query
-
-  defp scope_episodes(query, media_item_id),
-    do: where(query, [e, _m], e.media_item_id == ^media_item_id)
-
-  defp interleave([], rest), do: rest
-  defp interleave(rest, []), do: rest
-
-  defp interleave([first | firsts], [second | seconds]),
-    do: [first, second | interleave(firsts, seconds)]
-
-  defp given_up?(bucket, resource_id, opts) do
-    case Search.get_backoff(bucket, resource_id, opts) do
-      %SearchBackoff{first_failed_at: %DateTime{} = first_failed_at} ->
-        DateTime.diff(DateTime.utc_now(), first_failed_at, :second) >
-          @language_give_up_days * 86_400
-
-      _ ->
-        false
-    end
-  end
-
   # "The current file" for the whole feature: the highest-scoring analyzed
   # untrashed file. Unanalyzed files are filtered out by the preload query
   # before scoring, never scored and discarded. The winning score is
@@ -1085,69 +633,5 @@ defmodule Mydia.Upgrades do
     analyzed_files_query()
     |> where([f], f.episode_id == ^episode_id)
     |> Repo.all()
-  end
-
-  # SQL-level narrowing to items that even have a scorable file, so an
-  # unanalyzed item (fresh off a large import, before background analysis
-  # catches up) never consumes a slot in the `@overfetch` page.
-  defp analyzed_movie_ids do
-    # is_nil(extra_kind), same reasoning as analyzed_files_query/0 above.
-    MediaFile
-    |> where(
-      [f],
-      is_nil(f.trashed_at) and is_nil(f.extra_kind) and not is_nil(f.analyzed_at) and
-        not is_nil(f.media_item_id)
-    )
-    |> select([f], f.media_item_id)
-    |> distinct(true)
-  end
-
-  defp analyzed_episode_ids do
-    # is_nil(extra_kind), same reasoning as analyzed_files_query/0 above: a
-    # scanner-flagged trailer must not be scored and grabbed as an "upgrade"
-    # of the episode it accompanies.
-    MediaFile
-    |> where(
-      [f],
-      is_nil(f.trashed_at) and is_nil(f.extra_kind) and not is_nil(f.analyzed_at) and
-        not is_nil(f.episode_id)
-    )
-    |> select([f], f.episode_id)
-    |> distinct(true)
-  end
-
-  defp occupying_media_item_ids do
-    Download.occupying()
-    |> where([d], not is_nil(d.media_item_id))
-    |> select([d], d.media_item_id)
-    |> distinct(true)
-  end
-
-  defp occupying_episode_ids do
-    Download.occupying()
-    |> where([d], not is_nil(d.episode_id))
-    |> select([d], d.episode_id)
-    |> distinct(true)
-  end
-
-  defp backed_off_ids(resource_type) do
-    now = DateTime.utc_now()
-
-    SearchBackoff
-    |> where([b], b.resource_type == ^resource_type)
-    |> where([b], not is_nil(b.next_eligible_at) and b.next_eligible_at > ^now)
-    |> select([b], b.resource_id)
-  end
-
-  defp given_up_ids(resource_type) do
-    cutoff =
-      DateTime.utc_now()
-      |> DateTime.truncate(:second)
-      |> DateTime.add(-@language_give_up_days * 86_400, :second)
-
-    SearchBackoff
-    |> where([b], b.resource_type == ^resource_type)
-    |> where([b], not is_nil(b.first_failed_at) and b.first_failed_at < ^cutoff)
-    |> select([b], b.resource_id)
   end
 end

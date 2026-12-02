@@ -22,9 +22,13 @@ defmodule Mydia.Media.MonitoringPreviewTest do
   defp future, do: Date.add(Date.utc_today(), 30)
 
   describe "monitoring_preview/1" do
+    test "there is no preset for episodes that already have files" do
+      refute :existing in Media.monitoring_presets()
+    end
+
     test "an empty show previews zero for every preset" do
       assert Media.monitoring_preview([]) ==
-               %{all: 0, missing: 0, existing: 0, future: 0, none: 0}
+               %{all: 0, missing: 0, future: 0, none: 0}
     end
 
     test "a show with no future episodes previews zero for :future" do
@@ -35,7 +39,6 @@ defmodule Mydia.Media.MonitoringPreviewTest do
       assert preview.future == 0
       assert preview.all == 3
       assert preview.missing == 2
-      assert preview.existing == 1
       assert preview.none == 0
     end
 
@@ -43,7 +46,7 @@ defmodule Mydia.Media.MonitoringPreviewTest do
       episodes = [ep(1, file?: true), ep(1, file?: true)]
 
       assert Media.monitoring_preview(episodes) ==
-               %{all: 2, missing: 0, existing: 2, future: 0, none: 0}
+               %{all: 2, missing: 0, future: 0, none: 0}
     end
 
     test "a mixed show counts each preset, never sweeping in specials" do
@@ -56,7 +59,7 @@ defmodule Mydia.Media.MonitoringPreviewTest do
       ]
 
       assert Media.monitoring_preview(episodes) ==
-               %{all: 4, missing: 3, existing: 1, future: 1, none: 0}
+               %{all: 4, missing: 3, future: 1, none: 0}
     end
 
     test "each preset's preview count matches what applying it monitors" do
@@ -87,8 +90,7 @@ defmodule Mydia.Media.MonitoringPreviewTest do
       )
 
       # Aired, and its only file is in the trash: it has no file as far as
-      # both the menu and the apply are concerned, so it counts as missing,
-      # never as existing.
+      # both the menu and the apply are concerned, so it counts as missing.
       trashed_only =
         episode_fixture(
           media_item_id: media_item.id,
@@ -111,8 +113,7 @@ defmodule Mydia.Media.MonitoringPreviewTest do
 
       preview = Media.monitoring_preview(load.())
 
-      assert preview.existing == 1, "the trashed file counted as existing in the preview"
-      assert preview.missing == 3
+      assert preview.missing == 3, "the trashed file counted as a file in the preview"
 
       for preset <- Media.monitoring_presets() do
         {:ok, _} = Media.apply_episode_monitoring(media_item, preset)
@@ -121,9 +122,9 @@ defmodule Mydia.Media.MonitoringPreviewTest do
         assert preview[preset] == length(monitored),
                "#{preset}: preview #{preview[preset]}, applied #{length(monitored)}"
 
-        if preset == :existing do
-          refute trashed_only.id in Enum.map(monitored, & &1.id),
-                 "apply counted the trashed file as existing"
+        if preset == :missing do
+          assert trashed_only.id in Enum.map(monitored, & &1.id),
+                 "apply counted the trashed file as a file"
         end
       end
     end

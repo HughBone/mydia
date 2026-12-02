@@ -27,9 +27,6 @@ defmodule MydiaWeb.MediaLive.Show.Components do
   attr :target_library, :map, default: nil
   attr :target_reason, :atom, default: nil
   attr :target_library_candidates, :list, default: []
-  attr :is_favorite, :boolean, default: false
-  attr :item_collections, :list, default: []
-  attr :user_collections, :list, default: []
   attr :can_update_media, :boolean, default: false
 
   def hero_section(assigns) do
@@ -62,6 +59,10 @@ defmodule MydiaWeb.MediaLive.Show.Components do
               phx-click="auto_search_download"
               class="btn btn-primary"
               disabled={@auto_searching || !can_auto_search?(@media_item)}
+              title={
+                if !can_auto_search?(@media_item),
+                  do: gettext("Already downloaded. Use Manual to pick a replacement.")
+              }
             >
               <%= if @auto_searching do %>
                 <span class="loading loading-spinner loading-sm"></span> {gettext("Searching...")}
@@ -88,46 +89,6 @@ defmodule MydiaWeb.MediaLive.Show.Components do
                 "Find file on disk"
               )}
             </button>
-
-            <%!-- Favorite and Collection actions --%>
-            <button
-              type="button"
-              phx-click="toggle_favorite"
-              class={[
-                "btn",
-                @is_favorite && "btn-error",
-                !@is_favorite && "btn-outline"
-              ]}
-              title={
-                if @is_favorite,
-                  do: gettext("Remove from Favorites"),
-                  else: gettext("Add to Favorites")
-              }
-            >
-              <.icon
-                name={if @is_favorite, do: "hero-heart-solid", else: "hero-heart"}
-                class="w-5 h-5"
-              />
-              <span class="hidden sm:inline">
-                {if @is_favorite, do: gettext("Favorited"), else: gettext("Favorite")}
-              </span>
-            </button>
-
-            <%!-- Opens a page-level modal (PickerModals.add_to_collection_modal/1) rather
-                than an anchored dropdown, because this button lives inside the
-                hero column's overflow-y-auto wrapper (see the note at the top
-                of this function), which clips a `.dropdown-content` menu the
-                moment its content is taller than the column's remaining
-                headroom. Confirmed by measuring the real page: see the
-                UI polish fix wave report. --%>
-            <button
-              type="button"
-              phx-click="open_add_to_collection_modal"
-              class="btn btn-outline w-full"
-            >
-              <.icon name="hero-folder-plus" class="w-5 h-5" />
-              <span class="hidden sm:inline">{gettext("Collection")}</span>
-            </button>
           </div>
 
           <%!-- Secondary actions --%>
@@ -145,8 +106,7 @@ defmodule MydiaWeb.MediaLive.Show.Components do
           <div class="rounded-box bg-base-200/50 p-2 space-y-1 mt-3">
             <%!-- Quality Profile. A button opening a page-level modal
                 (PickerModals.quality_profile_modal/1) rather than an anchored
-                dropdown, for the same reason as the Collection button above:
-                the hero column's overflow-y-auto wrapper clips a
+                dropdown: the hero column's overflow-y-auto wrapper clips a
                 `.dropdown-content` list once it runs past the column's
                 remaining headroom, which a real quality-profile list (a
                 handful of profiles) reliably does. Measured, not assumed:

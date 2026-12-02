@@ -17,7 +17,6 @@ defmodule MydiaWeb.MediaLive.Index.RememberedListing do
   # The key a page's sort and filters are saved under.
   defp page(%{assigns: %{page_key: {:movies, _id}}}), do: "movies"
   defp page(%{assigns: %{page_key: {:tv_shows, _id}}}), do: "tv_shows"
-  defp page(%{assigns: %{page_key: {:section, id}}}), do: "section:" <> id
 
   @doc """
   Entering a page whose URL sets no sort or filter starts from the ones the

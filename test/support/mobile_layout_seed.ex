@@ -11,7 +11,6 @@ defmodule MydiaWeb.MobileLayoutSeed do
 
   alias Mydia.{
     AccountsFixtures,
-    CollectionsFixtures,
     DownloadsFixtures,
     MediaFixtures,
     Repo,
@@ -53,11 +52,8 @@ defmodule MydiaWeb.MobileLayoutSeed do
 
   @doc """
   Inserts the awkward data and returns the ids the manifest builds URLs from.
-
-  The collection and the smart collection (the "section") belong to `admin`,
-  the user the sweep logs in as, because collections are per user.
   """
-  def insert!(admin) do
+  def insert!(_admin) do
     # The Issues tab suggests a path mapping by walking every mount that shares
     # a top-level directory with a library path. The fixture's default library
     # paths sit under System.tmp_dir!(), which is a real mount on some hosts,
@@ -101,21 +97,7 @@ defmodule MydiaWeb.MobileLayoutSeed do
     seed_downloads()
     seed_admin_rows()
 
-    collection =
-      CollectionsFixtures.collection_fixture(%{
-        user: admin,
-        name: "A Collection With A Long Fictional Name For Wrapping"
-      })
-
-    CollectionsFixtures.collection_item_fixture(%{collection: collection, media_item: movie})
-
-    section =
-      CollectionsFixtures.smart_collection_fixture(%{
-        user: admin,
-        name: "A Smart Collection With A Long Fictional Name For Wrapping"
-      })
-
-    %{movie: movie.id, show: show.id, collection: collection.id, section: section.id}
+    %{movie: movie.id, show: show.id}
   end
 
   # One download per Issues kind, matching downloads_issues_mobile_test.exs.

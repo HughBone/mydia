@@ -337,9 +337,6 @@ config :mydia, Oban,
        # Ask the relay for the newest Mydia release weekly. The job spreads the
        # actual check across the following day.
        {"0 6 * * 1", Mydia.Jobs.UpdateCheck},
-       # Look for quality upgrades to existing files daily at 1 AM. Deliberately
-       # slower than the missing-file searches: this can touch the whole library.
-       {"0 1 * * *", Mydia.Jobs.UpgradeSweep},
        # Advance aggregate library revisions after UTC air-date transitions.
        {"5 0 * * *", Mydia.Jobs.LibraryRevisionClock}
      ]}
@@ -361,14 +358,6 @@ config :mydia, :event_retention_days, 90
 # MYDIA_TRASH_DIR to collect every library's trash in one directory instead;
 # it must be outside all of your library paths.
 config :mydia, :trash_dir, nil
-
-# Automatic quality upgrade sweep configuration (see Mydia.Jobs.UpgradeSweep)
-# lives entirely in the layered runtime config (lib/mydia/config/schema.ex,
-# the :upgrades embed) rather than here — the job reads through
-# Mydia.Config.get().upgrades so env/DB overrides actually take effect. See
-# Mydia.Config.Schema.Upgrades for the defaults (sweep_enabled: true,
-# sweep_batch_size: 50) and lib/mydia/config/loader.ex for the
-# UPGRADE_SWEEP_ENABLED / UPGRADE_SWEEP_BATCH_SIZE env vars.
 
 # Episode monitor search limits
 # Prevents excessive API usage that exhausts indexer quotas

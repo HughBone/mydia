@@ -1301,11 +1301,12 @@ defmodule Mydia.MediaTest do
       presets = Media.monitoring_presets()
       assert :all in presets
       assert :missing in presets
-      # :existing is what leaves the Upgrades sweep something to act on.
-      assert :existing in presets
+      # Monitoring only fetches what is missing, so there is no preset for
+      # episodes that already have files.
+      refute :existing in presets
       assert :future in presets
       assert :none in presets
-      assert length(presets) == 5
+      assert length(presets) == 4
     end
 
     # Movie invalid-type covered by media_items "apply_episode_monitoring/2 returns an error for movies"

@@ -1,6 +1,5 @@
 defmodule MydiaWeb.MediaLive.Index do
   use MydiaWeb, :live_view
-  alias Mydia.Accounts
   alias Mydia.Accounts.PosterFields
   alias Mydia.Media
   alias Mydia.Media.AvailabilityStatus
@@ -9,9 +8,6 @@ defmodule MydiaWeb.MediaLive.Index do
   alias Mydia.Media.LibraryRow
   alias Mydia.Media.ShowStatus
   alias Mydia.Settings
-  alias Mydia.Collections
-  alias Mydia.Collections.Collection
-  alias Mydia.Collections.SmartRules
   alias Mydia.Search
   alias Mydia.Settings.LibraryPath
   alias MydiaWeb.Live.Authorization
@@ -36,16 +32,11 @@ defmodule MydiaWeb.MediaLive.Index do
 
   import MydiaWeb.GridDensityComponents
   import MydiaWeb.MediaLive.Index.AlphaJumpComponents
-  import MydiaWeb.MediaLive.Index.SectionComponents
   import MydiaWeb.MediaLive.Index.SelectionComponents
 
   require Logger
 
   @auto_search_confirm_threshold 50
-
-  # Ten is enough anime to be a nuisance in a mixed list and few enough that a
-  # library with a handful of stray titles is left alone.
-  @anime_nudge_threshold 10
 
   # Library path types that can hold each page's media, from LibraryPath's own
   # movie/series type lists so a third type never has to be kept in sync here.
@@ -83,16 +74,6 @@ defmodule MydiaWeb.MediaLive.Index do
      |> assign(:scanning, false)
      |> assign(:scan_result, nil)
      |> assign(:scan_progress, nil)
-     |> assign(:section, nil)
-     |> assign(:section_owned?, false)
-     |> assign(:section_query, nil)
-     |> assign(:section_error, false)
-     |> assign(:show_section_settings, false)
-     |> assign(:section_form, nil)
-     |> assign(:section_exclusive_eligible, false)
-     |> assign(:show_anime_nudge, false)
-     |> assign(:show_add_to_collection_modal, false)
-     |> assign(:user_collections, [])
      |> assign(:all_visible_ids, MapSet.new())
      |> assign(:total_size, 0)
      |> assign(:description_match_start_id, nil)
@@ -100,13 +81,13 @@ defmodule MydiaWeb.MediaLive.Index do
   end
 
   @impl true
-  # /movies, /tv and /sections/:id share this process across live navigation.
-  # The page itself (title, library options, section rules) is only set up
+  # /movies and /tv share this process across live navigation.
+  # The page itself (title, library options) is only set up
   # when the route changes; a patch that only changes the URL's listing state,
   # including load_more's own `shown` patch, goes straight to the listing.
   def handle_params(params, url, socket) do
     page_key = {socket.assigns.live_action, params["id"]}
-    # The page's own path (/movies, /tv, /sections/:id), for listing patches.
+    # The page's own path (/movies or /tv), for listing patches.
     socket = assign(socket, :listing_base_path, URI.parse(url).path)
 
     socket =
@@ -133,7 +114,6 @@ defmodule MydiaWeb.MediaLive.Index do
     socket
     |> assign(:page_title, gettext("Movies"))
     |> assign(:filter_type, "movie")
-    |> assign(:show_anime_nudge, anime_nudge?(socket))
     |> assign_library_options(:movies)
   end
 
@@ -141,70 +121,7 @@ defmodule MydiaWeb.MediaLive.Index do
     socket
     |> assign(:page_title, gettext("TV Shows"))
     |> assign(:filter_type, "tv_show")
-    |> assign(:show_anime_nudge, anime_nudge?(socket))
     |> assign_library_options(:tv_shows)
-  end
-
-  defp apply_action(socket, :section, %{"id" => id}) do
-    case Collections.get_collection(socket.assigns.current_user, id) do
-      %Collection{type: "smart"} = collection ->
-        socket
-        |> assign(:page_title, collection.name)
-        # mount/3 does not assign :filter_type; only :movies and :tv_shows do.
-        # The library scan handlers read it unguarded, and their existing
-        # {nil, _} clause is the right behaviour for a section. Likewise
-        # :library_options, which sections do not have.
-        |> assign(:filter_type, nil)
-        |> assign(:library_options, [])
-        |> assign(:section, collection)
-        |> assign(:section_owned?, collection.user_id == socket.assigns.current_user.id)
-        |> load_section(collection)
-
-      _not_found_or_not_smart ->
-        socket
-        |> put_flash(:error, gettext("That section is no longer available."))
-        |> push_navigate(to: ~p"/")
-    end
-  end
-
-  defp load_section(socket, collection) do
-    case SmartRules.query(collection.smart_rules || "{}") do
-      {:ok, query} ->
-        socket
-        |> assign(:section_query, query)
-        |> assign(:section_error, false)
-
-      {:error, reason} ->
-        Logger.warning("Section #{collection.id} has unusable rules: #{inspect(reason)}")
-
-        socket
-        |> assign(:section_query, nil)
-        |> assign(:section_error, true)
-        |> assign(:loading?, false)
-        |> assign(:media_items_empty?, true)
-        |> assign(:all_visible_ids, MapSet.new())
-        |> assign(:total_size, 0)
-        |> assign(:description_match_start_id, nil)
-        |> Window.reset()
-    end
-  end
-
-  defp anime_nudge?(socket) do
-    user = socket.assigns.current_user
-    anime = Enum.map(Mydia.Media.MediaCategory.anime_categories(), &Atom.to_string/1)
-    pinned = Collections.pinned_categories(socket.assigns[:sections] || [])
-
-    cond do
-      Accounts.anime_nudge_dismissed?(user) ->
-        false
-
-      Enum.any?(anime, &(&1 in pinned)) ->
-        false
-
-      true ->
-        Media.count_media_items(socket.assigns.current_scope, category_in: anime) >=
-          @anime_nudge_threshold
-    end
   end
 
   # Runtime-config entries carry a "runtime::" id that never appears on a file,
@@ -481,166 +398,8 @@ defmodule MydiaWeb.MediaLive.Index do
     with_media_permission(socket, :update, &batch_edit_selected(&1, params))
   end
 
-  def handle_event("show_add_to_collection", _params, socket) do
-    scope = socket.assigns.current_scope
-    user = scope.user
-    user_collections = Collections.list_collections(user, type: "manual", include_shared: false)
-
-    # Add item counts for each collection
-    user_collections_with_counts =
-      Enum.map(user_collections, fn collection ->
-        %{collection | item_count: Collections.item_count(scope, collection)}
-      end)
-
-    {:noreply,
-     socket
-     |> assign(:user_collections, user_collections_with_counts)
-     |> assign(:show_add_to_collection_modal, true)}
-  end
-
-  def handle_event("cancel_add_to_collection", _params, socket) do
-    {:noreply, assign(socket, :show_add_to_collection_modal, false)}
-  end
-
-  def handle_event("batch_add_to_collection", %{"collection-id" => collection_id}, socket) do
-    user = socket.assigns.current_scope.user
-    selected_ids = MapSet.to_list(socket.assigns.selected_ids)
-
-    case Collections.get_collection(user, collection_id) do
-      nil ->
-        {:noreply, put_flash(socket, :error, gettext("Collection not found"))}
-
-      collection ->
-        case Collections.add_items(collection, selected_ids) do
-          {:ok, count} ->
-            {:noreply,
-             socket
-             |> put_flash(
-               :info,
-               ngettext(
-                 "Added %{count} item to %{name}",
-                 "Added %{count} items to %{name}",
-                 count,
-                 name: collection.name
-               )
-             )
-             |> assign(:selection_mode, false)
-             |> assign(:selected_ids, MapSet.new())
-             |> assign(:show_add_to_collection_modal, false)}
-
-          {:error, :smart_collection} ->
-            {:noreply,
-             socket
-             |> put_flash(:error, gettext("Cannot add items to smart collections"))
-             |> assign(:show_add_to_collection_modal, false)}
-
-          {:error, _reason} ->
-            {:noreply,
-             socket
-             |> put_flash(:error, gettext("Failed to add to collection"))
-             |> assign(:show_add_to_collection_modal, false)}
-        end
-    end
-  end
-
   def handle_event("trigger_rescan", _params, socket) do
     with_media_permission(socket, :update, &LibraryActions.start_scan/1)
-  end
-
-  def handle_event("open_section_settings", _params, socket) do
-    with_section(socket, fn section ->
-      {:noreply,
-       socket
-       |> assign(:show_section_settings, true)
-       |> assign(:section_exclusive_eligible, Collections.exclusive_eligible?(section))
-       |> assign(
-         :section_form,
-         to_form(
-           %{
-             "name" => section.name,
-             "sidebar_icon" => section.sidebar_icon,
-             "exclusive" => section.exclusive
-           },
-           as: :section
-         )
-       )}
-    end)
-  end
-
-  def handle_event("close_section_settings", _params, socket) do
-    {:noreply, assign(socket, :show_section_settings, false)}
-  end
-
-  def handle_event("save_section", %{"section" => params}, socket) do
-    with_section(socket, fn section ->
-      user = socket.assigns.current_user
-
-      attrs = %{
-        name: params["name"],
-        sidebar_icon: params["sidebar_icon"],
-        exclusive: params["exclusive"] == "true" and Collections.exclusive_eligible?(section)
-      }
-
-      case Collections.update_collection(user, section, attrs) do
-        {:ok, updated} ->
-          {:noreply,
-           socket
-           |> assign(:section, updated)
-           |> assign(:page_title, updated.name)
-           |> assign(:show_section_settings, false)
-           |> MydiaWeb.Live.UserAuth.refresh_section_navigation()
-           |> put_flash(:info, gettext("Section updated"))}
-
-        {:error, _changeset} ->
-          {:noreply, put_flash(socket, :error, gettext("Could not update the section"))}
-      end
-    end)
-  end
-
-  def handle_event("unpin_section", _params, socket) do
-    with_section(socket, fn section ->
-      user = socket.assigns.current_user
-
-      case Collections.unpin_section(user, section) do
-        {:ok, _collection} ->
-          {:noreply,
-           socket
-           |> put_flash(:info, gettext("Section removed from the sidebar"))
-           |> push_navigate(to: ~p"/tv")}
-
-        {:error, _changeset} ->
-          {:noreply, put_flash(socket, :error, gettext("Could not remove the section"))}
-      end
-    end)
-  end
-
-  def handle_event("dismiss_anime_nudge", _params, socket) do
-    Accounts.dismiss_anime_nudge(socket.assigns.current_user)
-    {:noreply, assign(socket, :show_anime_nudge, false)}
-  end
-
-  def handle_event("accept_anime_nudge", _params, socket) do
-    user = socket.assigns.current_user
-    preset = Mydia.Collections.SectionPresets.get("anime")
-
-    with {:ok, collection} <-
-           Collections.create_collection(user, %{
-             name: preset.name,
-             type: "smart",
-             visibility: "private",
-             smart_rules: Jason.encode!(preset.rules)
-           }),
-         {:ok, pinned} <-
-           Collections.pin_section(user, collection,
-             sidebar_icon: preset.icon,
-             exclusive: preset.exclusive
-           ) do
-      Accounts.dismiss_anime_nudge(user)
-      {:noreply, push_navigate(socket, to: ~p"/sections/#{pinned.id}")}
-    else
-      {:error, _changeset} ->
-        {:noreply, put_flash(socket, :error, gettext("Could not create the Anime section"))}
-    end
   end
 
   @impl true
@@ -845,16 +604,6 @@ defmodule MydiaWeb.MediaLive.Index do
          socket
          |> put_flash(:error, gettext("Failed to update items"))
          |> assign(:show_batch_edit_modal, false)}
-    end
-  end
-
-  # Guards event handlers that only make sense on a section page. A
-  # hand-crafted client event fired from /movies or /tv, where @section is
-  # nil, would otherwise crash the socket instead of being a no-op.
-  defp with_section(socket, fun) do
-    case socket.assigns.section do
-      nil -> {:noreply, socket}
-      section -> fun.(section)
     end
   end
 

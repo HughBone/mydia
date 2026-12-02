@@ -72,7 +72,6 @@ defmodule MydiaWeb.LibrarySchema.EnumTypes do
   enum :episode_monitoring_preset do
     value(:all, description: "Every episode")
     value(:missing, description: "Episodes without a file")
-    value(:existing, description: "Episodes with a file")
     value(:future, description: "Episodes that have not aired")
     value(:none, description: "No episodes")
   end

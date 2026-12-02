@@ -16,8 +16,6 @@ defmodule MydiaWeb.PosterHoverUnclippedTest do
   import Mydia.MetadataCacheHelpers
   import MydiaWeb.AuthHelpers
 
-  alias Mydia.Collections
-
   setup %{conn: conn} do
     user = admin_user_fixture()
     %{conn: log_in_user(conn, user), user: user}
@@ -62,23 +60,6 @@ defmodule MydiaWeb.PosterHoverUnclippedTest do
     {:ok, view, _html} = live(conn, ~p"/")
 
     assert has_element?(view, "#recently-added-rail-item-#{movie.id}")
-    assert_posters_unclipped(render(view))
-  end
-
-  test "the collection grid card does not clip its poster", %{conn: conn, user: user} do
-    movie = media_item_fixture(%{type: "movie", title: "The Lantern Keeper"})
-
-    {:ok, collection} =
-      Collections.create_collection(user, %{
-        name: "Shelf",
-        type: "manual",
-        visibility: "private"
-      })
-
-    {:ok, _} = Collections.add_item(collection, movie.id)
-
-    {:ok, view, _html} = live(conn, ~p"/collections/#{collection.id}")
-
     assert_posters_unclipped(render(view))
   end
 end

@@ -21,7 +21,7 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageComponents do
             source={@settings["downloads.audio_language"].source}
             description={
               gettext(
-                "Search and upgrades prefer releases with this audio. Choosing a language prefers that dub and falls back to the original. Each show can override this."
+                "Search prefers releases with this audio. Choosing a language prefers that dub and falls back to the original. Each show can override this."
               )
             }
           >

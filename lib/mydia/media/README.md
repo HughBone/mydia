@@ -163,8 +163,7 @@ bonus content reads as owned:
 Less catastrophically affected: `Media.get_media_status/1` (the movie clause is
 literally `has_files = media_item.media_files != []`, so the Downloaded badge
 lies), `Mydia.Media.LibraryListing`'s file and episode queries,
-`Upgrades.analyzed_files_query/0` and its `analyzed_movie_ids/0` /
-`analyzed_episode_ids/0`, `TvShowSearch`'s three episode joins,
+`Upgrades.analyzed_files_query/0`, `TvShowSearch`'s three episode joins,
 `Media.list_episodes_by_air_date/3`'s raw `EXISTS` fragment, and `Queue`'s
 episode checks.
 
@@ -366,23 +365,20 @@ Any path that empties a season erases its intent. `provider_switch.ex` deletes
 all episodes before re-upserting, so it captures the per-season verdict first and
 replays it. A new delete-and-recreate path needs the same.
 
-## The :existing preset is what enables the Upgrades sweep
+## Monitoring only ever fetches what is missing
 
-`lib/mydia/upgrades.ex:99` filters upgrade candidates on
-`e.monitored == true and m.monitored == true`. The `:existing` TV monitoring
-preset (monitor only episodes that have files) is therefore the enabling
-condition for episode upgrades, and it is the only way to express "upgrade the
-quality of the files I have, but stop searching for the episodes I never found".
+A monitored movie or episode that already has a file is never searched for
+again. There is no upgrade sweep and no search mode that looks for a
+replacement: `MovieSearch` and `TVShowSearch` select only items without an
+active (untrashed, non-extra) file, and `MovieSearch`'s `"specific"` mode,
+which every "search now" path queues, skips a movie that has one. The show
+page disables Auto for such a movie; Manual search is the way to pick a
+replacement by hand.
 
-This preset was deleted on 2026-08-13 on the reasoning that it duplicated the
-Upgrades system. That was backwards, a reviewer caught it, and it was restored in
-the same branch.
-
-Before trimming any monitoring preset, check what reads `episodes.monitored`.
-`Mydia.Upgrades` and `tv_show_search.ex` both gate on it and want opposite
-things: search targets monitored episodes without files
-(`tv_show_search.ex:616`), upgrades target monitored episodes with files. A
-preset that looks pointless for one is often load-bearing for the other.
+So there is no `:existing` monitoring preset either: monitoring only episodes
+that have files would monitor nothing. `Mydia.Upgrades.finalize_upgrade/1`
+still settles a download that was explicitly grabbed as a replacement for a
+file on disk, but nothing automatic grabs one.
 
 ## The season-refresh throttle silently skips the episode leg
 
@@ -413,41 +409,6 @@ Never prescribe "refresh the metadata" as the remedy in a user-facing error. Mak
 the feature self-healing on the path that needs the data, the way
 `SeasonOrder.switch/3` backfills `provider_episode_id` itself.
 
-## Favorites is a per-user system collection
-
-There is no favorites table. `Mydia.Collections.get_or_create_favorites/1`
-creates a per-user system collection, toggling a favorite adds or removes a
-`collection_items` row, and reading favorites reads that collection ordered by
-`asc: position`. It is not ordered by date added.
-
-This was deliberate. Migration
-`20251228233656_migrate_favorites_to_collections.exs` folded a former
-`user_favorites` table (created by `20251225044807_create_user_favorites.exs`)
-into collections.
-
-Anything implementing favorites has to build collections storage underneath it.
-That bit the Mydia Server Slice 4 design, where the plan was to ship favorites
-while leaving collections out of scope; the tables have to land regardless, even
-if the `collections`, `collection` and `collectionItems` queries stay stubbed.
-When a favorites rail orders wrongly, check `position` before suspecting
-timestamps.
-
-## Mydia.Collections bypasses Mydia.Media
-
-`Mydia.Collections` does not go through `Mydia.Media`.
-`list_collection_items/2` queries `collection_items` and preloads `:media_item`
-directly, `preview_smart_rules/2` builds its own `MediaItem` query, and
-`is_favorite?/2` queries `collection_items` on its own.
-
-Any filtering, scoping or authorization added to the `Media` context is
-therefore absent from every collection and from Favorites. A smart collection
-matching the whole library exposes the whole library.
-
-When adding a rule that limits which media items a caller may see, treat
-`Mydia.Collections` as a second enforcement point and change those three
-functions. Apply the filter to a joined and selected `MediaItem` binding rather
-than to a preload, and keep `order_by: [asc: ci.position]` on the manual clause.
-
 ## Repo.insert/update are guarded; the *_all variants are not
 
 Shipped 2026-08-27 in PR #591 (issue #587), merge `97d76eac3`.
@@ -475,9 +436,9 @@ An uncovered write with a client-supplied FK raises the raw driver error
 (`Exqlite.Error` or `Postgrex.Error`) rather than `Ecto.ConstraintError`, because
 Ecto only translates driver errors against a changeset's declared constraints.
 
-Two such sites were fixed by checking ids up front and are the pattern to copy:
-`Collections.add_items/2` and `Media.update_media_items_batch/2`. The latter
-raised on both adapters, so it was never a SQLite-only bug. An audit at the time
+Two such sites were fixed by checking ids up front; the one that remains,
+`Media.update_media_items_batch/2`, is the pattern to copy. It raised on both
+adapters, so it was never a SQLite-only bug. An audit at the time
 found 18 client-facing write paths carrying a client-supplied FK, and 16 needed
 no edit.
 
@@ -540,26 +501,6 @@ this path needs the PostgreSQL suite too.
 When touching promotion locking, ownership transactions, or anything under
 `DB.postgres?()` / `DB.sqlite?()`, run the PostgreSQL suite before claiming done.
 A local PostgreSQL is available via `scripts/setup-dev.sh --postgres`.
-
-## :exclude_categories keeps NULL rows on purpose
-
-`Media.list_media_items/1` and `Media.count_media_items/1` accept
-`:exclude_categories`, used by the Movies and TV pages to hide categories that
-an exclusive sidebar section has claimed for itself. The clause in
-`apply_media_item_filters/2` is `is_nil(m.category) or m.category not in
-^names`, which keeps rows whose `category` is NULL. That is deliberate: SQL
-evaluates `NULL NOT IN ('anime_series')` to NULL, and a NULL `WHERE` condition
-drops the row, which would silently remove every item that has not been
-classified yet from the page it already belongs on.
-
-`count_media_items/1` is a database aggregate (`Repo.aggregate(:count)`), and
-`count_movies/1` and `count_tv_shows/1` both delegate to it, forwarding only
-`:exclude_categories` alongside their own fixed `:type`. The sidebar's movie
-and TV badge counts are computed the same way, once per LiveView mount, by the
-`:load_navigation_data` hook in `lib/mydia_web/live/user_auth.ex`, from the
-same `Collections.claimed_categories/1` result the Movies and TV pages use.
-The badge and the page it links to therefore share one exclusion set and
-cannot disagree.
 
 ## Access restrictions and ratings
 

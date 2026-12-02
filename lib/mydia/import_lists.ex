@@ -607,7 +607,6 @@ defmodule Mydia.ImportLists do
          ) do
       {:ok, media_item} ->
         {:ok, _} = mark_item_added(item, media_item.id)
-        maybe_add_to_target_collection(import_list, media_item)
         {:ok, media_item}
 
       {:error, {:already_in_library, media_item}} ->
@@ -631,31 +630,6 @@ defmodule Mydia.ImportLists do
   defp normalize_media_type("movie"), do: :movie
   defp normalize_media_type("tv_show"), do: :tv_show
   defp normalize_media_type(mt), do: mt
-
-  # Adds media item to target collection if configured
-  defp maybe_add_to_target_collection(%ImportList{target_collection_id: nil}, _media_item),
-    do: :ok
-
-  defp maybe_add_to_target_collection(
-         %ImportList{target_collection_id: collection_id},
-         media_item
-       ) do
-    alias Mydia.Collections
-
-    case Collections.get_collection_by_id(collection_id) do
-      nil ->
-        # Collection was deleted, ignore
-        :ok
-
-      collection ->
-        # Only add to manual collections
-        if collection.type == "manual" do
-          Collections.add_item(collection, media_item.id)
-        end
-
-        :ok
-    end
-  end
 
   @doc """
   Adds all pending items from an import list to the library.

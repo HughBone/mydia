@@ -51,7 +51,6 @@ defmodule Mydia.Config.Schema do
           metadata: __MODULE__.Metadata.t() | nil,
           ui: __MODULE__.Ui.t() | nil,
           downloads: __MODULE__.Downloads.t() | nil,
-          upgrades: __MODULE__.Upgrades.t() | nil,
           logging: __MODULE__.Logging.t() | nil,
           oban: __MODULE__.Oban.t() | nil,
           proxy: __MODULE__.Proxy.t() | nil,
@@ -161,16 +160,6 @@ defmodule Mydia.Config.Schema do
       # languages to acquire, and resolving "original" per item would make a
       # bulk run's target set depend on metadata that may be absent.
       field :subtitle_language, {:array, :string}, default: ["en"]
-    end
-
-    embeds_one :upgrades, Upgrades, on_replace: :update, primary_key: false do
-      @type t :: %__MODULE__{}
-      # Master switch for Mydia.Jobs.UpgradeSweep, the daily bounded sweep
-      # that looks for quality upgrades to already-present library files.
-      field :sweep_enabled, :boolean, default: true
-      # Caps indexer searches (not items) a single sweep run may cost, since
-      # upgrade-eligible items can be the whole library.
-      field :sweep_batch_size, :integer, default: 50
     end
 
     embeds_one :logging, Mydia.Config.Schema.Logging, on_replace: :update
@@ -289,7 +278,6 @@ defmodule Mydia.Config.Schema do
     |> cast_embed(:metadata)
     |> cast_embed(:ui)
     |> cast_embed(:downloads, with: &downloads_changeset/2)
-    |> cast_embed(:upgrades, with: &upgrades_changeset/2)
     |> cast_embed(:logging)
     |> cast_embed(:oban)
     |> cast_embed(:proxy)
@@ -405,13 +393,6 @@ defmodule Mydia.Config.Schema do
         [audio_language: "must be \"original\" or a known language code"]
       end
     end)
-  end
-
-  defp upgrades_changeset(schema, attrs) do
-    schema
-    |> cast(attrs, [:sweep_enabled, :sweep_batch_size])
-    |> validate_required([:sweep_enabled, :sweep_batch_size])
-    |> validate_number(:sweep_batch_size, greater_than: 0)
   end
 
   # A most-preferred-first list of non-empty language codes.
@@ -652,7 +633,6 @@ defmodule Mydia.Config.Schema do
       metadata: %__MODULE__.Metadata{},
       ui: %__MODULE__.Ui{},
       downloads: %__MODULE__.Downloads{},
-      upgrades: %__MODULE__.Upgrades{},
       logging: %__MODULE__.Logging{},
       oban: %__MODULE__.Oban{},
       proxy: %__MODULE__.Proxy{}

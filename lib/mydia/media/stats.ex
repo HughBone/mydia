@@ -23,35 +23,13 @@ defmodule Mydia.Media.Stats do
     |> Repo.aggregate(:count)
   end
 
-  @doc """
-  Returns the count of movies in the library.
+  @doc "Returns the count of movies in the library."
+  @spec count_movies(Scope.t()) :: non_neg_integer()
+  def count_movies(%Scope{} = scope), do: count_media_items(scope, type: "movie")
 
-  ## Options
-    - `:exclude_categories` - Drop these categories from the count
-    - `:exclude_queries` - Drop media items matching any of these Ecto queries
-  """
-  @spec count_movies(Scope.t(), keyword()) :: non_neg_integer()
-  def count_movies(%Scope{} = scope, opts \\ []) do
-    count_media_items(
-      scope,
-      Keyword.merge(Keyword.take(opts, [:exclude_categories, :exclude_queries]), type: "movie")
-    )
-  end
-
-  @doc """
-  Returns the count of TV shows in the library.
-
-  ## Options
-    - `:exclude_categories` - Drop these categories from the count
-    - `:exclude_queries` - Drop media items matching any of these Ecto queries
-  """
-  @spec count_tv_shows(Scope.t(), keyword()) :: non_neg_integer()
-  def count_tv_shows(%Scope{} = scope, opts \\ []) do
-    count_media_items(
-      scope,
-      Keyword.merge(Keyword.take(opts, [:exclude_categories, :exclude_queries]), type: "tv_show")
-    )
-  end
+  @doc "Returns the count of TV shows in the library."
+  @spec count_tv_shows(Scope.t()) :: non_neg_integer()
+  def count_tv_shows(%Scope{} = scope), do: count_media_items(scope, type: "tv_show")
 
   @doc """
   Counts library items with no derived content rating.

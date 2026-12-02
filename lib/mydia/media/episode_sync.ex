@@ -293,8 +293,7 @@ defmodule Mydia.Media.EpisodeSync do
   @doc """
   Records that a show's seasons were successfully refreshed.
 
-  Writes straight to the column rather than through `changeset/2`, matching
-  `Upgrades.stamp_checked/2`. This field is owned by the refresh machinery and
+  Writes straight to the column rather than through `changeset/2`. This field is owned by the refresh machinery and
   gates `should_skip_season_refresh?/1`, so it must not be mass-assignable from
   attrs a caller controls. Routing it through `update_media_item/3` is what
   silently dropped every write before, since `changeset/2` does not cast it.

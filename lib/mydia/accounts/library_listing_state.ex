@@ -13,7 +13,7 @@ defmodule Mydia.Accounts.LibraryListingState do
   @doc """
   The sort and filters a library page last used, as URL query pairs, or `%{}`.
 
-  `page` is `"movies"`, `"tv_shows"` or `"section:<collection id>"`. Anything
+  `page` is `"movies"` or `"tv_shows"`. Anything
   malformed reads as `%{}`; the caller re-validates every value.
   """
   @spec get(User.t(), String.t()) :: pairs()

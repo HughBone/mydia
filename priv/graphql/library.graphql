@@ -506,9 +506,6 @@ enum EpisodeMonitoringPreset {
   "Episodes without a file"
   MISSING
 
-  "Episodes with a file"
-  EXISTING
-
   "Episodes that have not aired"
   FUTURE
 

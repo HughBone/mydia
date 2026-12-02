@@ -487,7 +487,7 @@ A new link is a `<.nav_item>` in the section it belongs to, never hand-written
 | Section | Holds | Visible to |
 |---|---|---|
 | (no heading) | Home, Discover, My Requests | all; My Requests only when `Authorization.can_submit_request?/1` (guests) |
-| Library | Movies, TV Shows, pinned sections, Collections, Calendar | all |
+| Library | Movies, TV Shows, Calendar | all |
 | Acquisition | Search, Downloads, Import, Import Lists, Activity | `Authorization.can_update_media?/1` (admin, user); Import Lists also needs `is_admin?/1` and the feature flag |
 | Admin | the three `AdminNav` hubs | `Authorization.is_admin?/1` |
 
@@ -507,32 +507,6 @@ it. Never give `.drawer-side` a viewport-unit `min-height` such as
 `min-h-screen`: iOS Safari resolves `100vh` taller than daisyUI's `100dvh`
 while its toolbar shows, which pushes the chip under the toolbar.
 `dock_nav_test.exs` asserts the drawer has no `min-height`.
-
-## Sidebar sections are pinned collections, and exclusion is page scoped
-
-A section is a `Mydia.Collections.Collection` with `pinned_position` set. It
-renders in the sidebar between TV Shows and the Management group and links to
-`/sections/:id`, which is `MediaLive.Index` in its `:section` live action,
-with the collection's smart rules supplying `:base_query`.
-
-Pins are owner scoped. `Collections.list_pinned_sections/1` filters on
-`c.user_id == ^user.id`, so a shared collection pinned by its owner never
-shows up in anyone else's sidebar. A section can therefore never become a
-fixed section for the whole instance, only a per-user shortcut.
-
-A section marked `exclusive` claims its matching items away from `/movies` and
-`/tv`, but only for its owner. Any smart collection with valid conditions
-qualifies (`Collections.exclusive_eligible?/1`). The claimed categories and
-exclusion queries are derived from the rules on every read by
-`Collections.claimed_categories/1` and `Collections.excluded_queries/1`, never
-stored, and fail open (`[]`) for anything they cannot parse: malformed JSON, or
-empty conditions.
-
-The exclusion is applied only on the built-in Movies and TV pages, never on a
-section's own page. `MediaLive.Index.Window.listing_opts/2` passes
-`:exclude_categories` and `:exclude_queries` only when `assigns[:section]` is
-`nil`. A section's own query already filters to its rules, so subtracting the
-same items again there would empty the section out.
 
 ## Mobile layout sweep
 

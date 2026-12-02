@@ -104,7 +104,7 @@ defmodule MydiaWeb.AdminQualityProfilesLive.StandardsTab do
 
       <p id="resolution-limits-hint" class="text-xs text-base-content/70">
         {gettext(
-          "Automatic grabs and upgrades never go outside these. Manual search still lists everything and marks what is outside."
+          "Automatic grabs never go outside these. Manual search still lists everything and marks what is outside."
         )}
       </p>
 
@@ -281,7 +281,7 @@ defmodule MydiaWeb.AdminQualityProfilesLive.StandardsTab do
       <div class="divider">{gettext("File Size Limits (MB)")}</div>
       <p id="size-limits-hint" class="text-xs text-base-content/70">
         {gettext(
-          "Automatic grabs and upgrades never go outside these. A season pack is judged per episode. Manual search still lists everything and marks what is outside."
+          "Automatic grabs never go outside these. A season pack is judged per episode. Manual search still lists everything and marks what is outside."
         )}
       </p>
 
@@ -425,7 +425,7 @@ defmodule MydiaWeb.AdminQualityProfilesLive.StandardsTab do
           <div>
             <span class="label-text font-semibold">{gettext("Require HDR")}</span>
             <p class="text-xs text-base-content/70">
-              {gettext("Automatic grabs and upgrades skip releases without HDR in the name")}
+              {gettext("Automatic grabs skip releases without HDR in the name")}
             </p>
           </div>
         </label>

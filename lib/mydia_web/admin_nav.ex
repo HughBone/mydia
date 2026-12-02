@@ -84,7 +84,7 @@ defmodule MydiaWeb.AdminNav do
   def page_description(%Page{key: key}), do: page_description(key)
 
   def page_description(:quality),
-    do: gettext("Profiles that decide which releases get grabbed and upgraded")
+    do: gettext("Profiles that decide which releases get grabbed")
 
   def page_description(:custom_formats), do: gettext("Rules that score releases")
   def page_description(:clients), do: gettext("Torrent, Usenet and debrid download clients")

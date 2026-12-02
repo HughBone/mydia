@@ -42,7 +42,7 @@ defmodule MydiaWeb.MediaLive.Index.LibraryActions do
             nil -> socket
             row -> stream_insert(socket, :media_items, row)
           end
-          |> MydiaWeb.Live.UserAuth.refresh_section_navigation()
+          |> MydiaWeb.Live.UserAuth.refresh_library_counts()
 
         {:noreply,
          put_flash(
@@ -82,10 +82,10 @@ defmodule MydiaWeb.MediaLive.Index.LibraryActions do
     end
   end
 
-  @doc "Refreshes sidebar section counts/exclusions and reloads the listing after a write."
+  @doc "Refreshes the sidebar library counts and reloads the listing after a write."
   def reload_with_navigation(socket, load_fn) do
     socket
-    |> MydiaWeb.Live.UserAuth.refresh_section_navigation()
+    |> MydiaWeb.Live.UserAuth.refresh_library_counts()
     |> load_fn.()
   end
 end

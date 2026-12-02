@@ -222,7 +222,6 @@ defmodule Mydia.Config.Loader do
       metadata: Mydia.Config.Env.MetadataEnv.load(),
       ui: Mydia.Config.Env.UiEnv.load(),
       downloads: load_downloads_env(),
-      upgrades: load_upgrades_env(),
       logging: load_logging_env(),
       oban: load_oban_env(),
       proxy: Mydia.Config.Env.ProxyEnv.load(),
@@ -317,16 +316,6 @@ defmodule Mydia.Config.Loader do
       # working: its meaning has not changed, only where the key lives.
       System.get_env("DOWNLOAD_SUBTITLE_LANGUAGE") || System.get_env("SUBTITLE_LANGUAGE"),
       &parse_string_list/1
-    )
-  end
-
-  defp load_upgrades_env do
-    %{}
-    |> put_if_present(:sweep_enabled, System.get_env("UPGRADE_SWEEP_ENABLED"), &parse_boolean/1)
-    |> put_if_present(
-      :sweep_batch_size,
-      System.get_env("UPGRADE_SWEEP_BATCH_SIZE"),
-      &parse_integer/1
     )
   end
 

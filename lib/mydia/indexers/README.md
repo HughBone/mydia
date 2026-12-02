@@ -322,7 +322,7 @@ season re-check, every episode of that season), since searching cannot grab
 anything before then. The re-check carries a `recheck` marker, and if the item
 was unmonitored in the meantime it does nothing. Searches a person starts
 carry `bypass_delay` and never wait; that includes search on add, request
-approvals. Cron, the upgrade sweep, failed-download
+approvals. Cron, failed-download
 replacement searches and the re-check itself never set it. Manual search
 ignores the delay entirely.
 

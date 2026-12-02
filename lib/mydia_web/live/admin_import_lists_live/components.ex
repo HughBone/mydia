@@ -117,13 +117,6 @@ defmodule MydiaWeb.AdminImportListsLive.Components do
         <span :if={@list.auto_add} class="badge badge-info badge-sm badge-outline gap-1">
           <.icon name="hero-bolt" class="w-3 h-3" /> {gettext("Auto-add")}
         </span>
-        <span
-          :if={@list.target_collection}
-          class="badge badge-accent badge-sm badge-outline gap-1"
-          title={gettext("Add to: %{name}", name: @list.target_collection.name)}
-        >
-          <.icon name="hero-folder" class="w-3 h-3" /> {@list.target_collection.name}
-        </span>
         <span class="badge badge-ghost badge-sm">{Index.item_count_badge(@list)}</span>
         <button
           :if={@pending > 0 and not @list.auto_add}

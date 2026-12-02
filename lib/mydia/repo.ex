@@ -20,8 +20,7 @@ defmodule Mydia.Repo do
   `insert_all/3` is **not** covered and cannot be: it takes no changeset, so
   there is nothing to attach an error to, and a foreign key violation there
   still raises on SQLite. A caller passing client-supplied ids to
-  `insert_all/3` has to check them itself. `Mydia.Collections.add_items/2` is
-  the worked example.
+  `insert_all/3` has to check them itself.
 
   ## Deferred event broadcasts
 

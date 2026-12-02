@@ -2,9 +2,8 @@ defmodule Mydia.Media.Franchise do
   @moduledoc """
   A movie's franchise, as shown on its detail page.
 
-  Named "franchise" rather than "collection" so it does not collide with
-  `Mydia.Collections`, which means user-curated lists. The provider-shape
-  equivalent is `Mydia.Metadata.Structs.Collection`.
+  Named "franchise" rather than "collection" to keep the library-facing view
+  model apart from the provider shape, `Mydia.Metadata.Structs.Collection`.
   """
 
   alias Mydia.Media.FranchiseEntry

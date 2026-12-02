@@ -11,10 +11,10 @@ defmodule Mydia.Indexers.GrabDelay do
 
   Three things grab immediately: `bypass: true` (a search the user started),
   a delay of 0, and a best release that already scores at or above
-  `upgrade_until_score`. That last check uses the file-scale score the upgrade
-  cutoff is compared against (`Mydia.Upgrades.Comparator.below_cutoff?/3`),
-  never `RankedResult.score`, which mixes in seeders and title match. Waiting
-  for a release the upgrade path would never replace gains nothing.
+  `upgrade_until_score`. That last check uses the file-scale score
+  (`Mydia.Upgrades.Comparator.score_file/3`'s scale), never
+  `RankedResult.score`, which mixes in seeders and title match. Waiting for
+  something better than a release that already meets the cutoff gains nothing.
 
   A release with no `published_at` counts as old, so a missing date never
   blocks a grab.

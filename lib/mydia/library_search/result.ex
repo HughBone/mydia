@@ -1,6 +1,6 @@
 defmodule Mydia.LibrarySearch.Result do
   @moduledoc """
-  A single library-search hit, normalized across all four entity types.
+  A single library-search hit, normalized across all three entity types.
 
   Image fields carry raw provider *paths*, not URLs. Building URLs is a web-layer
   concern and lives in `MydiaWeb.Schema.Resolvers.SearchResolver`.
@@ -11,10 +11,9 @@ defmodule Mydia.LibrarySearch.Result do
   | --- | --- | --- | --- | --- |
   | `:movie`, `:tv_show` | `nil` | `nil` | `nil` | poster, backdrop |
   | `:episode` | parent show title | set | parent show id | still, plus parent poster/backdrop |
-  | `:collection` | `"4 items"` | `nil` | `nil` | poster |
 
   `tmdb_id`, `tvdb_id` and `imdb_id` are set for `:movie` and `:tv_show` hits and
-  `nil` for episodes and collections.
+  `nil` for episodes.
   """
 
   @enforce_keys [:id, :type, :title, :score]
@@ -36,7 +35,7 @@ defmodule Mydia.LibrarySearch.Result do
     :imdb_id
   ]
 
-  @type result_type :: :movie | :tv_show | :episode | :collection
+  @type result_type :: :movie | :tv_show | :episode
 
   @type t :: %__MODULE__{
           id: binary(),

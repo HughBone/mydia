@@ -3,7 +3,7 @@ defmodule Mydia.Media do
   The Media context handles movies, TV shows, and episodes. It is a facade of
   `defdelegate`s over `Mydia.Media.Items`, `ItemWrites`, `BulkWrites`,
   `Deletion`, `Episodes`, `EpisodeSync`, `Monitoring`, `Categorization`,
-  `Calendar`, `Stats`, `Favorites`, `TitleMatch` and `FileAccess`.
+  `Calendar`, `Stats`, `TitleMatch` and `FileAccess`.
   """
 
   ## Items
@@ -110,17 +110,12 @@ defmodule Mydia.Media do
   ## Stats
 
   defdelegate count_media_items(scope, opts \\ []), to: Mydia.Media.Stats
-  defdelegate count_movies(scope, opts \\ []), to: Mydia.Media.Stats
-  defdelegate count_tv_shows(scope, opts \\ []), to: Mydia.Media.Stats
+  defdelegate count_movies(scope), to: Mydia.Media.Stats
+  defdelegate count_tv_shows(scope), to: Mydia.Media.Stats
   defdelegate count_unrated_items(scope), to: Mydia.Media.Stats
   defdelegate episode_state_counts(), to: Mydia.Media.Stats
   defdelegate get_library_status_map(scope), to: Mydia.Media.Stats
   defdelegate library_status_for_tmdb_ids(scope, tmdb_ids, type), to: Mydia.Media.Stats
-
-  ## Favorites
-
-  defdelegate is_favorite?(scope, user_id, media_item_id), to: Mydia.Media.Favorites
-  defdelegate toggle_favorite(user_id, media_item_id), to: Mydia.Media.Favorites
 
   ## Title matching
 

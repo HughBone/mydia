@@ -52,8 +52,6 @@ defmodule Mydia.Media.LibraryListing do
   # year and overview.
   @filter_keys [
     :base_query,
-    :exclude_categories,
-    :exclude_queries,
     :type,
     :monitored,
     :library_path_id
@@ -93,7 +91,7 @@ defmodule Mydia.Media.LibraryListing do
   The whole listing, evaluated once.
 
   Filter options go to `Mydia.Media.media_items_query/2`, along with the
-  scope's access restrictions: `:base_query`, `:exclude_categories`, `:type`,
+  scope's access restrictions: `:base_query`, `:type`,
   `:monitored`, `:library_path_id`. Applied in memory: `:search`, `:quality`,
   `:progress`, `:sort_by`. While searching, rows whose title, original title
   or year match come first and overview-only matches follow, each group in

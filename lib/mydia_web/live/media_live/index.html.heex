@@ -9,14 +9,7 @@
     <%!-- Header with title and view controls --%>
     <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-4 mb-4 md:mb-6">
       <div>
-        <div class="flex items-center gap-3">
-          <.icon
-            :if={@section && @section.sidebar_icon}
-            name={@section.sidebar_icon}
-            class="w-7 h-7 text-primary"
-          />
-          <h1 id="section-heading" class="text-3xl font-bold">{@page_title}</h1>
-        </div>
+        <h1 id="library-heading" class="text-3xl font-bold">{@page_title}</h1>
         <%!-- What the active search and filters actually match, and cost.
               Both figures come from LibraryListing.snapshot/2, which already
               walks every matching row before it slices.
@@ -37,18 +30,6 @@
             </div>
           </div>
         </div>
-
-        <div :if={@section_error} id="section-rules-error" class="alert alert-warning mt-3">
-          <.icon name="hero-exclamation-triangle" class="w-5 h-5" />
-          <span>
-            {gettext(
-              "This section's rules can't be read, so it has nothing to show. Edit the collection to fix them."
-            )}
-          </span>
-          <.link navigate={~p"/collections/#{@section.id}"} class="btn btn-sm">
-            {gettext("Edit rules")}
-          </.link>
-        </div>
       </div>
 
       <%!-- Actions and view controls --%>
@@ -59,18 +40,6 @@
           selection_mode={@selection_mode}
           selected_count={MapSet.size(@selected_ids)}
         />
-
-        <%!-- Section settings (shown on section pages the current user owns) --%>
-        <button
-          :if={@section && @section_owned?}
-          id="open-section-settings"
-          type="button"
-          phx-click="open_section_settings"
-          class="btn btn-ghost btn-sm btn-circle"
-          aria-label={gettext("Section settings")}
-        >
-          <.icon name="hero-cog-6-tooth" class="w-5 h-5" />
-        </button>
 
         <%!-- Re-scan button (shown on Movies and TV Shows pages) --%>
         <%= if @filter_type in ["movie", "tv_show"] do %>
@@ -153,14 +122,6 @@
         </div>
       </div>
     </div>
-
-    <.section_settings_modal
-      :if={@section && @section_form}
-      section={@section}
-      form={@section_form}
-      exclusive_eligible={@section_exclusive_eligible}
-      open={@show_section_settings}
-    />
 
     <%!-- Hidden debug info for tests --%>
     <div
@@ -335,31 +296,6 @@
       >
         <.icon name="hero-x-mark" class="w-4 h-4" /> {pgettext("filters", "Clear filters")}
       </.button>
-    </div>
-
-    <div :if={@show_anime_nudge} id="anime-nudge" class="alert alert-info mb-4">
-      <.icon name="hero-bolt" class="w-5 h-5" />
-      <span>
-        {gettext(
-          "You have a fair bit of anime mixed in here. Want it in its own sidebar section?"
-        )}
-      </span>
-      <div class="flex gap-2">
-        <button
-          id="accept-anime-nudge"
-          phx-click="accept_anime_nudge"
-          class="btn btn-sm btn-neutral"
-        >
-          {gettext("Create Anime section")}
-        </button>
-        <button
-          id="dismiss-anime-nudge"
-          phx-click="dismiss_anime_nudge"
-          class="btn btn-sm btn-ghost"
-        >
-          {gettext("No thanks")}
-        </button>
-      </div>
     </div>
 
     <%!-- First paint. The HTTP render loads nothing, so this holds the grid's
@@ -965,17 +901,6 @@
                   </button>
                 </div>
 
-                <div class="tooltip tooltip-top" data-tip={gettext("Add to Collection")}>
-                  <button
-                    type="button"
-                    class={["btn btn-sm btn-ghost btn-square", !has_selection && "btn-disabled"]}
-                    phx-click="show_add_to_collection"
-                    disabled={!has_selection}
-                  >
-                    <.icon name="hero-folder-plus" class="w-4 h-4" />
-                  </button>
-                </div>
-
                 <%!-- More dropdown for less common actions --%>
                 <div class={[
                   "dropdown dropdown-top dropdown-end",
@@ -1145,116 +1070,6 @@
           phx-click="confirm_batch_auto_search"
         >
           <.icon name="hero-magnifying-glass" class="w-4 h-4" /> {gettext("Queue searches")}
-        </button>
-      </:actions>
-    </.modal>
-
-    <%!-- Add to Collection Modal --%>
-    <.modal
-      id="add-to-collection-modal"
-      show={@show_add_to_collection_modal}
-      on_cancel={JS.push("cancel_add_to_collection")}
-    >
-      <:title>
-        <div class="flex items-center gap-3">
-          <div class="bg-primary/10 p-2 rounded-lg">
-            <.icon name="hero-folder-plus" class="w-5 h-5 text-primary" />
-          </div>
-          <div>
-            <span>{gettext("Add to Collection")}</span>
-            <div class="text-sm font-normal text-base-content/60">
-              {ngettext(
-                "%{count} item selected",
-                "%{count} items selected",
-                MapSet.size(@selected_ids)
-              )}
-            </div>
-          </div>
-        </div>
-      </:title>
-
-      <%= if Enum.empty?(@user_collections) do %>
-        <%!-- Empty State --%>
-        <div class="flex flex-col items-center justify-center py-10">
-          <div class="bg-base-200 rounded-full p-6 mb-4">
-            <.icon name="hero-folder-open" class="w-12 h-12 text-base-content/40" />
-          </div>
-          <h3 class="text-lg font-semibold mb-2">{gettext("No collections yet")}</h3>
-          <p class="text-base-content/60 text-center mb-6 max-w-xs">
-            {gettext("Create your first collection to organize your media")}
-          </p>
-          <.link navigate={~p"/collections/new"} class="btn btn-primary gap-2">
-            <.icon name="hero-plus" class="w-4 h-4" /> {gettext("Create Collection")}
-          </.link>
-        </div>
-      <% else %>
-        <%!-- Collection Grid --%>
-        <div class="space-y-3">
-          <%= for collection <- @user_collections do %>
-            <button
-              type="button"
-              phx-click="batch_add_to_collection"
-              phx-value-collection-id={collection.id}
-              class="w-full group flex items-center gap-4 p-4 rounded-box bg-base-200/50 hover:bg-base-200 border border-transparent hover:border-primary/20 transition-all duration-200 text-left"
-            >
-              <%!-- Collection Icon --%>
-              <div class={[
-                "flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center transition-colors",
-                if(collection.is_system,
-                  do: "bg-warning/10 text-warning",
-                  else: "bg-primary/10 text-primary group-hover:bg-primary/20"
-                )
-              ]}>
-                <.icon
-                  name={if collection.is_system, do: "hero-star-solid", else: "hero-folder"}
-                  class="w-6 h-6"
-                />
-              </div>
-
-              <%!-- Collection Info --%>
-              <div class="flex-1 min-w-0">
-                <div class="flex items-center gap-2">
-                  <span class="font-medium truncate">{collection.name}</span>
-                  <%= if collection.is_system do %>
-                    <span class="badge badge-warning badge-xs">{gettext("Favorites")}</span>
-                  <% end %>
-                </div>
-                <div class="text-sm text-base-content/50">
-                  {ngettext(
-                    "%{count} item",
-                    "%{count} items",
-                    Map.get(collection, :item_count, 0)
-                  )}
-                </div>
-              </div>
-
-              <%!-- Hover Arrow --%>
-              <div class="flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                <.icon name="hero-plus-circle" class="w-6 h-6 text-primary" />
-              </div>
-            </button>
-          <% end %>
-
-          <%!-- Create New Collection Link --%>
-          <.link
-            navigate={~p"/collections/new"}
-            class="w-full flex items-center gap-4 p-4 rounded-box border-2 border-dashed border-base-300 hover:border-primary/40 hover:bg-primary/5 transition-all duration-200"
-          >
-            <div class="flex-shrink-0 w-12 h-12 rounded-xl bg-base-200 flex items-center justify-center">
-              <.icon name="hero-plus" class="w-6 h-6 text-base-content/40" />
-            </div>
-            <div class="flex-1 min-w-0">
-              <span class="font-medium text-base-content/70">
-                {gettext("Create new collection")}
-              </span>
-            </div>
-          </.link>
-        </div>
-      <% end %>
-
-      <:actions>
-        <button type="button" class="btn btn-ghost" phx-click="cancel_add_to_collection">
-          {gettext("Cancel")}
         </button>
       </:actions>
     </.modal>

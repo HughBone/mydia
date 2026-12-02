@@ -3,10 +3,8 @@ defmodule Mydia.Jobs.SearchDeferral do
   What an automatic search does when `Mydia.Indexers.GrabDelay` says wait.
 
   It records a `search.deferred` event so the item's activity explains why
-  nothing was grabbed, and schedules a re-check for the unit that waited. The
-  re-check matters because upgrades only run from the nightly
-  `Mydia.Jobs.UpgradeSweep`, and the cron searches run every 30 or 60
-  minutes; without it a delayed upgrade would sit until the next night.
+  nothing was grabbed, and schedules a re-check for the unit that waited, so
+  the grab happens when the delay ends rather than on the next cron pass.
 
   The re-check is unique on worker and args while scheduled or available, so
   cron passes during the wait do not stack copies. It never carries

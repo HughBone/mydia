@@ -31,7 +31,6 @@ defmodule Mydia.Accounts do
   }
 
   @changelog_key "last_seen_changelog_version"
-  @anime_nudge_key "anime_nudge_dismissed"
 
   # Whether any user_access_restrictions row may exist. Read on every
   # non-admin request by Scope.for_user/1 to skip a query on installs that
@@ -1168,26 +1167,6 @@ defmodule Mydia.Accounts do
           _ -> true
         end
     end
-  end
-
-  @doc """
-  Returns true when the user has dismissed the offer to create an Anime section.
-  """
-  @spec anime_nudge_dismissed?(User.t()) :: boolean()
-  def anime_nudge_dismissed?(%User{} = user) do
-    pref = get_user_preference!(user)
-    Map.get(pref.preferences || %{}, @anime_nudge_key, false) == true
-  end
-
-  @doc """
-  Records that the user dismissed the Anime section offer. Permanent.
-  """
-  @spec dismiss_anime_nudge(User.t()) ::
-          {:ok, UserPreference.t()} | {:error, Ecto.Changeset.t()}
-  def dismiss_anime_nudge(%User{} = user) do
-    user
-    |> get_user_preference!()
-    |> update_preference(%{@anime_nudge_key => true})
   end
 
   ## API Keys

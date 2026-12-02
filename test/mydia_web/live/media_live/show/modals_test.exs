@@ -763,38 +763,4 @@ defmodule MydiaWeb.MediaLive.Show.ModalsTest do
       assert html =~ ~s(phx-click="hide_target_library_modal")
     end
   end
-
-  describe "add_to_collection_modal/1" do
-    test "with no collections, offers a create-collection link instead of a list" do
-      html =
-        render_component(&PickerModals.add_to_collection_modal/1,
-          media_item: %Mydia.Media.MediaItem{},
-          user_collections: [],
-          item_collections: []
-        )
-
-      assert html =~ "No collections yet"
-      assert html =~ "Create Collection"
-      refute html =~ ~s(phx-click="add_to_collection")
-    end
-
-    test "lists collections and marks the ones the item already belongs to" do
-      in_collection = %Mydia.Collections.Collection{id: "c-1", name: "In It", is_system: false}
-      not_in_collection = %Mydia.Collections.Collection{id: "c-2", name: "Not In It"}
-
-      html =
-        render_component(&PickerModals.add_to_collection_modal/1,
-          media_item: %Mydia.Media.MediaItem{},
-          user_collections: [in_collection, not_in_collection],
-          item_collections: [in_collection]
-        )
-
-      assert html =~ "In It"
-      assert html =~ "Not In It"
-      assert html =~ ~s(phx-click="remove_from_collection")
-      assert html =~ ~s(phx-value-collection-id="c-1")
-      assert html =~ ~s(phx-click="add_to_collection")
-      assert html =~ ~s(phx-value-collection-id="c-2")
-    end
-  end
 end

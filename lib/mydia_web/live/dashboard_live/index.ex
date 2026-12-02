@@ -122,9 +122,8 @@ defmodule MydiaWeb.DashboardLive.Index do
 
   defp load_widget(socket, :library_stats) do
     scope = socket.assigns.current_scope
-    opts = MydiaWeb.Live.UserAuth.exclude_opts(socket)
-    movie_count = Media.count_movies(scope, opts)
-    tv_show_count = Media.count_tv_shows(scope, opts)
+    movie_count = Media.count_movies(scope)
+    tv_show_count = Media.count_tv_shows(scope)
     active_downloads_count = Downloads.count_active_downloads()
     total_storage = Library.total_storage_bytes() |> format_bytes()
 

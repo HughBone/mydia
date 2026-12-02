@@ -127,16 +127,17 @@ defmodule MydiaWeb.AdminQualityProfilesLiveTest do
       refute has_element?(view, ~s{div[class*="modal-open"]})
     end
 
-    test "renders the upgrade cutoff and margin inputs with stable ids", %{view: view} do
+    test "renders the quality cutoff input and no automatic-upgrade controls", %{view: view} do
       view
       |> element(~s{button[phx-click="new_quality_profile"]})
       |> render_click()
 
       assert has_element?(view, "#quality-profile-upgrade-score")
-      assert has_element?(view, "#quality-profile-upgrade-margin")
+      refute has_element?(view, "#quality-profile-upgrade-margin")
+      refute has_element?(view, ~s{input[name="quality_profile[upgrades_allowed]"]})
     end
 
-    test "persists a custom upgrade cutoff score and margin through the form", %{view: view} do
+    test "persists a custom quality cutoff score through the form", %{view: view} do
       view
       |> element(~s{button[phx-click="new_quality_profile"]})
       |> render_click()
@@ -146,7 +147,6 @@ defmodule MydiaWeb.AdminQualityProfilesLiveTest do
         quality_profile: %{
           "name" => "Custom Upgrade Cutoff",
           "upgrade_until_score" => "70",
-          "min_upgrade_margin" => "8",
           "quality_standards" => %{"preferred_resolutions" => ["1080p"]}
         }
       )
@@ -154,7 +154,6 @@ defmodule MydiaWeb.AdminQualityProfilesLiveTest do
 
       profile = Settings.get_quality_profile_by_name("Custom Upgrade Cutoff")
       assert profile.upgrade_until_score == 70
-      assert profile.min_upgrade_margin == 8
     end
 
     test "persists a grab delay through the form", %{view: view} do

@@ -170,7 +170,7 @@ safely. It installs:
 - Rust through apt's `rustup`, pinned by `rust-toolchain.toml`.
 - apt packages: ffmpeg, sqlite, chromaprint, inotify-tools, fonts and the C
   build toolchain.
-- Mix and npm dependencies, and the git hooks.
+- Mix and npm dependencies.
 
 `--postgres` also sets up PostgreSQL, and `--browser` installs Chrome and
 chromedriver for feature tests.
@@ -228,16 +228,6 @@ The things that trip people up:
 - **Default dev credentials**: username `admin`, password `adminadmin`
 
 ### Git Guidelines
-
-**Pre-commit hooks:**
-
-`.githooks/pre-commit` (enabled by `scripts/setup-dev.sh` through
-`git config core.hooksPath .githooks`) sources `scripts/dev-env.sh` itself, so a
-plain `git commit` works from any shell. It runs `mix format --check-formatted`,
-the cargo fmt/clippy checks for `native/`, the Rust lint-table
-check and the scratch-doc guard, each only when matching paths are staged. The
-checks read the working tree rather than the index, so stage everything you
-mean to commit first. Never bypass them with `--no-verify`.
 
 **Working with uncommitted changes:**
 

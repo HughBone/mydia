@@ -59,8 +59,7 @@ This installs:
 - **Rust**, through apt's `rustup`, at the version in `rust-toolchain.toml`.
 - **System packages from apt:** Node, sqlite, ffmpeg, chromaprint (`fpcalc`),
   inotify-tools, vainfo, fonts, and a C build toolchain.
-- **The project itself:** Mix and npm dependencies, plus the git hooks
-  (`core.hooksPath=.githooks`).
+- **The project itself:** Mix and npm dependencies.
 
 | Flag | Also installs |
 | --- | --- |

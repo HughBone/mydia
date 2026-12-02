@@ -4,7 +4,7 @@ set -uo pipefail
 # Lint every host Rust crate under native/: cargo fmt --check
 # and cargo clippy --all-targets -D warnings.
 #
-# Crates are discovered by glob, so a new crate is gated by the pre-commit hook
+# Crates are discovered by glob, so a new crate is gated
 # without editing a list.
 #
 # Usage: scripts/check-rust.sh [--fix | --list]

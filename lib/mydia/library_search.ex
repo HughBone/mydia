@@ -6,25 +6,22 @@ defmodule Mydia.LibrarySearch do
   querying torrent and usenet indexers for downloadable releases. The two share
   no code and must not be conflated.
 
-  Search spans `Mydia.Media` and `Mydia.Collections` and belongs in neither, so
-  it lives in its own context.
+  Search sits on top of `Mydia.Media` but returns its own grouped result shape,
+  so it lives in its own context.
 
       {:ok, results} = Mydia.LibrarySearch.search(user, "alien", limit: 20)
 
   ## Options
 
-    * `:types` - sections to include, any of `:movie`, `:tv_show`, `:episode`,
-      `:collection`. Defaults to all four.
+    * `:types` - sections to include, any of `:movie`, `:tv_show` and
+      `:episode`. Defaults to all three.
     * `:limit` - rows per section. Defaults to 20.
 
   ## Query shape
 
   Each requested section runs one row query and one `COUNT` query, so a full
-  search is eight queries plus, per returned collection, one `item_count`
-  query and — since nothing in this codebase currently writes
-  `collections.poster_path` — one more `Collections.poster_paths/3` query to
-  fall back to a member's poster, plus one `Scope.for_user/1` lookup resolved
-  once for the whole request (skipped for admins). Movies and TV shows share
+  search is six queries plus one `Scope.for_user/1` lookup resolved once for
+  the whole request (skipped for admins). Movies and TV shows share
   the `media_items` table but still get their own query pair: splitting a
   single result set in Elixir would break the per-section limit, since one
   `LIMIT 20` over both types cannot guarantee twenty of each.
@@ -38,13 +35,12 @@ defmodule Mydia.LibrarySearch do
   Each normalized token contributes one `LIKE %token%` predicate and all of them
   are `AND`-ed, which makes matching word-order independent: "night journey"
   matches "Long Day's Journey Into Night". Media items match on `title` or
-  `original_title`; episodes on `episodes.title`; collections on
-  `collections.name`.
+  `original_title`; episodes on `episodes.title`.
 
   ## Indexes
 
   No index work is required and none is planned. `media_items.title` is already
-  indexed, `episodes.title` and `collections.name` are not, and a leading-wildcard
+  indexed, `episodes.title` is not, and a leading-wildcard
   `LIKE` cannot use a B-tree index either way. At this scale — thousands of media
   items, tens of thousands of episodes — a scan completes in well under a
   millisecond. Recorded so the omission reads as deliberate.
@@ -54,9 +50,7 @@ defmodule Mydia.LibrarySearch do
   `user` is a required positional argument, never an option, because this is the
   one place the feature can leak data and a positional argument is compiler
   enforced. `Scope.for_user/1` is resolved once, up front, and threaded into
-  every section: collections are filtered with the same predicate used
-  everywhere else in `Mydia.Collections`, and movies, shows, and episodes are
-  filtered with `Mydia.Media.Restrictions`, the same predicate the rest of
+  every section: movies, shows, and episodes are filtered with `Mydia.Media.Restrictions`, the same predicate the rest of
   `Mydia.Media` uses. A restricted account gets no more from search than it
   gets from browsing.
   """
@@ -66,8 +60,6 @@ defmodule Mydia.LibrarySearch do
 
   alias Mydia.Accounts.Scope
   alias Mydia.Accounts.User
-  alias Mydia.Collections
-  alias Mydia.Collections.Collection
   alias Mydia.LibrarySearch.{Rank, Result, Results, Section, Tokenizer}
   alias Mydia.Media.{Episode, MediaItem}
   alias Mydia.Media.Posters
@@ -76,7 +68,7 @@ defmodule Mydia.LibrarySearch do
   alias Mydia.Repo
 
   @default_limit 20
-  @section_order [:movie, :tv_show, :episode, :collection]
+  @section_order [:movie, :tv_show, :episode]
 
   @doc """
   Searches the user's library and returns grouped sections.
@@ -137,18 +129,6 @@ defmodule Mydia.LibrarySearch do
       |> Enum.map(&build_episode_result/1)
 
     %Section{type: :episode, results: results, total_count: Repo.aggregate(base, :count)}
-  end
-
-  defp build_section(:collection, %Scope{user: %User{} = user} = scope, normalized, limit) do
-    base = collection_base(user, normalized)
-
-    results =
-      base
-      |> collection_rows(normalized, limit)
-      |> Repo.all()
-      |> Enum.map(&build_collection_result(&1, scope))
-
-    %Section{type: :collection, results: results, total_count: Repo.aggregate(base, :count)}
   end
 
   ## media_items
@@ -254,64 +234,4 @@ defmodule Mydia.LibrarySearch do
       backdrop_path: MetadataAccess.get_field(show, :backdrop_path)
     }
   end
-
-  ## collections
-
-  # Same visibility predicate used everywhere else in Mydia.Collections: the
-  # user's own collections plus anyone's shared ones.
-  defp collection_base(%User{} = user, normalized) do
-    base = from(c in Collection, where: c.user_id == ^user.id or c.visibility == "shared")
-
-    Enum.reduce(normalized.tokens, base, fn token, query ->
-      pattern = Tokenizer.contains_pattern(token)
-
-      where(query, [c], fragment("lower(?) LIKE ? ESCAPE '\\'", c.name, ^pattern))
-    end)
-  end
-
-  defp collection_rows(base, normalized, limit) do
-    prefix = Tokenizer.prefix_pattern(normalized.query)
-    word = Tokenizer.word_pattern(normalized.query)
-
-    from(c in base,
-      select: %{
-        collection: c,
-        rank: selected_as(Rank.rank(c.name, ^normalized.query, ^prefix, ^word), :rank)
-      },
-      order_by: [desc: selected_as(:rank), asc: c.name],
-      limit: ^limit
-    )
-  end
-
-  defp build_collection_result(%{collection: collection, rank: rank}, scope) do
-    %Result{
-      id: collection.id,
-      type: :collection,
-      title: collection.name,
-      score: rank / 1,
-      subtitle: item_count_label(Collections.item_count(scope, collection)),
-      poster_path: collection_poster_path(collection, scope)
-    }
-  end
-
-  # `collections.poster_path` is cast on the schema but no write path in this
-  # codebase ever populates it, so every other collection surface (see
-  # `CollectionResolver.build_collection/2` and `CollectionLive.Index`) builds
-  # a poster from the collection's own items instead. Do the same here rather
-  # than showing the bookmark placeholder forever. Only reached when the
-  # column is empty, so this is at most one extra query per collection.
-  defp collection_poster_path(%Collection{poster_path: poster_path}, _scope)
-       when is_binary(poster_path) and poster_path != "" do
-    poster_path
-  end
-
-  defp collection_poster_path(collection, scope) do
-    case Collections.poster_paths(scope, collection, 1) do
-      [path | _] -> path
-      [] -> nil
-    end
-  end
-
-  defp item_count_label(1), do: "1 item"
-  defp item_count_label(count), do: "#{count} items"
 end

@@ -642,15 +642,6 @@ defmodule Mydia.Media.LibraryListingTest do
       assert length(LibraryListing.sort_keys()) == 16
     end
 
-    test "exclude_categories drops claimed items and keeps unclassified ones", %{user: user} do
-      categorized_media_item_fixture(%{title: "Claimed Comet", type: "tv_show"}, :anime_series)
-      categorized_media_item_fixture(%{title: "Unsorted Drift", type: "tv_show"}, nil)
-
-      assert titles(page(user, type: "tv_show", exclude_categories: [:anime_series])) == [
-               "Unsorted Drift"
-             ]
-    end
-
     test "base_query scopes the listing", %{user: user} do
       media_item_fixture(%{title: "Kept Year", year: 2001})
       media_item_fixture(%{title: "Other Year", year: 2002})

@@ -9,7 +9,11 @@ defmodule Mydia.Jobs.MovieSearch do
   ## Execution Modes
 
   - `"all_monitored"` - Search all monitored movies without files (scheduled)
-  - `"specific"` - Search a single movie by ID (UI-triggered)
+  - `"specific"` - Search a single movie by ID (UI-triggered); skipped when the
+    movie already has a file
+
+  Searching only ever fills a gap: no mode looks for a replacement for a file
+  that is already on disk.
 
   ## Examples
 
@@ -42,14 +46,10 @@ defmodule Mydia.Jobs.MovieSearch do
   import RateLimitDeferral, only: [count_enabled_indexers: 0]
   alias Mydia.Indexers.QualityProfileResolver
   alias Mydia.Indexers.ReleaseRanker
-  alias Mydia.Library
   alias Mydia.Library.MediaFile
   alias Mydia.Media.MediaItem
   alias Mydia.Media.AudioLanguagePolicy
   alias Mydia.Settings.CustomFormats
-  alias Mydia.Settings.QualityProfile
-  alias Mydia.Upgrades
-  alias Mydia.Upgrades.Reasons
   alias Phoenix.PubSub
 
   defmodule Args do
@@ -57,12 +57,10 @@ defmodule Mydia.Jobs.MovieSearch do
     defstruct [
       :mode,
       :media_item_id,
-      :media_file_id,
       :min_seeders,
       :size_range,
       :blocked_tags,
       :preferred_tags,
-      :reasons,
       bypass_delay: false,
       recheck: false
     ]
@@ -70,12 +68,10 @@ defmodule Mydia.Jobs.MovieSearch do
     @type t :: %__MODULE__{
             mode: String.t() | nil,
             media_item_id: String.t() | nil,
-            media_file_id: String.t() | nil,
             min_seeders: integer() | nil,
             size_range: term() | nil,
             blocked_tags: [String.t()] | nil,
             preferred_tags: [String.t()] | nil,
-            reasons: [:quality | :language] | nil,
             bypass_delay: boolean(),
             recheck: boolean()
           }
@@ -110,25 +106,6 @@ defmodule Mydia.Jobs.MovieSearch do
         size_range: Map.get(raw, "size_range"),
         blocked_tags: Map.get(raw, "blocked_tags"),
         preferred_tags: Map.get(raw, "preferred_tags")
-      }
-    end
-
-    defp do_parse(
-           %{
-             "mode" => "upgrade",
-             "media_item_id" => media_item_id,
-             "media_file_id" => media_file_id
-           } = raw
-         ) do
-      %__MODULE__{
-        mode: "upgrade",
-        media_item_id: media_item_id,
-        media_file_id: media_file_id,
-        min_seeders: Map.get(raw, "min_seeders"),
-        size_range: Map.get(raw, "size_range"),
-        blocked_tags: Map.get(raw, "blocked_tags"),
-        preferred_tags: Map.get(raw, "preferred_tags"),
-        reasons: Mydia.Upgrades.Reasons.decode(Map.get(raw, "reasons"))
       }
     end
   end
@@ -228,7 +205,7 @@ defmodule Mydia.Jobs.MovieSearch do
             :skipped
 
           %MediaItem{type: "movie"} = movie ->
-            search_movie_with_stats(movie, args)
+            search_missing_movie(movie, args)
 
           %MediaItem{type: type} ->
             Logger.error("Invalid media type for movie search",
@@ -293,45 +270,18 @@ defmodule Mydia.Jobs.MovieSearch do
     end
   end
 
-  @impl Oban.Worker
-  def perform(%Oban.Job{args: %{"mode" => "upgrade"} = raw_args}) do
-    args = Args.parse(raw_args)
-    media_item_id = args.media_item_id
-    media_file_id = args.media_file_id
+  ## Private Functions
 
-    Logger.info("Starting upgrade search for movie",
-      media_item_id: media_item_id,
-      media_file_id: media_file_id
-    )
-
-    case load_upgrade_target(media_item_id, media_file_id) do
-      {:ok, %MediaItem{monitored: false}, _file} when args.recheck ->
-        Logger.info("Skipping grab-delay re-check - movie is no longer monitored",
-          media_item_id: media_item_id,
-          media_file_id: media_file_id
-        )
-
-        {:ok, :skipped}
-
-      {:ok, movie, file} ->
-        search_movie_upgrade(movie, file, args)
-        :ok
-
-      {:error, :not_found} ->
-        # The sweep that enqueued this job may be searching a stale
-        # snapshot: the item or its file may have been trashed or deleted
-        # in the meantime. That is a normal outcome, not a failure, so it
-        # must not burn Oban retries.
-        Logger.info("Skipping upgrade search - media item or file no longer exists",
-          media_item_id: media_item_id,
-          media_file_id: media_file_id
-        )
-
-        {:ok, :skipped}
+  # Monitoring only ever fetches what is missing: a movie that already has a
+  # file is never searched again, so nothing replaces a file already on disk.
+  defp search_missing_movie(%MediaItem{} = movie, args) do
+    if has_media_file?(movie) do
+      Logger.info("Skipping search - movie already has a file", media_item_id: movie.id)
+      :skipped
+    else
+      search_movie_with_stats(movie, args)
     end
   end
-
-  ## Private Functions
 
   defp broadcast_search_completed(media_item_id, stats) do
     PubSub.broadcast(
@@ -367,7 +317,7 @@ defmodule Mydia.Jobs.MovieSearch do
                  title: movie.title,
                  query: query
                ) do
-          record_no_results(movie, res, query, [])
+          record_no_results(movie, res, query, false)
         end
 
         {:no_results,
@@ -427,7 +377,7 @@ defmodule Mydia.Jobs.MovieSearch do
         {:no_results, 0}
 
       {:wait, until, best} ->
-        defer_grab(movie, args, until, best, query, length(results))
+        defer_grab(movie, until, best, query, length(results))
         {:ok, 0}
 
       {:grab, %{result: best_result, score: score, breakdown: breakdown}} ->
@@ -492,6 +442,14 @@ defmodule Mydia.Jobs.MovieSearch do
     |> filter_movies_awaiting_recheck()
   end
 
+  # Same definition of "has a file" as load_monitored_movies_without_files/0:
+  # an active (not trashed) main file, ignoring extras.
+  defp has_media_file?(%MediaItem{id: id}) do
+    MediaFile
+    |> where([mf], mf.media_item_id == ^id and is_nil(mf.trashed_at) and is_nil(mf.extra_kind))
+    |> Repo.exists?()
+  end
+
   # media_item_ids with an in-flight download (still in client, not failed).
   # Matches Mydia.Downloads.Queue.check_for_active_download/3 so we skip
   # indexer calls for items the queue would reject anyway.
@@ -522,7 +480,7 @@ defmodule Mydia.Jobs.MovieSearch do
   defp filter_movies_awaiting_recheck(movies) do
     waiting_ids =
       SearchDeferral.pending_rechecks(__MODULE__)
-      |> Enum.filter(&(&1["mode"] in ["specific", "upgrade"]))
+      |> Enum.filter(&(&1["mode"] == "specific"))
       |> MapSet.new(& &1["media_item_id"])
 
     {waiting, ready} = Enum.split_with(movies, &MapSet.member?(waiting_ids, &1.id))
@@ -534,22 +492,8 @@ defmodule Mydia.Jobs.MovieSearch do
     ready
   end
 
-  # `opts` lets a caller thread through the two things that differ between the
-  # missing-file search path (all_monitored, and by extension the upgrade
-  # path below) without forking this function:
-  #
-  #   * `:candidate_filter` - `(results -> results)`, applied after blacklist
-  #     rejection and before ranking. Used by the upgrade path to keep only
-  #     candidates Comparator.upgrade?/6 confirms are a real upgrade.
-  #   * `:grab_opts` / `:after_grab` - passed through to initiate_download/3;
-  #     `:after_grab` is called as `after_grab.(download, result)`.
-  #   * `:backoff_resource_types` - the SearchBackoff buckets to record against
-  #     (default `["movie"]`). The upgrade path passes
-  #     `Reasons.buckets(:movie, reasons)`, so a stale missing-file backoff can
-  #     never suppress an upgrade search, and a quality miss never suppresses a
-  #     language search or the other way round - see
-  #     Mydia.Upgrades.eligible_movies/1 and language_eligible_movies/2.
-  defp search_movie(%MediaItem{} = movie, args, opts \\ []) do
+  # The missing-file search for the all_monitored path.
+  defp search_movie(%MediaItem{} = movie, args) do
     query = build_search_query(movie)
 
     Logger.info("Searching for movie",
@@ -560,7 +504,6 @@ defmodule Mydia.Jobs.MovieSearch do
     )
 
     min_seeders = get_min_seeders()
-    resource_types = Keyword.get(opts, :backoff_resource_types, ["movie"])
 
     case Indexers.search_all(
            query,
@@ -572,7 +515,7 @@ defmodule Mydia.Jobs.MovieSearch do
                  title: movie.title,
                  query: query
                ) do
-          record_no_results(movie, res, query, resource_types)
+          record_no_results(movie, res, query, true)
         end
 
         :no_results
@@ -583,11 +526,11 @@ defmodule Mydia.Jobs.MovieSearch do
           title: movie.title
         )
 
-        process_search_results(movie, results, args, query, opts)
+        process_search_results(movie, results, args, query)
     end
   end
 
-  defp record_no_results(movie, %{indexer_errors: indexer_errors}, query, resource_types) do
+  defp record_no_results(movie, %{indexer_errors: indexer_errors}, query, record_backoff?) do
     if indexer_errors != [] do
       Logger.warning("Movie search failed due to indexer errors",
         media_item_id: movie.id,
@@ -603,7 +546,7 @@ defmodule Mydia.Jobs.MovieSearch do
       query: query
     )
 
-    record_movie_backoff(movie, "no_results", resource_types)
+    if record_backoff?, do: record_movie_backoff(movie, "no_results")
 
     Events.search_no_results(movie, %{
       "query" => query,
@@ -619,31 +562,16 @@ defmodule Mydia.Jobs.MovieSearch do
     "#{title} #{year}"
   end
 
-  # See search_movie/3's doc comment for what `opts` carries. Always called
-  # with an explicit opts (possibly `[]`) from search_movie/3's single call
-  # site, so this has no default of its own.
-  defp process_search_results(movie, results, args, query, opts) do
+  defp process_search_results(movie, results, args, query) do
     # Filter blacklisted releases out before ranking (#123).
     # NB: too-fresh NZB filtering (#121) happens upstream inside
     # `Indexers.search_all/2` where the originating indexer config is in
     # scope — relay-style indexers (Prowlarr, Jackett) tag results with
     # their *upstream* indexer label, which would not match the configured
     # Mydia indexer name in a post-merge lookup.
-    results = reject_blacklisted(results, movie: movie)
-
-    # The upgrade path's :candidate_filter runs here, after blacklist
-    # rejection and before ranking - cheap, and it discards most candidates
-    # before ReleaseRanker (a different, more expensive question: "which of
-    # these is best") ever sees them. Absent a filter, every blacklist
-    # survivor is a candidate, matching the pre-upgrade behaviour exactly.
-    candidates =
-      case Keyword.get(opts, :candidate_filter) do
-        nil -> results
-        filter_fn -> filter_fn.(results)
-      end
+    candidates = reject_blacklisted(results, movie: movie)
 
     ranking_opts = build_ranking_options(movie, args)
-    resource_types = Keyword.get(opts, :backoff_resource_types, ["movie"])
 
     case select_release(candidates, ranking_opts, args) do
       :none ->
@@ -654,7 +582,7 @@ defmodule Mydia.Jobs.MovieSearch do
         )
 
         # Record backoff for all results filtered out
-        record_movie_backoff(movie, "all_filtered", resource_types)
+        record_movie_backoff(movie, "all_filtered")
 
         # Log search event for all results filtered out
         Events.search_filtered_out(movie, %{
@@ -666,7 +594,7 @@ defmodule Mydia.Jobs.MovieSearch do
         :no_results
 
       {:wait, until, best} ->
-        defer_grab(movie, args, until, best, query, length(results))
+        defer_grab(movie, until, best, query, length(results))
         :ok
 
       {:grab, %{result: best_result, score: score, breakdown: breakdown}} ->
@@ -693,10 +621,10 @@ defmodule Mydia.Jobs.MovieSearch do
           )
         )
 
-        case initiate_download(movie, best_result, opts) do
+        case initiate_download(movie, best_result) do
           :ok ->
             # Reset backoff on successful download initiation
-            reset_movie_backoff(movie, resource_types)
+            reset_movie_backoff(movie)
             :ok
 
           {:error, reason} ->
@@ -719,27 +647,16 @@ defmodule Mydia.Jobs.MovieSearch do
     |> GrabDelay.select(ranking_opts, DateTime.utc_now(), bypass: args.bypass_delay)
   end
 
-  # The re-check targets the same unit: an upgrade re-checks as that upgrade,
-  # anything else as a search for this one movie.
+  # The re-check is a search for this one movie.
   # The "recheck" marker tells the job it may be running long after it was
   # scheduled, so it must not grab for an item that was unmonitored meanwhile
   # (user-started searches legitimately run on unmonitored items).
-  defp recheck_args(movie, %Args{mode: "upgrade"} = args) do
-    %{
-      "mode" => "upgrade",
-      "media_item_id" => movie.id,
-      "media_file_id" => args.media_file_id,
-      "reasons" => Reasons.encode(args.reasons),
-      "recheck" => true
-    }
-  end
-
-  defp recheck_args(movie, _args) do
+  defp recheck_args(movie) do
     %{"mode" => "specific", "media_item_id" => movie.id, "recheck" => true}
   end
 
-  defp defer_grab(movie, args, until, %{result: best, score: score}, query, results_count) do
-    SearchDeferral.defer(__MODULE__, recheck_args(movie, args), until, movie, %{
+  defp defer_grab(movie, until, %{result: best, score: score}, query, results_count) do
+    SearchDeferral.defer(__MODULE__, recheck_args(movie), until, movie, %{
       "query" => query,
       "results_count" => results_count,
       "selected_release" => best.title,
@@ -768,26 +685,18 @@ defmodule Mydia.Jobs.MovieSearch do
     })
   end
 
-  # See search_movie/3's doc comment for what `opts` carries.
-  defp initiate_download(movie, result, opts \\ []) do
-    grab_opts = Keyword.get(opts, :grab_opts, [])
-    after_grab = Keyword.get(opts, :after_grab, fn download, _result -> {:ok, download} end)
+  defp initiate_download(movie, result) do
+    case Downloads.initiate_download(result, media_item_id: movie.id, enforce_blacklist: true) do
+      {:ok, download} ->
+        Logger.info("Successfully initiated download for movie",
+          media_item_id: movie.id,
+          title: movie.title,
+          download_id: download.id,
+          result_title: result.title
+        )
 
-    with {:ok, download} <-
-           Downloads.initiate_download(
-             result,
-             [media_item_id: movie.id, enforce_blacklist: true] ++ grab_opts
-           ),
-         {:ok, _updated} <- after_grab.(download, result) do
-      Logger.info("Successfully initiated download for movie",
-        media_item_id: movie.id,
-        title: movie.title,
-        download_id: download.id,
-        result_title: result.title
-      )
+        :ok
 
-      :ok
-    else
       {:error, reason} ->
         Logger.error("Failed to initiate download for movie",
           media_item_id: movie.id,
@@ -796,95 +705,6 @@ defmodule Mydia.Jobs.MovieSearch do
         )
 
         {:error, reason}
-    end
-  end
-
-  ## Private Functions - Upgrade Mode
-
-  # Loads the two rows an upgrade job needs, treating a missing or trashed
-  # media file the same as a missing media item: both mean the target this
-  # job was enqueued for is gone, which is a normal race with the sweep
-  # (trashed between enqueue and this job running), not an error.
-  defp load_upgrade_target(media_item_id, media_file_id) do
-    movie = Repo.get(MediaItem, media_item_id)
-    file = Library.get_media_file(media_file_id)
-
-    case {movie, file} do
-      {%MediaItem{}, %MediaFile{trashed_at: nil}} -> {:ok, movie, file}
-      _ -> {:error, :not_found}
-    end
-  end
-
-  # Resolves the profile, then delegates to the same search_movie/3 the
-  # all_monitored path uses, carrying the three things that make it an
-  # upgrade search rather than a missing-file search: a candidate filter
-  # (Upgrades.filter_candidates/5, shared with the TV upgrade path), a
-  # manual grab that bypasses the "already has a file" duplicate check plus
-  # the metadata patch linking the grab back to the file it targets, and a
-  # backoff resource_type namespaced apart from the ordinary "movie" bucket
-  # (see Mydia.Upgrades.eligible_movies/1 for why that namespacing matters).
-  # The candidate filter and the grab tag both judge audio language first
-  # (Comparator.upgrade?/6), under the movie's upgrade policy
-  # (Upgrades.upgrade_policy/2) and the reasons the sweep enqueued it for.
-  defp search_movie_upgrade(%MediaItem{} = movie, %MediaFile{} = file, %Args{} = args) do
-    case QualityProfileResolver.resolve(movie) do
-      %QualityProfile{} = profile ->
-        upgrade_opts = [audio_policy: Upgrades.upgrade_policy(movie), reasons: args.reasons]
-
-        opts = [
-          candidate_filter: fn results ->
-            Upgrades.filter_candidates(results, file, profile, :movie, upgrade_opts)
-          end,
-          grab_opts: [manual: true],
-          after_grab: fn download, result ->
-            reason = Upgrades.upgrade_reason(result, file, profile, :movie, upgrade_opts)
-            attach_upgrade_target(download, file, reason)
-          end,
-          backoff_resource_types: Reasons.buckets(:movie, args.reasons)
-        ]
-
-        search_movie(movie, args, opts)
-
-      nil ->
-        # No profile to compare against - there is nothing to gate an
-        # upgrade decision on, so there is nothing to search for.
-        Logger.warning("No quality profile resolved for upgrade search, skipping",
-          media_item_id: movie.id
-        )
-
-        :ok
-    end
-  end
-
-  # A later job (import time) reads this to link the imported file to the
-  # one it supersedes. There is no generic metadata passthrough on
-  # initiate_download/3, so this is stamped on afterward - the same pattern
-  # Queue.refresh_match_suggestions/1 uses to patch match_suggestions onto
-  # an existing download. "upgrade_reason" records why the grab happened
-  # (quality or language), which Activity and operators read alongside it.
-  defp attach_upgrade_target(%Download{} = download, %MediaFile{} = file, reason) do
-    metadata =
-      Map.merge(download.metadata || %{}, %{
-        "upgrade_target_media_file_id" => file.id,
-        "upgrade_reason" => Atom.to_string(reason)
-      })
-
-    case Downloads.update_download(download, %{metadata: metadata}) do
-      {:error, changeset} ->
-        # See the twin in `Mydia.Jobs.TvShowSearch`: the grab already succeeded,
-        # so a vanished row must not be reported as a failed initiate (#285).
-        if Downloads.stale_changeset?(changeset) do
-          Logger.debug("Download row removed before the upgrade target could be stamped",
-            download_id: download.id
-          )
-
-          {:ok, download}
-        else
-          {:error, changeset}
-        end
-
-      other ->
-        other
     end
   end
 
@@ -905,59 +725,45 @@ defmodule Mydia.Jobs.MovieSearch do
 
   ## Private Functions - Backoff Helpers
 
-  # `resource_types` holds one SearchBackoff bucket per reason the search ran
-  # for: ["movie"] on the missing-file path, Reasons.buckets(:movie, reasons)
-  # on the upgrade path. Every bucket records the miss so each reason backs
-  # off on its own schedule; Activity gets one event per search, carrying the
-  # first bucket's schedule.
-  defp record_movie_backoff(_movie, _reason, []), do: :ok
+  defp record_movie_backoff(%MediaItem{} = movie, reason) do
+    case Search.record_failure("movie", movie.id, reason) do
+      {:ok, backoff} ->
+        Logger.info("Applied search backoff for movie",
+          media_item_id: movie.id,
+          title: movie.title,
+          failure_count: backoff.failure_count,
+          next_eligible_at: backoff.next_eligible_at,
+          reason: reason
+        )
 
-  defp record_movie_backoff(%MediaItem{} = movie, reason, [primary | _] = resource_types) do
-    Enum.each(resource_types, fn resource_type ->
-      case Search.record_failure(resource_type, movie.id, reason) do
-        {:ok, backoff} ->
-          Logger.info("Applied search backoff for movie",
-            media_item_id: movie.id,
-            title: movie.title,
-            resource_type: resource_type,
-            failure_count: backoff.failure_count,
-            next_eligible_at: backoff.next_eligible_at,
-            reason: reason
-          )
+      {:error, changeset} ->
+        Logger.error("Failed to record search backoff for movie",
+          media_item_id: movie.id,
+          errors: inspect(changeset.errors)
+        )
+    end
 
-        {:error, changeset} ->
-          Logger.error("Failed to record search backoff for movie",
-            media_item_id: movie.id,
-            resource_type: resource_type,
-            errors: inspect(changeset.errors)
-          )
-      end
-    end)
-
-    case Search.get_backoff_info(primary, movie.id) do
+    case Search.get_backoff_info("movie", movie.id) do
       nil -> :ok
       info -> Events.search_backoff_applied(movie, reason, info)
     end
   end
 
-  defp reset_movie_backoff(%MediaItem{} = movie, resource_types) do
-    previous_counts =
-      for resource_type <- resource_types,
-          %{failure_count: count} <- [Search.get_backoff(resource_type, movie.id)] do
-        Search.reset_backoff(resource_type, movie.id)
-        count
-      end
+  defp reset_movie_backoff(%MediaItem{} = movie) do
+    case Search.get_backoff("movie", movie.id) do
+      nil ->
+        :ok
 
-    if previous_counts != [] do
-      previous_count = Enum.max(previous_counts)
+      %{failure_count: previous_count} ->
+        Search.reset_backoff("movie", movie.id)
 
-      Logger.info("Reset search backoff for movie",
-        media_item_id: movie.id,
-        title: movie.title,
-        previous_failure_count: previous_count
-      )
+        Logger.info("Reset search backoff for movie",
+          media_item_id: movie.id,
+          title: movie.title,
+          previous_failure_count: previous_count
+        )
 
-      Events.search_backoff_reset(movie, previous_count)
+        Events.search_backoff_reset(movie, previous_count)
     end
   end
 

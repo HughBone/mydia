@@ -97,6 +97,5 @@ defmodule MydiaWeb.MediaLive.Show.MonitoringMenu do
 
   defp empty_reason(:all), do: gettext("No episodes")
   defp empty_reason(:missing), do: gettext("No missing episodes")
-  defp empty_reason(:existing), do: gettext("No episodes with files")
   defp empty_reason(:future), do: gettext("No upcoming episodes")
 end

@@ -39,18 +39,13 @@ defmodule MydiaWeb.I18nSmokeTest do
 
   test "media library index", %{conn: conn} do
     {:ok, _view, html} = live(conn, ~p"/movies")
-    assert text(html, "#section-heading") == "Películas"
+    assert text(html, "#library-heading") == "Películas"
   end
 
   test "media detail page", %{conn: conn} do
     movie = media_item_fixture(%{title: "The Lantern Orchard"})
     {:ok, _view, html} = live(conn, ~p"/movies/#{movie.id}")
     assert text(html, "#movie-monitored-toggle") == "Monitorizado"
-  end
-
-  test "collections index", %{conn: conn} do
-    {:ok, _view, html} = live(conn, ~p"/collections")
-    assert text(html, "#browse-presets-button") == "Explorar preajustes"
   end
 
   test "home dashboard", %{conn: conn} do

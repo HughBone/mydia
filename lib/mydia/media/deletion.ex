@@ -14,7 +14,7 @@ defmodule Mydia.Media.Deletion do
   @doc """
   True when something other than `user_id`'s own bookkeeping depends on the item:
   a media file (movie files carry `media_item_id`, episode files only
-  `episode_id`), a download, or another user's progress, collection item or
+  `episode_id`), a download, or another user's progress or
   request. Used to decide whether an item added moments ago can be withdrawn
   without taking someone else's data or files with it.
   """
@@ -34,11 +34,6 @@ defmodule Mydia.Media.Deletion do
         where:
           p.user_id != ^user_id and
             (p.media_item_id == ^id or p.episode_id in subquery(episode_ids))
-      ),
-      from(ci in Mydia.Collections.CollectionItem,
-        join: c in Mydia.Collections.Collection,
-        on: c.id == ci.collection_id,
-        where: ci.media_item_id == ^id and c.user_id != ^user_id
       ),
       from(r in Mydia.Media.MediaRequest,
         where: r.media_item_id == ^id and r.requester_id != ^user_id

@@ -8,10 +8,9 @@ defmodule Mydia.Repo.ForeignKeyGuardTest do
   # does not and should not paper over it.
   use Mydia.DataCase, async: true
 
-  import Mydia.CollectionsFixtures
   import Mydia.MediaFixtures
 
-  alias Mydia.Collections.CollectionItem
+  alias Mydia.Library.MediaFileEpisode
   alias Mydia.Subtitles.TrackSetting
 
   defp track_setting_changeset(media_file_id) do
@@ -66,20 +65,19 @@ defmodule Mydia.Repo.ForeignKeyGuardTest do
 
   describe "insert/2, two declared foreign keys" do
     test "blames only the reference that is actually missing" do
-      collection = collection_fixture()
+      media_file = media_file_fixture()
 
       changeset =
-        %CollectionItem{
-          collection_id: collection.id,
-          media_item_id: Ecto.UUID.generate()
-        }
-        |> CollectionItem.changeset(%{position: 0})
+        MediaFileEpisode.changeset(%MediaFileEpisode{}, %{
+          media_file_id: media_file.id,
+          episode_id: Ecto.UUID.generate()
+        })
 
       assert {:error, changeset} = Repo.insert(changeset)
       errors = errors_on(changeset)
 
-      assert %{media_item_id: ["does not exist"]} = errors
-      refute Map.has_key?(errors, :collection_id)
+      assert %{episode_id: ["does not exist"]} = errors
+      refute Map.has_key?(errors, :media_file_id)
     end
   end
 

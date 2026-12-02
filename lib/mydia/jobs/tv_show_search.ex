@@ -63,14 +63,10 @@ defmodule Mydia.Jobs.TVShowSearch do
   alias Mydia.Jobs.{RateLimitDeferral, SearchDeferral}
   import RateLimitDeferral, only: [count_enabled_indexers: 0]
   alias Mydia.Indexers.Structs.SearchResultMetadata
-  alias Mydia.Library
   alias Mydia.Media.{MediaItem, Episode}
   alias Mydia.Media.AudioLanguagePolicy
   alias Mydia.Library.MediaFile
   alias Mydia.Settings.CustomFormats
-  alias Mydia.Settings.QualityProfile
-  alias Mydia.Upgrades
-  alias Mydia.Upgrades.Reasons
   alias Phoenix.PubSub
 
   defmodule Args do
@@ -80,12 +76,10 @@ defmodule Mydia.Jobs.TVShowSearch do
       :episode_id,
       :media_item_id,
       :season_number,
-      :media_file_id,
       :min_seeders,
       :size_range,
       :blocked_tags,
       :preferred_tags,
-      :reasons,
       bypass_delay: false,
       recheck: false
     ]
@@ -95,12 +89,10 @@ defmodule Mydia.Jobs.TVShowSearch do
             episode_id: String.t() | nil,
             media_item_id: String.t() | nil,
             season_number: integer() | nil,
-            media_file_id: String.t() | nil,
             min_seeders: integer() | nil,
             size_range: term() | nil,
             blocked_tags: [String.t()] | nil,
             preferred_tags: [String.t()] | nil,
-            reasons: [:quality | :language] | nil,
             bypass_delay: boolean(),
             recheck: boolean()
           }
@@ -165,46 +157,6 @@ defmodule Mydia.Jobs.TVShowSearch do
         size_range: Map.get(raw, "size_range"),
         blocked_tags: Map.get(raw, "blocked_tags"),
         preferred_tags: Map.get(raw, "preferred_tags")
-      }
-    end
-
-    defp do_parse(
-           %{
-             "mode" => "upgrade_episode",
-             "episode_id" => episode_id,
-             "media_file_id" => media_file_id
-           } = raw
-         ) do
-      %__MODULE__{
-        mode: "upgrade_episode",
-        episode_id: episode_id,
-        media_file_id: media_file_id,
-        min_seeders: Map.get(raw, "min_seeders"),
-        size_range: Map.get(raw, "size_range"),
-        blocked_tags: Map.get(raw, "blocked_tags"),
-        preferred_tags: Map.get(raw, "preferred_tags"),
-        reasons: Mydia.Upgrades.Reasons.decode(Map.get(raw, "reasons"))
-      }
-    end
-
-    defp do_parse(
-           %{
-             "mode" => "upgrade_season",
-             "media_item_id" => media_item_id,
-             "season_number" => season_number,
-             "media_file_id" => media_file_id
-           } = raw
-         ) do
-      %__MODULE__{
-        mode: "upgrade_season",
-        media_item_id: media_item_id,
-        season_number: season_number,
-        media_file_id: media_file_id,
-        min_seeders: Map.get(raw, "min_seeders"),
-        size_range: Map.get(raw, "size_range"),
-        blocked_tags: Map.get(raw, "blocked_tags"),
-        preferred_tags: Map.get(raw, "preferred_tags"),
-        reasons: Mydia.Upgrades.Reasons.decode(Map.get(raw, "reasons"))
       }
     end
 
@@ -547,82 +499,6 @@ defmodule Mydia.Jobs.TVShowSearch do
   end
 
   @impl Oban.Worker
-  def perform(%Oban.Job{args: %{"mode" => "upgrade_episode"} = raw_args}) do
-    args = Args.parse(raw_args)
-    episode_id = args.episode_id
-    media_file_id = args.media_file_id
-
-    Logger.info("Starting upgrade search for episode",
-      episode_id: episode_id,
-      media_file_id: media_file_id
-    )
-
-    case load_episode_upgrade_target(episode_id, media_file_id) do
-      {:ok, episode, file} ->
-        if args.recheck and unmonitored_episode?(episode) do
-          Logger.info("Skipping grab-delay re-check - episode is no longer monitored",
-            episode_id: episode_id,
-            media_file_id: media_file_id
-          )
-
-          {:ok, :skipped}
-        else
-          search_episode_upgrade(episode, file, args)
-          :ok
-        end
-
-      {:error, :not_found} ->
-        # The sweep that enqueued this job may be searching a stale
-        # snapshot: the episode or its file may have been trashed or
-        # deleted in the meantime. That is a normal outcome, not a failure,
-        # so it must not burn Oban retries.
-        Logger.info("Skipping upgrade search - episode or file no longer exists",
-          episode_id: episode_id,
-          media_file_id: media_file_id
-        )
-
-        {:ok, :skipped}
-    end
-  end
-
-  @impl Oban.Worker
-  def perform(%Oban.Job{args: %{"mode" => "upgrade_season"} = raw_args}) do
-    args = Args.parse(raw_args)
-    media_item_id = args.media_item_id
-    season_number = args.season_number
-    media_file_id = args.media_file_id
-
-    Logger.info("Starting upgrade search for season",
-      media_item_id: media_item_id,
-      season_number: season_number,
-      media_file_id: media_file_id
-    )
-
-    case load_season_upgrade_target(media_item_id, media_file_id) do
-      {:ok, %MediaItem{monitored: false}, _file} when args.recheck ->
-        Logger.info("Skipping grab-delay re-check - show is no longer monitored",
-          media_item_id: media_item_id,
-          season_number: season_number
-        )
-
-        {:ok, :skipped}
-
-      {:ok, media_item, file} ->
-        search_season_upgrade(media_item, season_number, file, args)
-        :ok
-
-      {:error, :not_found} ->
-        Logger.info("Skipping upgrade search - show or file no longer exists",
-          media_item_id: media_item_id,
-          season_number: season_number,
-          media_file_id: media_file_id
-        )
-
-        {:ok, :skipped}
-    end
-  end
-
-  @impl Oban.Worker
   def perform(%Oban.Job{args: %{"mode" => _} = raw_args}) do
     args = Args.parse(raw_args)
     Logger.error("Unsupported mode", mode: args.mode)
@@ -639,31 +515,6 @@ defmodule Mydia.Jobs.TVShowSearch do
     |> where([e], e.id == ^episode_id)
     |> preload(:media_item)
     |> Repo.one()
-  end
-
-  # Loads the two rows an episode upgrade job needs, treating a missing or
-  # trashed media file the same as a missing episode: both mean the target
-  # this job was enqueued for is gone, a normal race with the sweep
-  # (trashed between enqueue and this job running), not an error. Mirrors
-  # Mydia.Jobs.MovieSearch.load_upgrade_target/2.
-  defp load_episode_upgrade_target(episode_id, media_file_id) do
-    episode = load_episode(episode_id)
-    file = Library.get_media_file(media_file_id)
-
-    case {episode, file} do
-      {%Episode{}, %MediaFile{trashed_at: nil}} -> {:ok, episode, file}
-      _ -> {:error, :not_found}
-    end
-  end
-
-  defp load_season_upgrade_target(media_item_id, media_file_id) do
-    media_item = Repo.get(MediaItem, media_item_id)
-    file = Library.get_media_file(media_file_id)
-
-    case {media_item, file} do
-      {%MediaItem{}, %MediaFile{trashed_at: nil}} -> {:ok, media_item, file}
-      _ -> {:error, :not_found}
-    end
   end
 
   @doc false
@@ -838,12 +689,9 @@ defmodule Mydia.Jobs.TVShowSearch do
   end
 
   @doc false
-  # Public: shared by this module's missing-episode search path and
-  # Mydia.Jobs.UpgradeSweep's below-cutoff episode routing. The threshold
-  # this compares against 70% is agnostic to *why* an episode qualified
-  # (missing vs. below cutoff) — only the count passed in and the season's
-  # total episode count (from metadata or the DB, always a true total,
-  # never derived from `missing_episodes`) matter.
+  # Public for direct testing. Only the count passed in and the season's
+  # total episode count (from metadata or the DB, always a true total, never
+  # derived from `missing_episodes`) matter.
   def should_prefer_season_pack?(missing_episodes, media_item, season_number) do
     missing_count = length(missing_episodes)
 
@@ -915,7 +763,7 @@ defmodule Mydia.Jobs.TVShowSearch do
     # Increment counter for the season pack search
     new_count = search_count + 1
 
-    case run_season_pack_search(media_item, season_number, search_type: "season_pack") do
+    case run_season_pack_search(media_item, season_number) do
       {:no_results, _query} ->
         Logger.warning("Falling back to individual episodes after no season pack results",
           media_item_id: media_item.id,
@@ -946,8 +794,7 @@ defmodule Mydia.Jobs.TVShowSearch do
           episodes,
           season_pack_results,
           args,
-          query,
-          []
+          query
         )
         |> after_season_pack(media_item, season_number, episodes, new_count, args)
     end
@@ -978,18 +825,11 @@ defmodule Mydia.Jobs.TVShowSearch do
     end
   end
 
-  # Shared skeleton behind search_season/5 and do_search_season_upgrade/5:
-  # builds the query, searches indexers, and filters to season-shaped
+  # Builds the query, searches indexers, and filters to season-shaped
   # results, logging and emitting the no-result / no-packs events. It records
   # no backoff and decides nothing: search_season/5 falls back to episodes
-  # (backoff only on :no_results); the upgrade path never falls back and
-  # backs off on both empty outcomes. Neither backs off on :rate_limited.
-  #
-  # opts:
-  #   * `:search_type` - "season_pack" (default) or "season_pack_upgrade",
-  #     stamped into the emitted event payloads.
-  defp run_season_pack_search(media_item, season_number, opts) do
-    search_type = Keyword.get(opts, :search_type, "season_pack")
+  # (backoff only on :no_results, never on :rate_limited).
+  defp run_season_pack_search(media_item, season_number) do
     query = build_season_query(media_item, season_number)
 
     Logger.info("Searching for season pack",
@@ -1021,7 +861,7 @@ defmodule Mydia.Jobs.TVShowSearch do
             "query" => query,
             "indexers_searched" => count_enabled_indexers(),
             "season_number" => season_number,
-            "search_type" => search_type
+            "search_type" => "season_pack"
           })
 
           {:no_results, query}
@@ -1048,7 +888,7 @@ defmodule Mydia.Jobs.TVShowSearch do
             "query" => query,
             "results_count" => length(results),
             "season_number" => season_number,
-            "search_type" => search_type,
+            "search_type" => "season_pack",
             "filter_stats" => build_season_pack_filter_stats(results, season_number)
           })
 
@@ -1130,48 +970,22 @@ defmodule Mydia.Jobs.TVShowSearch do
     }
   end
 
-  # `opts` mirrors perform_episode_search/3's doc comment (see there for the
-  # "no default of its own" convention this follows too), for season packs:
-  #
-  #   * `:candidate_filter` - `(results -> results)`, applied after
-  #     blacklist rejection and before ranking. Used by the season upgrade
-  #     path to keep only candidates Comparator.upgrade?/6 confirms are a
-  #     real upgrade over the target file.
-  #   * `:grab_opts` / `:after_grab` - passed through to
-  #     initiate_season_pack_download/5; `:after_grab` is called as
-  #     `after_grab.(download, result)`.
-  #   * `:backoff_resource_types` - a list of SearchBackoff resource types to
-  #     record against (default `["season"]`). The season upgrade path passes
-  #     `Reasons.buckets(:season, reasons)`, namespaced apart so
-  #     Mydia.Jobs.UpgradeSweep can suppress repeat season-pack upgrade
-  #     searches without touching the ordinary missing-episode "season"
-  #     bucket.
   defp process_season_pack_results(
          media_item,
          season_number,
          episodes,
          results,
          args,
-         query,
-         opts
+         query
        ) do
     # Filter blacklisted releases out before ranking (#123). Too-fresh NZB
     # filtering (#121) already happened upstream in `Indexers.search_all/2`
     # — see the call site in MovieSearch for the rationale.
-    results = reject_blacklisted(results, media_item: media_item, season_number: season_number)
-
-    # The upgrade path's :candidate_filter runs here, after blacklist
-    # rejection and before ranking - see MovieSearch.process_search_results/5
-    # for the same convention on the movie side.
     candidates =
-      case Keyword.get(opts, :candidate_filter) do
-        nil -> results
-        filter_fn -> filter_fn.(results)
-      end
+      reject_blacklisted(results, media_item: media_item, season_number: season_number)
 
     # Build ranking options from the first episode (they all share the same show)
     ranking_opts = build_ranking_options_for_season(media_item, season_number, episodes, args)
-    resource_types = Keyword.get(opts, :backoff_resource_types, ["season"])
 
     case select_release(candidates, ranking_opts, args) do
       :none ->
@@ -1184,7 +998,7 @@ defmodule Mydia.Jobs.TVShowSearch do
         )
 
         # Record backoff for season pack filtered out
-        record_season_backoff(media_item, season_number, "all_filtered", resource_types)
+        record_season_backoff(media_item, season_number, "all_filtered", ["season"])
 
         # Log filtered out event
         Events.search_filtered_out(
@@ -1208,7 +1022,7 @@ defmodule Mydia.Jobs.TVShowSearch do
         :ok =
           SearchDeferral.defer(
             __MODULE__,
-            season_recheck_args(media_item, season_number, args),
+            season_recheck_args(media_item, season_number),
             until,
             media_item,
             Map.put(
@@ -1250,10 +1064,10 @@ defmodule Mydia.Jobs.TVShowSearch do
           )
         )
 
-        case initiate_season_pack_download(media_item, season_number, episodes, best_result, opts) do
+        case initiate_season_pack_download(media_item, season_number, episodes, best_result) do
           :ok ->
             # Reset season backoff on successful download initiation
-            reset_season_backoff(media_item, season_number, resource_types)
+            reset_season_backoff(media_item, season_number, ["season"])
             :ok
 
           {:error, reason} ->
@@ -1363,30 +1177,8 @@ defmodule Mydia.Jobs.TVShowSearch do
     end
   end
 
-  # `opts` lets the upgrade path (search_episode_upgrade/3) thread through
-  # the things that differ from the missing-file path without forking this
-  # function, mirroring MovieSearch.search_movie/3:
-  #
-  #   * `:candidate_filter` - `(results -> results)`, applied after
-  #     blacklist rejection and before ranking. Used to keep only candidates
-  #     Comparator.upgrade?/6 confirms are a real upgrade.
-  #   * `:grab_opts` / `:after_grab` - passed through to
-  #     initiate_episode_download/3; `:after_grab` is called as
-  #     `after_grab.(download, result)`.
-  #   * `:backoff_resource_types` - a list of SearchBackoff resource types to
-  #     record against (default `["episode"]`). The upgrade path passes
-  #     `Reasons.buckets(:episode, reasons)`, so a stale missing-file backoff
-  #     can never suppress an upgrade search, or vice versa - see
-  #     Mydia.Upgrades.eligible_episodes/1.
-  #
-  # Every function this threads opts through below (process_episode_results/5,
-  # process_ranked_episode_results/5, initiate_episode_download/3, and
-  # process_season_pack_results/7's identical pattern for season packs) is
-  # always called with an explicit opts from its one caller in that chain,
-  # so none of them default `opts` on their own - only this entry point does.
-  defp perform_episode_search(%Episode{} = episode, args, opts \\ []) do
+  defp perform_episode_search(%Episode{} = episode, args) do
     query = build_episode_query(episode)
-    resource_types = Keyword.get(opts, :backoff_resource_types, ["episode"])
 
     Logger.info("Searching for episode",
       episode_id: episode.id,
@@ -1415,7 +1207,7 @@ defmodule Mydia.Jobs.TVShowSearch do
           )
 
           # Record backoff for no results
-          record_episode_backoff(episode, "no_results", resource_types)
+          record_episode_backoff(episode, "no_results", ["episode"])
 
           # Log search event for no results
           Events.search_no_results(
@@ -1435,12 +1227,11 @@ defmodule Mydia.Jobs.TVShowSearch do
           episode: episode.episode_number
         )
 
-        process_episode_results(episode, results, args, query, opts)
+        process_episode_results(episode, results, args, query)
     end
   end
 
-  # See perform_episode_search/3's doc comment for what `opts` carries.
-  defp process_episode_results(episode, results, args, query, opts) do
+  defp process_episode_results(episode, results, args, query) do
     # Season packs are no longer hard-rejected here. Episode/season identity is
     # judged inside ReleaseRanker via the identity penalty (R6): for an episode
     # search a season pack matches the season but lacks the episode, so it is
@@ -1453,18 +1244,9 @@ defmodule Mydia.Jobs.TVShowSearch do
     # don't rank" convention keeps this distinct from `ReleaseRanker`.
     # Too-fresh NZB filtering (#121) already happened upstream in
     # `Indexers.search_all/2`.
-    episode_results = reject_blacklisted(results, episode: episode)
+    candidates = reject_blacklisted(results, episode: episode)
 
-    # The upgrade path's :candidate_filter runs here, after blacklist
-    # rejection and before ranking - see MovieSearch.process_search_results/5
-    # for the same convention on the movie side.
-    candidates =
-      case Keyword.get(opts, :candidate_filter) do
-        nil -> episode_results
-        filter_fn -> filter_fn.(episode_results)
-      end
-
-    process_ranked_episode_results(episode, candidates, args, query, opts)
+    process_ranked_episode_results(episode, candidates, args, query)
   end
 
   # Drops results matching an active `(indexer, guid)` row in the
@@ -1476,10 +1258,8 @@ defmodule Mydia.Jobs.TVShowSearch do
     Blacklists.reject_blacklisted(results, episode_id: episode_id, media_item_id: media_item_id)
   end
 
-  # See perform_episode_search/3's doc comment for what `opts` carries.
-  defp process_ranked_episode_results(episode, results, args, query, opts) do
+  defp process_ranked_episode_results(episode, results, args, query) do
     ranking_opts = build_ranking_options(episode, args)
-    resource_types = Keyword.get(opts, :backoff_resource_types, ["episode"])
 
     case select_release(results, ranking_opts, args) do
       :none ->
@@ -1492,7 +1272,7 @@ defmodule Mydia.Jobs.TVShowSearch do
         )
 
         # Record backoff for all results filtered out
-        record_episode_backoff(episode, "all_filtered", resource_types)
+        record_episode_backoff(episode, "all_filtered", ["episode"])
 
         # Log search event for all results filtered out
         Events.search_filtered_out(
@@ -1510,7 +1290,7 @@ defmodule Mydia.Jobs.TVShowSearch do
       {:wait, until, best} ->
         SearchDeferral.defer(
           __MODULE__,
-          episode_recheck_args(episode, args),
+          episode_recheck_args(episode),
           until,
           episode.media_item,
           deferral_metadata(best, query, length(results)),
@@ -1545,10 +1325,10 @@ defmodule Mydia.Jobs.TVShowSearch do
           episode: episode
         )
 
-        case initiate_episode_download(episode, best_result, opts) do
+        case initiate_episode_download(episode, best_result) do
           :ok ->
             # Reset backoff on successful download initiation
-            reset_episode_backoff(episode, resource_types)
+            reset_episode_backoff(episode, ["episode"])
             :ok
 
           {:error, reason} ->
@@ -1624,37 +1404,16 @@ defmodule Mydia.Jobs.TVShowSearch do
     |> GrabDelay.select(ranking_opts, DateTime.utc_now(), bypass: args.bypass_delay)
   end
 
-  # The re-check targets the unit that waited: an upgrade re-checks as that
-  # upgrade; a show or all_monitored pass narrows to the one episode or season.
+  # The re-check targets the unit that waited: a show or all_monitored pass
+  # narrows to the one episode or season.
   #
   # The "recheck" marker tells the job it may be running long after it was
   # scheduled, so it must not grab for a target that was unmonitored meanwhile
   # (user-started searches legitimately run on unmonitored items).
-  defp episode_recheck_args(episode, %Args{mode: "upgrade_episode"} = args) do
-    %{
-      "mode" => "upgrade_episode",
-      "episode_id" => episode.id,
-      "media_file_id" => args.media_file_id,
-      "reasons" => Reasons.encode(args.reasons),
-      "recheck" => true
-    }
-  end
-
-  defp episode_recheck_args(episode, _args),
+  defp episode_recheck_args(episode),
     do: %{"mode" => "specific", "episode_id" => episode.id, "recheck" => true}
 
-  defp season_recheck_args(media_item, season_number, %Args{mode: "upgrade_season"} = args) do
-    %{
-      "mode" => "upgrade_season",
-      "media_item_id" => media_item.id,
-      "season_number" => season_number,
-      "media_file_id" => args.media_file_id,
-      "reasons" => Reasons.encode(args.reasons),
-      "recheck" => true
-    }
-  end
-
-  defp season_recheck_args(media_item, season_number, _args) do
+  defp season_recheck_args(media_item, season_number) do
     %{
       "mode" => "season",
       "media_item_id" => media_item.id,
@@ -1674,32 +1433,24 @@ defmodule Mydia.Jobs.TVShowSearch do
 
   ## Private Functions - Download Initiation
 
-  # See perform_episode_search/3's doc comment for what `opts` carries.
-  defp initiate_episode_download(episode, result, opts) do
-    grab_opts = Keyword.get(opts, :grab_opts, [])
-    after_grab = Keyword.get(opts, :after_grab, fn download, _result -> {:ok, download} end)
+  defp initiate_episode_download(episode, result) do
+    case Downloads.initiate_download(result,
+           media_item_id: episode.media_item_id,
+           episode_id: episode.id,
+           enforce_blacklist: true
+         ) do
+      {:ok, download} ->
+        Logger.info("Successfully initiated download for episode",
+          episode_id: episode.id,
+          show: episode.media_item.title,
+          season: episode.season_number,
+          episode: episode.episode_number,
+          download_id: download.id,
+          result_title: result.title
+        )
 
-    with {:ok, download} <-
-           Downloads.initiate_download(
-             result,
-             [
-               media_item_id: episode.media_item_id,
-               episode_id: episode.id,
-               enforce_blacklist: true
-             ] ++ grab_opts
-           ),
-         {:ok, _updated} <- after_grab.(download, result) do
-      Logger.info("Successfully initiated download for episode",
-        episode_id: episode.id,
-        show: episode.media_item.title,
-        season: episode.season_number,
-        episode: episode.episode_number,
-        download_id: download.id,
-        result_title: result.title
-      )
+        :ok
 
-      :ok
-    else
       {:error, reason} ->
         Logger.error("Failed to initiate download for episode",
           episode_id: episode.id,
@@ -1713,16 +1464,10 @@ defmodule Mydia.Jobs.TVShowSearch do
     end
   end
 
-  # `opts` mirrors initiate_episode_download/3's :grab_opts / :after_grab -
-  # used by the season upgrade path for a manual grab (bypasses the
-  # "already has files" duplicate check) plus the metadata patch linking the
-  # grab back to the file it targets.
-  defp initiate_season_pack_download(media_item, season_number, episodes, result, opts) do
+  defp initiate_season_pack_download(media_item, season_number, episodes, result) do
     # For season packs, we create a single download associated with the media_item
     # The download will include metadata about the season pack
     # The import job will later match files to individual episodes
-    grab_opts = Keyword.get(opts, :grab_opts, [])
-    after_grab = Keyword.get(opts, :after_grab, fn download, _result -> {:ok, download} end)
 
     # Build season pack metadata struct so dedup pattern matches in
     # Mydia.Downloads.Queue and persistence in DownloadMetadata work correctly.
@@ -1735,23 +1480,22 @@ defmodule Mydia.Jobs.TVShowSearch do
 
     result_with_metadata = Map.put(result, :metadata, metadata)
 
-    with {:ok, download} <-
-           Downloads.initiate_download(
-             result_with_metadata,
-             [media_item_id: media_item.id, enforce_blacklist: true] ++ grab_opts
-           ),
-         {:ok, _updated} <- after_grab.(download, result) do
-      Logger.info("Successfully initiated season pack download",
-        media_item_id: media_item.id,
-        show: media_item.title,
-        season_number: season_number,
-        episode_count: length(episodes),
-        download_id: download.id,
-        result_title: result.title
-      )
+    case Downloads.initiate_download(result_with_metadata,
+           media_item_id: media_item.id,
+           enforce_blacklist: true
+         ) do
+      {:ok, download} ->
+        Logger.info("Successfully initiated season pack download",
+          media_item_id: media_item.id,
+          show: media_item.title,
+          season_number: season_number,
+          episode_count: length(episodes),
+          download_id: download.id,
+          result_title: result.title
+        )
 
-      :ok
-    else
+        :ok
+
       {:error, reason} ->
         Logger.error("Failed to initiate season pack download",
           media_item_id: media_item.id,
@@ -1762,242 +1506,6 @@ defmodule Mydia.Jobs.TVShowSearch do
         )
 
         {:error, reason}
-    end
-  end
-
-  ## Private Functions - Upgrade Mode
-
-  # Resolves the profile, then delegates to perform_episode_search/3 - the
-  # same function search_episode/2 uses for the missing-file path - but
-  # called directly rather than through search_episode/2, whose
-  # "already has files" / "hasn't aired yet" gates exist to skip episodes
-  # the missing-file path shouldn't touch. Neither applies to an upgrade:
-  # the episode is only here because Upgrades.eligible_episodes/1 found it
-  # with an analyzed file below cutoff, which means it necessarily has a
-  # file and has aired.
-  #
-  # Threads the three things that make this an upgrade search rather than a
-  # missing-file search: a candidate filter (Upgrades.filter_candidates/5,
-  # shared with the movie upgrade path), a manual grab that bypasses the
-  # "already has a file" duplicate check plus the metadata patch linking the
-  # grab back to the file it targets, and a backoff resource_type
-  # namespaced apart from the ordinary "episode" bucket (see
-  # Mydia.Upgrades.eligible_episodes/1 for why that namespacing matters).
-  # The candidate filter and the grab tag both judge audio language first
-  # (Comparator.upgrade?/6), under the show's upgrade policy
-  # (Upgrades.upgrade_policy/2) and the reasons the sweep enqueued it for.
-  defp search_episode_upgrade(%Episode{} = episode, %MediaFile{} = file, %Args{} = args) do
-    case QualityProfileResolver.resolve(episode.media_item) do
-      %QualityProfile{} = profile ->
-        upgrade_opts = [
-          audio_policy: Upgrades.upgrade_policy(episode.media_item),
-          reasons: args.reasons
-        ]
-
-        opts = [
-          candidate_filter: fn results ->
-            Upgrades.filter_candidates(results, file, profile, :episode, upgrade_opts)
-          end,
-          grab_opts: [manual: true],
-          after_grab: fn download, result ->
-            reason = Upgrades.upgrade_reason(result, file, profile, :episode, upgrade_opts)
-            attach_upgrade_target(download, file, reason)
-          end,
-          backoff_resource_types: Reasons.buckets(:episode, args.reasons)
-        ]
-
-        perform_episode_search(episode, args, opts)
-
-      nil ->
-        # No profile to compare against - there is nothing to gate an
-        # upgrade decision on, so there is nothing to search for.
-        Logger.warning("No quality profile resolved for upgrade search, skipping",
-          episode_id: episode.id
-        )
-
-        :ok
-    end
-  end
-
-  # Searches once for a season pack via the same run_season_pack_search/3
-  # skeleton search_season/5 uses, but with no fallback to individual
-  # episode searches when no pack qualifies: that fallback exists to fill
-  # in genuinely missing episodes, and would silently multiply the sweep's
-  # indexer cost beyond the one search it budgeted for this season. A
-  # season pack search that comes up empty - no results, no title-shaped
-  # packs, or nothing survives the Comparator filter and ranking - always
-  # records backoff (in Reasons.buckets(:season, reasons), so
-  # Mydia.Jobs.UpgradeSweep can suppress repeat searches for a season stuck
-  # in this state without touching the missing-episode "season" bucket) and
-  # returns instead.
-  defp search_season_upgrade(
-         %MediaItem{} = media_item,
-         season_number,
-         %MediaFile{} = file,
-         %Args{} = args
-       ) do
-    case QualityProfileResolver.resolve(media_item) do
-      %QualityProfile{} = profile ->
-        do_search_season_upgrade(media_item, season_number, file, profile, args)
-
-      nil ->
-        Logger.warning("No quality profile resolved for upgrade search, skipping",
-          media_item_id: media_item.id,
-          season_number: season_number
-        )
-
-        :ok
-    end
-  end
-
-  defp do_search_season_upgrade(media_item, season_number, file, profile, args) do
-    resource_types = Reasons.buckets(:season, args.reasons)
-
-    case run_season_pack_search(media_item, season_number, search_type: "season_pack_upgrade") do
-      {:no_results, _query} ->
-        record_season_backoff(media_item, season_number, "no_results", resource_types)
-        :ok
-
-      {:rate_limited, _query} ->
-        :ok
-
-      {:no_packs, _query} ->
-        record_season_backoff(media_item, season_number, "all_filtered", resource_types)
-        :ok
-
-      {:packs, season_pack_results, query} ->
-        episodes = load_season_episodes(media_item.id, season_number)
-
-        # Same divisor build_ranking_options_for_season/4 gives the ranker
-        # for this pack (via Media.season_pack_episode_count/2, aired
-        # episodes only) - not `length(episodes)`, which counts every
-        # episode in the season including ones that have not aired yet. A
-        # mid-air season would otherwise judge the same pack against two
-        # different per-episode sizes in one search.
-        episode_count = Media.season_pack_episode_count(media_item.id, season_number)
-
-        upgrade_opts = [
-          audio_policy: Upgrades.upgrade_policy(media_item),
-          reasons: args.reasons
-        ]
-
-        opts = [
-          candidate_filter:
-            season_pack_candidate_filter(file, profile, episode_count, upgrade_opts),
-          grab_opts: [manual: true],
-          after_grab: fn download, result ->
-            reason =
-              Upgrades.upgrade_reason(
-                normalize_pack_size(result, episode_count),
-                file,
-                profile,
-                :episode,
-                upgrade_opts
-              )
-
-            attach_upgrade_target(download, file, reason)
-          end,
-          backoff_resource_types: resource_types
-        ]
-
-        # Whatever this returns (:ok, :deferred, {:error, :duplicate_download},
-        # :no_results, or {:error, reason}) - never fall back to
-        # individual episode searches, per search_season_upgrade/4's doc
-        # comment.
-        process_season_pack_results(
-          media_item,
-          season_number,
-          episodes,
-          season_pack_results,
-          args,
-          query,
-          opts
-        )
-
-        :ok
-    end
-  end
-
-  # Comparator.upgrade?/6 (via Upgrades.filter_candidates/5) scores a
-  # candidate's `.size` against the profile's `episode_min_size_mb` /
-  # `episode_max_size_mb` (see Mydia.Quality.Attrs.from_quality/3) - correct
-  # for a single-episode candidate, wrong for a season pack: `result.size`
-  # there is the sum of every episode in the pack, not one episode's size.
-  # Left unnormalized, any real pack with an `episode_max_size_mb` bound
-  # configured always scores as oversized (a flat, large penalty regardless
-  # of how far over), suppressing the pack-upgrade mode outright; with only
-  # `episode_min_size_mb` set, a pack trivially clears it for an unearned
-  # bonus. Dividing by `episode_count` (the caller passes
-  # Media.season_pack_episode_count/2's aired-episode figure, matching what
-  # build_ranking_options_for_season/4 gives the ranker for the same pack,
-  # not the season's total episode count) before handing candidates to the
-  # shared filter estimates a per-episode size for comparison purposes only
-  # - the un-normalized `results` list that reaches ranking and the grab
-  # (which need the real pack size) is untouched. `upgrade_opts` carries the
-  # audio policy and reasons through to Upgrades.filter_candidates/5.
-  defp season_pack_candidate_filter(file, profile, episode_count, upgrade_opts) do
-    fn candidates ->
-      candidates
-      |> Enum.map(&{&1, normalize_pack_size(&1, episode_count)})
-      |> Enum.filter(fn {_original, normalized} ->
-        Upgrades.filter_candidates([normalized], file, profile, :episode, upgrade_opts) != []
-      end)
-      |> Enum.map(fn {original, _normalized} -> original end)
-    end
-  end
-
-  defp normalize_pack_size(%{size: size} = result, episode_count)
-       when is_integer(size) and is_integer(episode_count) and episode_count > 0 do
-    %{result | size: div(size, episode_count)}
-  end
-
-  defp normalize_pack_size(result, _episode_count), do: result
-
-  # All episodes in the season, not just the ones missing files - a season
-  # upgrade replaces files for a season that (by definition, since it was
-  # selected by Upgrades.eligible_episodes/1) already has files. Used to
-  # size the season-pack metadata (episode_count/episode_ids) the way
-  # search_season/5's `episodes` list does for the missing-file path.
-  # season_pack_candidate_filter/4's divisor is a separate figure -
-  # Media.season_pack_episode_count/2, aired episodes only - so it agrees
-  # with build_ranking_options_for_season/4's :episode_count for the same
-  # pack; this list is not it.
-  defp load_season_episodes(media_item_id, season_number) do
-    Episode
-    |> where([e], e.media_item_id == ^media_item_id and e.season_number == ^season_number)
-    |> Repo.all()
-  end
-
-  # A later job (import time) reads this to link the imported file to the
-  # one it supersedes. Mirrors Mydia.Jobs.MovieSearch.attach_upgrade_target/3.
-  # "upgrade_reason" records why the grab happened (quality or language),
-  # which Activity and operators read alongside it.
-  defp attach_upgrade_target(%Download{} = download, %MediaFile{} = file, reason) do
-    metadata =
-      Map.merge(download.metadata || %{}, %{
-        "upgrade_target_media_file_id" => file.id,
-        "upgrade_reason" => Atom.to_string(reason)
-      })
-
-    case Downloads.update_download(download, %{metadata: metadata}) do
-      {:error, changeset} ->
-        # This runs as `after_grab`, inside a `with` whose else branch reports
-        # "Failed to initiate download". The grab already succeeded — a torrent
-        # is in the client. If the row vanished before this bookkeeping stamp
-        # landed, reporting failure would be a lie, and one that invites the
-        # caller to grab a second copy of the same release (issue #285).
-        if Downloads.stale_changeset?(changeset) do
-          Logger.debug("Download row removed before the upgrade target could be stamped",
-            download_id: download.id
-          )
-
-          {:ok, download}
-        else
-          {:error, changeset}
-        end
-
-      other ->
-        other
     end
   end
 
@@ -2096,13 +1604,13 @@ defmodule Mydia.Jobs.TVShowSearch do
 
     episode_ids =
       for %{"mode" => mode, "episode_id" => id} <- pending,
-          mode in ["specific", "upgrade_episode"],
+          mode == "specific",
           into: MapSet.new(),
           do: id
 
     seasons =
       for %{"mode" => mode, "media_item_id" => id, "season_number" => number} <- pending,
-          mode in ["season", "upgrade_season"],
+          mode == "season",
           into: MapSet.new(),
           do: {id, number}
 
@@ -2121,11 +1629,9 @@ defmodule Mydia.Jobs.TVShowSearch do
 
   ## Private Functions - Backoff Helpers
 
-  # `resource_types` holds one SearchBackoff bucket per reason the search ran
-  # for: ["episode"] on the missing-file path, Reasons.buckets(:episode,
-  # reasons) on the upgrade path. Every bucket records the miss so each reason
-  # backs off on its own schedule; Activity gets one event per search, carrying
-  # the first bucket's schedule.
+  # `resource_types` lists the SearchBackoff buckets to record against
+  # (always ["episode"] today). Every bucket records the miss; Activity gets
+  # one event per search, carrying the first bucket's schedule.
   defp record_episode_backoff(%Episode{} = episode, reason, [primary | _] = resource_types) do
     Enum.each(resource_types, fn resource_type ->
       case Search.record_failure(resource_type, episode.id, reason) do
@@ -2179,10 +1685,7 @@ defmodule Mydia.Jobs.TVShowSearch do
     end
   end
 
-  # Same shape as record_episode_backoff/3: ["season"] on the missing-file
-  # path, Reasons.buckets(:season, reasons) on the season-pack upgrade path,
-  # which Mydia.Jobs.UpgradeSweep reads through Upgrades.bucket_open?/4 to
-  # decide whether a season may be searched as a pack again.
+  # Same shape as record_episode_backoff/3, with the ["season"] bucket.
   defp record_season_backoff(
          %MediaItem{} = media_item,
          season_number,
@@ -2434,8 +1937,7 @@ defmodule Mydia.Jobs.TVShowSearch do
               episodes,
               season_pack_results,
               args,
-              query,
-              []
+              query
             )
 
           # If season pack processing failed, fall back to individual episodes
@@ -2594,7 +2096,7 @@ defmodule Mydia.Jobs.TVShowSearch do
           episode: episode.episode_number
         )
 
-        case process_episode_results(episode, results, args, query, []) do
+        case process_episode_results(episode, results, args, query) do
           :ok -> {:ok, length(results)}
           {:error, _} = err -> {err, length(results)}
         end

@@ -78,21 +78,15 @@ defmodule MydiaWeb.SidebarNavLiveTest do
       refute has_element?(view, "li.menu-title", "Management")
     end
 
-    test "the Library heading carries the add-section button" do
-      view = mount_as("user")
-
-      assert has_element?(
-               view,
-               ~s|#nav-title-library a#nav-add-section[href="/sections/new"][aria-label="Add section"]|
-             )
-    end
-
-    test "Library lists Movies, TV Shows, Collections and Calendar" do
+    test "Library lists Movies, TV Shows and Calendar, and no collections or sections" do
       view = mount_as("guest")
 
-      for path <- ~w(/movies /tv /collections /calendar) do
+      for path <- ~w(/movies /tv /calendar) do
         assert has_element?(view, ~s|aside nav a[href="#{path}"]|)
       end
+
+      refute has_element?(view, ~s|aside nav a[href="/collections"]|)
+      refute has_element?(view, "#nav-add-section")
     end
   end
 

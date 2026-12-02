@@ -35,7 +35,6 @@ defmodule MydiaWeb.AdminImportListsLive.ModalComponents do
   attr :selected_list, :any, required: true
   attr :quality_profiles, :list, required: true
   attr :library_paths, :list, required: true
-  attr :manual_collections, :list, required: true
 
   def import_list_modal(assigns) do
     assigns =
@@ -160,20 +159,6 @@ defmodule MydiaWeb.AdminImportListsLive.ModalComponents do
             }
             prompt={gettext("Select library path...")}
           />
-
-          <.input
-            field={@import_list_form[:target_collection_id]}
-            type="select"
-            label={gettext("Target Collection (Optional)")}
-            options={
-              [{pgettext("selection", "None"), nil}] ++
-                Enum.map(@manual_collections, &{&1.name, &1.id})
-            }
-            prompt={gettext("Auto-add to collection...")}
-          />
-          <p class="text-xs text-base-content/50 -mt-2 ml-1">
-            {gettext("Items will be automatically added to this collection when imported")}
-          </p>
 
           <div class="divider text-sm text-base-content/60">{gettext("Behavior")}</div>
 

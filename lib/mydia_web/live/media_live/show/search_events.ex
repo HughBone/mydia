@@ -13,7 +13,7 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
   alias Mydia.Indexers.Structs.SearchResultMetadata
   alias MydiaWeb.Live.Authorization
   alias MydiaWeb.Live.SearchResultRef
-  alias MydiaWeb.MediaLive.Show.{ExistingFiles, TrackerLimitNote}
+  alias MydiaWeb.MediaLive.Show.{ExistingFiles, Helpers, TrackerLimitNote}
 
   import MydiaWeb.MediaLive.Show.SearchHelpers
   import MydiaWeb.MediaLive.Show.Helpers, only: [maybe_add_opt: 3]
@@ -132,8 +132,18 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
     with :ok <- Authorization.authorize_manage_downloads(socket) do
       media_item = socket.assigns.media_item
 
-      case media_item.type do
-        "movie" ->
+      cond do
+        media_item.type == "movie" and Helpers.movie_has_file?(media_item) ->
+          {:noreply,
+           put_flash(
+             socket,
+             :info,
+             gettext(
+               "This movie already has a file. Automatic search only looks for missing media; use Manual search to pick a replacement."
+             )
+           )}
+
+        media_item.type == "movie" ->
           %{mode: "specific", media_item_id: media_item.id, bypass_delay: true}
           |> Mydia.Jobs.MovieSearch.new()
           |> Oban.insert()
@@ -153,7 +163,7 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
              gettext("Searching indexers for %{title}...", title: media_item.title)
            )}
 
-        "tv_show" ->
+        media_item.type == "tv_show" ->
           %{mode: "show", media_item_id: media_item.id, bypass_delay: true}
           |> Mydia.Jobs.TVShowSearch.new()
           |> Oban.insert()

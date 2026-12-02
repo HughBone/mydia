@@ -2,7 +2,7 @@
 # write them.
 #
 # Sourced by check-generated-freshness.sh (compares computed with pinned),
-# update-npm-deps-hash.sh (the pre-commit hook) and regenerate-derived.sh, so
+# update-npm-deps-hash.sh and regenerate-derived.sh, so
 # all three agree on how each hash is computed and where it lives.
 #
 # The hash is computed, never checked by building `.#...npmDeps`. That

@@ -62,9 +62,9 @@ JSON SQL: `json_extract/2`, `json_not_null/2`, `json_extract_integer/2`,
 literal `fragment(...)` chosen by `Application.compile_env`, so they are ordinary
 query expressions and compose anywhere.
 
-`Mydia.Collections.SmartRules` also carried a private `json_extract_dynamic/2`
-branching on `DB.postgres?/0` at runtime and returning an
-`Ecto.Query.dynamic/2`. That is a different kind of value, with a hard
+The since-removed smart collections (`Mydia.Collections.SmartRules`) carried a
+private `json_extract_dynamic/2` branching on `DB.postgres?/0` at runtime and
+returning an `Ecto.Query.dynamic/2`. That is a different kind of value, with a hard
 restriction from Ecto:
 
 > dynamic expressions can only be interpolated at the top level of where, having,
@@ -77,9 +77,8 @@ at runtime, when the query runs. Nothing catches it at compile time.
 
 That line shipped in `SmartRulesFields`' genre, language and status value
 providers. Because those ran inside `render_value_input/2` during LiveView
-render, the exception terminated the LiveView, so Collections > Create Collection
-> Smart lost the whole dialog the moment you picked Genre, Language or Status.
-Fixed in #615 by switching to the macros and deleting that module's copy.
+render, the exception terminated the LiveView, so the smart collection dialog
+was lost the moment you picked Genre, Language or Status. Fixed in #615 by switching to the macros and deleting that module's copy.
 
 Reach for the macros first. Build a dynamic only when you genuinely need to
 compose conditions (or-chains, conditional filters), and then interpolate it

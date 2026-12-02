@@ -40,9 +40,6 @@
           next_episode_state={@next_episode_state}
           auto_searching={@auto_searching}
           default_quality_profile_name={@default_quality_profile_name}
-          is_favorite={@is_favorite}
-          item_collections={@item_collections}
-          user_collections={@user_collections}
           target_library={@target_library}
           target_reason={@target_reason}
           target_library_candidates={@target_library_candidates}
@@ -522,13 +519,6 @@
     current_user={@current_user}
     current_scope={@current_scope}
   />
-  <%= if @show_add_to_collection_modal do %>
-    <PickerModals.add_to_collection_modal
-      media_item={@media_item}
-      user_collections={@user_collections}
-      item_collections={@item_collections}
-    />
-  <% end %>
 
   <%!-- Same dialog Discover and the Dashboard use. config_open guards Escape:
         add_config_modal/1 is z-[1000] above this z-999, both bind

@@ -19,7 +19,6 @@ defmodule MydiaWeb.UnrestrictedRouteCrawlTest do
   use MydiaWeb.ConnCase, async: true
 
   import Mydia.AccountsFixtures
-  import Mydia.CollectionsFixtures
   import Mydia.MediaFixtures
 
   alias MydiaWeb.MissingScopeProbe
@@ -49,8 +48,6 @@ defmodule MydiaWeb.UnrestrictedRouteCrawlTest do
     "/media/:id",
     "/movies/:id",
     "/tv/:id",
-    "/collections/:id",
-    "/sections/:id",
     "/api/v1/media/:id"
   ]
 
@@ -63,7 +60,6 @@ defmodule MydiaWeb.UnrestrictedRouteCrawlTest do
     movie = media_item_fixture(%{type: "movie", title: "Crawl Movie Alpha"})
     show = media_item_fixture(%{type: "tv_show", title: "Crawl Show Beta"})
     episode = episode_fixture(%{media_item_id: show.id, season_number: 1, episode_number: 1})
-    {:ok, _} = Mydia.Collections.toggle_favorite(user, movie.id)
 
     %{
       user: user,
@@ -72,9 +68,7 @@ defmodule MydiaWeb.UnrestrictedRouteCrawlTest do
       movie_file: media_file_fixture(%{media_item_id: movie.id}),
       show: show,
       episode: episode,
-      episode_file: media_file_fixture(%{episode_id: episode.id}),
-      collection: collection_fixture(%{user: user}),
-      section: smart_collection_fixture(%{user: user})
+      episode_file: media_file_fixture(%{episode_id: episode.id})
     }
   end
 
@@ -83,8 +77,6 @@ defmodule MydiaWeb.UnrestrictedRouteCrawlTest do
       "/media/:id" => "/media/#{s.movie.id}",
       "/movies/:id" => "/movies/#{s.movie.id}",
       "/tv/:id" => "/tv/#{s.show.id}",
-      "/sections/:id" => "/sections/#{s.section.id}",
-      "/collections/:id" => "/collections/#{s.collection.id}",
       "/admin/config/*slug" => "/admin/config/general",
       # No candidate exists for the seeded movie, so this is a 404; the crawl
       # only needs it not to raise.

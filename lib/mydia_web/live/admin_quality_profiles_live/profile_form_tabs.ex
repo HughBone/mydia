@@ -33,40 +33,18 @@ defmodule MydiaWeb.AdminQualityProfilesLive.ProfileFormTabs do
       />
 
       <.input
-        field={@form[:upgrades_allowed]}
-        type="checkbox"
-        label={gettext("Allow automatic quality upgrades")}
+        field={@form[:upgrade_until_score]}
+        type="number"
+        id="quality-profile-upgrade-score"
+        label={gettext("Quality cutoff score")}
+        min="0"
+        max="100"
+        hint={
+          gettext(
+            "A release scoring at or above this is good enough to grab without waiting out the grab delay. Files already on disk are never searched for again or replaced automatically."
+          )
+        }
       />
-
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <.input
-          field={@form[:upgrade_until_score]}
-          type="number"
-          id="quality-profile-upgrade-score"
-          label={gettext("Upgrade cutoff score")}
-          min="0"
-          max="100"
-          hint={
-            gettext(
-              "Files scoring below this are eligible for an automatic upgrade. Setting it near 100 means almost nothing is ever good enough, so the sweep will keep searching indefinitely."
-            )
-          }
-        />
-
-        <.input
-          field={@form[:min_upgrade_margin]}
-          type="number"
-          id="quality-profile-upgrade-margin"
-          label={gettext("Minimum upgrade margin")}
-          min="0"
-          max="100"
-          hint={
-            gettext(
-              "How much higher a candidate release's score must be than the current file's before it counts as a real upgrade. Keeps a sweep from swapping files for a negligible gain."
-            )
-          }
-        />
-      </div>
 
       <.input
         field={@form[:grab_delay_hours]}
@@ -77,7 +55,7 @@ defmodule MydiaWeb.AdminQualityProfilesLive.ProfileFormTabs do
         max="168"
         hint={
           gettext(
-            "Hold automatic grabs until the first acceptable release is this old, so better releases have time to appear. A release that already meets the upgrade cutoff is grabbed right away. Searches you start yourself never wait. 0 grabs immediately."
+            "Hold automatic grabs until the first acceptable release is this old, so better releases have time to appear. A release that already meets the quality cutoff is grabbed right away. Searches you start yourself never wait. 0 grabs immediately."
           )
         }
       />

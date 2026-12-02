@@ -3,10 +3,8 @@
 # their lockfiles (assets/package-lock.json; the list is npm_deps_targets in
 # scripts/lib/npm-deps-hash.sh).
 #
-# .githooks/pre-commit runs this (when nix is installed) whenever the
-# lockfile is staged. Like any fixing hook it exits 1 after rewriting the file,
-# so the commit stops and the new hash can be staged with it. Run it by hand
-# the same way. Exits 0 when every hash was already right.
+# Run it by hand after changing the lockfile. It exits 1 after rewriting the
+# file and 0 when every hash was already right.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."

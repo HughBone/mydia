@@ -91,8 +91,6 @@ defmodule MydiaWeb do
       import MydiaWeb.DateTimeFormat, only: [format: 3, local_time: 1]
       # Library components for media/music/books views
       import MydiaWeb.LibraryComponents
-      # Collection components for collection views
-      import MydiaWeb.CollectionComponents
       # Admin chrome: sidebar Admin section (admin_nav) and page header (admin_page)
       import MydiaWeb.AdminComponents
       import MydiaWeb.AdminListComponents

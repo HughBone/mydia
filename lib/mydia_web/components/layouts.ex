@@ -45,7 +45,6 @@ defmodule MydiaWeb.Layouts do
   attr :current_user, :map, default: nil, doc: "the currently authenticated user"
   attr :movie_count, :integer, default: 0, doc: "number of movies in library"
   attr :tv_show_count, :integer, default: 0, doc: "number of TV shows in library"
-  attr :sections, :list, default: [], doc: "collections the user pinned to the sidebar"
   attr :downloads_count, :integer, default: 0, doc: "number of active downloads"
   attr :pending_requests_count, :integer, default: 0, doc: "number of pending requests"
 
@@ -183,19 +182,7 @@ defmodule MydiaWeb.Layouts do
                 exact
               />
 
-              <.nav_title id="nav-title-library" label={gettext("Library")}>
-                <:action>
-                  <.link
-                    id="nav-add-section"
-                    navigate={~p"/sections/new"}
-                    class="btn btn-ghost btn-xs btn-square"
-                    aria-label={gettext("Add section")}
-                    title={gettext("Add section")}
-                  >
-                    <.icon name="hero-plus" class="w-4 h-4" />
-                  </.link>
-                </:action>
-              </.nav_title>
+              <.nav_title id="nav-title-library" label={gettext("Library")} />
               <.nav_item
                 path="/movies"
                 icon="hero-film"
@@ -211,22 +198,6 @@ defmodule MydiaWeb.Layouts do
                 current_path={@current_path}
                 count={@tv_show_count}
                 count_id="nav-tv-count"
-              />
-              <.nav_item
-                :for={section <- @sections}
-                id={"nav-section-#{section.id}"}
-                path={~p"/sections/#{section.id}"}
-                icon={section.sidebar_icon || "hero-squares-2x2"}
-                label={section.name}
-                current_path={@current_path}
-                count={section.item_count}
-                count_id={"nav-section-count-#{section.id}"}
-              />
-              <.nav_item
-                path="/collections"
-                icon="hero-folder"
-                label={gettext("Collections")}
-                current_path={@current_path}
               />
               <.nav_item
                 path="/calendar"

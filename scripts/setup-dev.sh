@@ -149,9 +149,6 @@ if [ "$WITH_BROWSER" = true ]; then
 fi
 
 # ── Project setup ────────────────────────────────────────────────────────────
-step "Configuring git hooks (.githooks)"
-git config core.hooksPath .githooks
-
 # A fresh linked worktree copies the main checkout's compiled deps first.
 ./scripts/seed-worktree-build.sh
 

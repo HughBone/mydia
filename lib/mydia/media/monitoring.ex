@@ -38,12 +38,12 @@ defmodule Mydia.Media.Monitoring do
     end)
   end
 
-  # :existing is not redundant with the Upgrades sweep, it is what enables it:
-  # `Mydia.Upgrades` only considers episodes with `monitored == true`, so this
-  # is the one way to say "upgrade the files I have, stop chasing the ones I
-  # never found". :first_season and :latest_season are gone because the season
-  # header toggle does each in one click.
-  @monitoring_presets [:all, :missing, :existing, :future, :none]
+  # Monitoring only ever fetches what is missing: an episode that already has
+  # a file is never searched for again, monitored or not. So there is no
+  # preset for "episodes with files", which would monitor nothing. :first_season
+  # and :latest_season are gone because the season header toggle does each in
+  # one click.
+  @monitoring_presets [:all, :missing, :future, :none]
 
   @doc """
   Returns the list of valid monitoring presets.
@@ -70,7 +70,7 @@ defmodule Mydia.Media.Monitoring do
 
     # Nothing monitored is :none, decided before the search rather than during
     # it. Several partitions can produce the empty set (:future on a show whose
-    # episodes have all aired, :existing on a show with no files), so a
+    # episodes have all aired, :missing on a show with every file), so a
     # first-match walk would answer "Future Episodes" for a show the user just
     # set to "No Episodes".
     if MapSet.size(monitored) == 0 do
@@ -116,8 +116,6 @@ defmodule Mydia.Media.Monitoring do
 
   - `:all` - Every episode
   - `:missing` - Episodes without files, or not yet aired
-  - `:existing` - Only episodes that have files, which is what leaves the
-    Upgrades sweep something to work on without searching for what is absent
   - `:future` - Only episodes that have not aired
   - `:none` - Nothing
 
@@ -138,7 +136,7 @@ defmodule Mydia.Media.Monitoring do
     Repo.transaction(fn ->
       # Untrashed files only, extras included: the same set the show page
       # preloads for the menu preview, so a trashed file can neither make an
-      # episode count as "existing" here nor disagree with the preview count.
+      # episode count as downloaded here nor disagree with the preview count.
       episodes =
         Episodes.list_episodes(Scope.system(), media_item.id,
           preload: [media_files: MediaFile.active()]
@@ -249,12 +247,6 @@ defmodule Mydia.Media.Monitoring do
       has_no_files = Enum.empty?(ep.media_files)
       is_future = ep.air_date && Date.compare(ep.air_date, today) == :gt
       ep.season_number > 0 && (has_no_files || is_future)
-    end)
-  end
-
-  defp partition_episodes_by_preset(episodes, :existing) do
-    Enum.split_with(episodes, fn ep ->
-      ep.season_number > 0 && not Enum.empty?(ep.media_files)
     end)
   end
 

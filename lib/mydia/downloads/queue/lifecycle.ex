@@ -22,10 +22,8 @@ defmodule Mydia.Downloads.Queue.Lifecycle do
   and **no** `episode_id`, so any query that excludes on `episode_id` alone
   cannot see it - including the `Queue.Duplicates.check_for_active_download/4`
   episode arm, which is why an individual grab for an episode inside an in-flight
-  pack succeeds. Both the missing-file search path
-  (`Mydia.Jobs.TVShowSearch`) and the upgrade eligibility query
-  (`Mydia.Upgrades.eligible_episodes/1`) filter through here so the two cannot
-  drift apart.
+  pack succeeds. The missing-file search path (`Mydia.Jobs.TVShowSearch`)
+  filters through here.
 
   Matched by `{media_item_id, season_number}` on downloads that are still
   occupying their target (see `Mydia.Downloads.Download.occupying/1`).

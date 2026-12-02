@@ -3,7 +3,6 @@ defmodule Mydia.Upgrades.ComparatorTest do
 
   alias Mydia.Library.MediaFile
   alias Mydia.Library.Structs.FileMetadata
-  alias Mydia.Library.Structs.Quality
   alias Mydia.Settings.QualityProfile
   alias Mydia.Upgrades.Comparator
 
@@ -104,185 +103,25 @@ defmodule Mydia.Upgrades.ComparatorTest do
     end
   end
 
-  describe "upgrade?/5 symmetric neutralization" do
-    test "a terse title is not penalized for omitting audio" do
-      # Candidate mentions only resolution/codec/source. Audio must be
-      # inherited from the file so it contributes zero delta.
-      candidate = %Quality{resolution: "2160p", codec: "x265", source: "BluRay"}
-
-      file = %MediaFile{
-        resolution: "1080p",
-        codec: "h264",
-        audio_codec: "ac3",
-        metadata: %FileMetadata{audio_codec_raw: "DD+ 5.1"},
-        size: 8 * 1024 * 1024 * 1024,
-        analyzed_at: ~U[2026-07-01 00:00:00Z]
-      }
-
-      assert {:ok, %{delta: delta}} =
-               Comparator.upgrade?(file, candidate, 20 * 1024 * 1024 * 1024, profile(), :movie)
-
-      assert delta > 0
+  describe "clears_margin?/2" do
+    # A margin of 0 must mean "any genuine improvement", not "no improvement
+    # at all": an exact tie passing would let an identical file replace the
+    # current one.
+    test "an exact tie does not clear a margin of 0" do
+      refute Comparator.clears_margin?(0.0, profile(%{min_upgrade_margin: 0}))
     end
 
-    test "a dimension the file lacks cannot favour the candidate" do
-      # File has no source at all. Candidate advertises BluRay. Source must be
-      # neutralized on both sides, so it contributes nothing to the delta.
-      file = %MediaFile{
-        resolution: "1080p",
-        codec: "h264",
-        audio_codec: "eac3",
-        size: 8 * 1024 * 1024 * 1024,
-        analyzed_at: ~U[2026-07-01 00:00:00Z]
-      }
-
-      # Both candidates carry the same genuine h264 -> h265 improvement, so
-      # both clear the gate and expose their score; the *only* difference
-      # between them is the source the file cannot match. If source were not
-      # neutralized symmetrically, `sourced` would score higher purely for
-      # mentioning BluRay.
-      bare = %Quality{resolution: "1080p", codec: "x265"}
-      sourced = %Quality{resolution: "1080p", codec: "x265", source: "BluRay"}
-      size = 8 * 1024 * 1024 * 1024
-
-      {:ok, %{candidate: bare_score}} =
-        Comparator.upgrade?(file, bare, size, profile(), :movie)
-
-      {:ok, %{candidate: sourced_score}} =
-        Comparator.upgrade?(file, sourced, size, profile(), :movie)
-
-      assert bare_score == sourced_score
+    test "an exact tie does not clear a nil margin" do
+      refute Comparator.clears_margin?(0.0, profile(%{min_upgrade_margin: nil}))
     end
 
-    test "a terse title is not penalized for omitting HDR either" do
-      # REGRESSION: Attrs.from_quality/3 built :hdr_tokens by running the
-      # parsed Quality through Hdr.profile_tokens/1 unconditionally, so a
-      # release name with no HDR token produced [] rather than nil. reconcile/2
-      # neutralizes only nil, so [] survived as "known SDR" and took
-      # score_hdr_format/2's 50.0 no-signal fallback while the current file
-      # scored its listed :hdr10 (60.0 at index 1 of this profile's two-entry
-      # preference list). Every untagged candidate lost 0.7 points against
-      # every HDR file, for nothing the release name actually claimed.
-      #
-      # Same candidate, same file, one field apart: the only difference
-      # between the two scenarios is whether the *file* carries HDR, which
-      # after neutralization must not move the delta at all.
-      bare = %Quality{resolution: "2160p", codec: "x265", source: "BluRay"}
-      size = 20 * 1024 * 1024 * 1024
-
-      sdr_file = %MediaFile{
-        resolution: "1080p",
-        codec: "h264",
-        audio_codec: "ac3",
-        metadata: %FileMetadata{audio_codec_raw: "DD+ 5.1"},
-        size: 8 * 1024 * 1024 * 1024,
-        analyzed_at: ~U[2026-07-01 00:00:00Z]
-      }
-
-      hdr_file = %MediaFile{sdr_file | hdr_format: :hdr10}
-
-      {:ok, %{delta: sdr_delta}} =
-        Comparator.upgrade?(sdr_file, bare, size, profile(), :movie)
-
-      {:ok, %{delta: hdr_delta}} =
-        Comparator.upgrade?(hdr_file, bare, size, profile(), :movie)
-
-      assert hdr_delta == sdr_delta
-    end
-  end
-
-  describe "upgrade?/5 margin" do
-    # Whole-branch review finding 4: `delta >= margin` with a margin of 0
-    # accepts a delta of exactly 0.0, so an identical-quality release is
-    # grabbed and the current file trashed. The replacement then scores the
-    # same, making the item eligible again tomorrow - a churn loop the
-    # blacklist cannot stop, because the gate *passes*. A margin of 0 must
-    # mean "any genuine improvement", not "no improvement at all".
-    test "an exact tie is not an upgrade even when the margin is 0" do
-      file = %MediaFile{
-        resolution: "1080p",
-        codec: "hevc",
-        audio_codec: "eac3",
-        size: 8 * 1024 * 1024 * 1024,
-        analyzed_at: ~U[2026-07-01 00:00:00Z]
-      }
-
-      identical = %Quality{resolution: "1080p", codec: "x265"}
-
-      assert {:error, :below_margin} =
-               Comparator.upgrade?(
-                 file,
-                 identical,
-                 8 * 1024 * 1024 * 1024,
-                 profile(%{min_upgrade_margin: 0}),
-                 :movie
-               )
+    test "a genuine improvement clears a margin of 0" do
+      assert Comparator.clears_margin?(0.1, profile(%{min_upgrade_margin: 0}))
     end
 
-    test "an exact tie is not an upgrade when the margin is nil" do
-      file = %MediaFile{
-        resolution: "1080p",
-        codec: "hevc",
-        audio_codec: "eac3",
-        size: 8 * 1024 * 1024 * 1024,
-        analyzed_at: ~U[2026-07-01 00:00:00Z]
-      }
-
-      identical = %Quality{resolution: "1080p", codec: "x265"}
-
-      assert {:error, :below_margin} =
-               Comparator.upgrade?(
-                 file,
-                 identical,
-                 8 * 1024 * 1024 * 1024,
-                 profile(%{min_upgrade_margin: nil}),
-                 :movie
-               )
-    end
-
-    test "a genuine improvement still passes a margin of 0" do
-      file = %MediaFile{
-        resolution: "720p",
-        codec: "hevc",
-        audio_codec: "eac3",
-        size: 8 * 1024 * 1024 * 1024,
-        analyzed_at: ~U[2026-07-01 00:00:00Z]
-      }
-
-      better = %Quality{resolution: "2160p", codec: "x265"}
-
-      assert {:ok, %{delta: delta}} =
-               Comparator.upgrade?(
-                 file,
-                 better,
-                 8 * 1024 * 1024 * 1024,
-                 profile(%{min_upgrade_margin: 0}),
-                 :movie
-               )
-
-      assert delta > 0
-    end
-
-    test "rejects a candidate that does not clear the margin" do
-      file = %MediaFile{
-        resolution: "1080p",
-        codec: "hevc",
-        audio_codec: "ac3",
-        metadata: %FileMetadata{audio_codec_raw: "DD+ 5.1"},
-        size: 8 * 1024 * 1024 * 1024,
-        analyzed_at: ~U[2026-07-01 00:00:00Z]
-      }
-
-      identical = %Quality{resolution: "1080p", codec: "x265"}
-
-      assert {:error, :below_margin} =
-               Comparator.upgrade?(
-                 file,
-                 identical,
-                 8 * 1024 * 1024 * 1024,
-                 profile(%{min_upgrade_margin: 5}),
-                 :movie
-               )
+    test "a delta below a positive margin does not clear it" do
+      refute Comparator.clears_margin?(4.9, profile(%{min_upgrade_margin: 5}))
+      assert Comparator.clears_margin?(5.0, profile(%{min_upgrade_margin: 5}))
     end
   end
 
@@ -313,92 +152,21 @@ defmodule Mydia.Upgrades.ComparatorTest do
 
       assert dv_breakdown.hdr > sdr_breakdown.hdr
     end
-
-    test "a candidate release carrying Dolby Vision beats the same file with no HDR at all" do
-      p = profile(%{min_upgrade_margin: 0})
-
-      file = %MediaFile{
-        resolution: "1080p",
-        codec: "h264",
-        size: 8 * 1024 * 1024 * 1024,
-        analyzed_at: ~U[2026-07-01 00:00:00Z]
-      }
-
-      dv_candidate = %Quality{resolution: "1080p", codec: "h264", dolby_vision: true}
-
-      assert {:ok, %{delta: delta}} =
-               Comparator.upgrade?(file, dv_candidate, 8 * 1024 * 1024 * 1024, p, :movie)
-
-      assert delta > 0
-    end
-  end
-
-  describe "below_cutoff?/3" do
-    test "a file at or above the cutoff is not eligible" do
-      refute Comparator.below_cutoff?(uhd_file(), profile(%{upgrade_until_score: 10}), :movie)
-    end
-
-    test "a file under the cutoff is eligible" do
-      assert Comparator.below_cutoff?(uhd_file(), profile(%{upgrade_until_score: 100}), :movie)
-    end
-
-    test "an unscorable file is never eligible" do
-      file = %MediaFile{uhd_file() | analyzed_at: nil}
-      refute Comparator.below_cutoff?(file, profile(%{upgrade_until_score: 100}), :movie)
-    end
-
-    test "a profile with upgrades disabled is never eligible" do
-      refute Comparator.below_cutoff?(
-               uhd_file(),
-               profile(%{upgrades_allowed: false, upgrade_until_score: 100}),
-               :movie
-             )
-    end
   end
 
   describe "size limits" do
-    # uhd_file/0 is 20 GiB, above this profile's 15 GiB movie maximum. The low
-    # cutoff means only the size violation can make it eligible.
-    defp sized_profile do
+    test "a file outside the profile's size range scores 0" do
       standards =
         Map.merge(profile().quality_standards, %{
           movie_min_size_mb: 2048,
           movie_max_size_mb: 15_360
         })
 
-      profile(%{quality_standards: standards, upgrade_until_score: 10})
-    end
+      # uhd_file/0 is 20 GiB, above this profile's 15 GiB movie maximum.
+      assert {:ok, score} =
+               Comparator.score_file(uhd_file(), profile(%{quality_standards: standards}), :movie)
 
-    test "a file outside the size range scores 0 and is eligible for upgrade" do
-      assert {:ok, score} = Comparator.score_file(uhd_file(), sized_profile(), :movie)
       assert score == 0.0
-      assert Comparator.below_cutoff?(uhd_file(), sized_profile(), :movie)
-    end
-
-    test "an in-range candidate replaces an out-of-range file" do
-      candidate = %Quality{resolution: "2160p", codec: "x265"}
-
-      assert {:ok, %{reason: :quality}} =
-               Comparator.upgrade?(
-                 uhd_file(),
-                 candidate,
-                 10 * 1024 * 1024 * 1024,
-                 sized_profile(),
-                 :movie
-               )
-    end
-
-    test "an out-of-range candidate does not replace an out-of-range file" do
-      candidate = %Quality{resolution: "2160p", codec: "x265"}
-
-      assert {:error, :below_margin} =
-               Comparator.upgrade?(
-                 uhd_file(),
-                 candidate,
-                 25 * 1024 * 1024 * 1024,
-                 sized_profile(),
-                 :movie
-               )
     end
   end
 end

@@ -3,9 +3,7 @@ defmodule Mydia.Metadata.Structs.Collection do
   A TMDB movie collection: the franchise a movie belongs to, plus its members.
 
   Named for the provider's vocabulary, matching its siblings in this directory.
-  The library-facing view model is `Mydia.Media.Franchise`, which is deliberately
-  named differently so it does not collide with `Mydia.Collections` (user-curated
-  lists).
+  The library-facing view model is `Mydia.Media.Franchise`.
   """
 
   alias Mydia.Metadata.Structs.CollectionPart

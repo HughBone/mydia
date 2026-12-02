@@ -50,11 +50,14 @@ ratio, a minimum seed time, or both, met by whichever comes first.
 removal as it was; a private tracker with no known ratio or seed time is never
 met, so its downloads are only ever removed by hand.
 
-**Guard.** `ClientRemoval.terms_met?/2` runs before the idle-state check in
+**Guard.** `ClientRemoval.terms_met?/2` runs before the state check in
 both `maybe_remove_after_import/1` and `finish_pending_removal/2`, for the
 clients `ClientRemoval.seeding_client_type?/1` names: qBittorrent, Transmission,
-rTorrent and rqbit. That matters most for rqbit, which is not seed-aware and was
-removed right after import. A guarded row returns `:still_seeding` and stays in
+rTorrent and rqbit. Without a goal, a torrent leaves the client right after
+import even while it seeds (`ClientRemoval.removable_state?/1`); only a torrent
+still downloading, checking, moving or errored waits. Waiting for the client to
+stop seeding on its own never ended under qBittorrent's default of no ratio
+limit. Removal always passes `delete_files: false`. A guarded row returns `:still_seeding` and stays in
 `list_pending_removals/1`. SABnzbd, NZBGet, debrid, blackhole (an external
 client with no ratio to read) and unknown types are not guarded. A torrent the
 client no longer has is still stamped removed.

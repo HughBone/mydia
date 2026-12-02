@@ -81,10 +81,21 @@ defmodule Mydia.Jobs.DownloadMonitorClientRemovalTest do
     assert %DateTime{} = Downloads.get_download!(download.id).client_removed_at
   end
 
-  test "leaves pending removal while torrent is still seeding" do
+  test "finishes pending removal while torrent is still seeding" do
     client = client!(remove_completed: true)
     download = pending_download!(client)
     StubAdapter.put(status(:seeding, download.download_client_id))
+
+    assert :ok = perform_job(DownloadMonitor, %{})
+
+    assert [{_, [delete_files: false]}] = StubAdapter.take_removes()
+    assert %DateTime{} = Downloads.get_download!(download.id).client_removed_at
+  end
+
+  test "leaves pending removal while torrent is still downloading" do
+    client = client!(remove_completed: true)
+    download = pending_download!(client)
+    StubAdapter.put(status(:downloading, download.download_client_id))
 
     assert :ok = perform_job(DownloadMonitor, %{})
 

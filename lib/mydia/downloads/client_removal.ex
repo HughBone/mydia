@@ -2,15 +2,18 @@ defmodule Mydia.Downloads.ClientRemoval do
   @moduledoc """
   Deferred Remove After Import cleanup, and which clients seed.
 
-  Seed-aware torrent clients keep seeding until paused/completed/gone;
-  other clients remove immediately. Every client removes after import; the
-  torrent's files are never deleted.
+  Every client removes a download after import, seeding or not; the
+  torrent's files are never deleted and the library is untouched. Waiting
+  for a torrent client to stop seeding on its own never ended for a client
+  with no ratio or time limit (qBittorrent's default), so the torrent stayed
+  forever.
 
-  `@seed_aware` answers "does removal wait for seeding to stop", which is
-  not the same as "does this client seed": rqbit seeds but has no ratio or
-  time limit, so waiting would never end. `@non_seeding` answers the second
-  question for import, and is an allowlist so blackhole (an unknown external
-  client) and any future type keep their source.
+  `@seed_aware` names the clients whose state Mydia reads before removing:
+  qBittorrent, Transmission and rTorrent. Removal waits only while such a
+  torrent is still downloading, checking or moving, or reports an error.
+  `@non_seeding` answers "does this client seed" for import, and is an
+  allowlist so blackhole (an unknown external client) and any future type
+  keep their source.
 
   Before either check, a download with a seeding goal (its tracker terms;
   `Mydia.Downloads.SeedingGoal`) stays
@@ -78,7 +81,7 @@ defmodule Mydia.Downloads.ClientRemoval do
 
   def job_folder_client?(%Download{}), do: false
 
-  def removable_state?(state) when state in [:paused, :completed], do: true
+  def removable_state?(state) when state in [:seeding, :paused, :completed], do: true
   def removable_state?(_), do: false
 
   def not_found_error?(%Error{type: :not_found}), do: true
@@ -163,12 +166,13 @@ defmodule Mydia.Downloads.ClientRemoval do
   end
 
   @doc """
-  Removes `download` from its client right after import when the client is
-  nothing says to wait.
+  Removes `download` from its client right after import, unless the
+  tracker's seeding goal is unmet or the torrent is not settled yet.
 
   Returns `:removed`, `:skipped` (files are unresolved),
   `:still_seeding` (the tracker's seeding goal is not met yet), `:deferred`
-  (the client is missing, busy or unreadable) or `{:error, reason}`. Anything
+  (the client is missing or unreadable, or the torrent is still downloading,
+  checking, moving or errored) or `{:error, reason}`. Anything
   but `:removed` and `:skipped` leaves the row for `finish_pending_removal/2`.
   """
   def maybe_remove_after_import(%Download{match_status: "unresolved_files"}), do: :skipped
@@ -254,12 +258,7 @@ defmodule Mydia.Downloads.ClientRemoval do
 
   defp check_state(_download, _info, nil, _mode), do: :ok
 
-  defp not_idle(_download, _state, :pending), do: :still_seeding
-
-  defp not_idle(download, :seeding, :after_import) do
-    Logger.info("Deferring client removal until seeding finishes", download_id: download.id)
-    :deferred
-  end
+  defp not_idle(_download, _state, :pending), do: :deferred
 
   defp not_idle(download, :error, :after_import) do
     Logger.warning("Not auto-removing errored torrent after import", download_id: download.id)

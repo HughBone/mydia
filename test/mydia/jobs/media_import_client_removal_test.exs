@@ -72,7 +72,7 @@ defmodule Mydia.Jobs.MediaImportClientRemovalTest do
       :ok
     end
 
-    test "defers removal while seeding after import", ctx do
+    test "removes while seeding after import, keeping files", ctx do
       %{shared_dir: shared_dir} = setup_import_dirs(ctx.tmp_dir)
       video = Path.join(shared_dir, "Silo.S01E01.Pilot.1080p.mkv")
       File.write!(video, "silo video payload")
@@ -94,8 +94,9 @@ defmodule Mydia.Jobs.MediaImportClientRemovalTest do
 
       updated = Downloads.get_download!(download.id)
       assert %DateTime{} = updated.imported_at
-      assert is_nil(updated.client_removed_at)
-      assert StubAdapter.take_removes() == []
+      assert %DateTime{} = updated.client_removed_at
+      assert [{_, [delete_files: false]}] = StubAdapter.take_removes()
+      assert File.exists?(video)
     end
 
     test "removes when paused after import", ctx do

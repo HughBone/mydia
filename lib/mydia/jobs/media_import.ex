@@ -576,8 +576,13 @@ defmodule Mydia.Jobs.MediaImport do
       :removed ->
         Logger.info("Removed download from client after import", download_id: download.id)
 
-      result when result in [:deferred, :still_seeding] ->
-        Logger.info("Keeping download in client until seeding finishes",
+      :still_seeding ->
+        Logger.info("Keeping download in client until the tracker's seeding goal is met",
+          download_id: download.id
+        )
+
+      :deferred ->
+        Logger.info("Deferring client removal to the next monitor pass",
           download_id: download.id
         )
 

@@ -120,19 +120,34 @@ defmodule Mydia.Downloads.ClientRemovalTest do
   test "removable_state?/1" do
     assert ClientRemoval.removable_state?(:paused)
     assert ClientRemoval.removable_state?(:completed)
-    refute ClientRemoval.removable_state?(:seeding)
+    assert ClientRemoval.removable_state?(:seeding)
+    refute ClientRemoval.removable_state?(:checking)
     refute ClientRemoval.removable_state?(:error)
     refute ClientRemoval.removable_state?(:downloading)
   end
 
-  test "maybe_remove_after_import defers while seeding on seed-aware client" do
+  test "maybe_remove_after_import removes a seeding torrent without deleting its files" do
     client = client!(type: :qbittorrent, remove_completed: true)
     download = download!(client, imported: true)
     StubAdapter.put(status(:seeding, download.download_client_id))
 
-    assert :deferred = ClientRemoval.maybe_remove_after_import(download)
-    assert StubAdapter.take_removes() == []
-    assert is_nil(Downloads.get_download!(download.id).client_removed_at)
+    assert :removed = ClientRemoval.maybe_remove_after_import(download)
+    assert [{_, [delete_files: false]}] = StubAdapter.take_removes()
+    assert %DateTime{} = Downloads.get_download!(download.id).client_removed_at
+  end
+
+  test "maybe_remove_after_import defers while the torrent is still downloading or checking" do
+    client = client!(type: :qbittorrent, remove_completed: true)
+
+    for state <- [:downloading, :checking, :error] do
+      download = download!(client, imported: true)
+      StubAdapter.put(status(state, download.download_client_id))
+
+      assert :deferred = ClientRemoval.maybe_remove_after_import(download)
+      assert :deferred = ClientRemoval.finish_pending_removal(download)
+      assert StubAdapter.take_removes() == []
+      assert is_nil(Downloads.get_download!(download.id).client_removed_at)
+    end
   end
 
   test "maybe_remove_after_import defers on unexpected seed-aware states" do

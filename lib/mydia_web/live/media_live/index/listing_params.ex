@@ -17,7 +17,7 @@ defmodule MydiaWeb.MediaLive.Index.ListingParams do
 
   @first_page 50
   @max_shown 1000
-  @default_sort "title_asc"
+  @default_sort "added_desc"
   @progress %{
     "missing" => :missing,
     "partial" => :partial,

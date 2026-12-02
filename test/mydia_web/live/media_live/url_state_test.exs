@@ -89,7 +89,7 @@ defmodule MydiaWeb.MediaLive.UrlStateTest do
     {:ok, view, _html} = live(conn, ~p"/movies?progress=bogus&sort=nope&shown=abc")
 
     assert has_element?(view, "select[name=progress] option[value=''][selected]")
-    assert has_element?(view, "select[name=sort_by] option[value=title_asc][selected]")
+    assert has_element?(view, "select[name=sort_by] option[value=added_desc][selected]")
   end
 
   test "shown renders that many rows on mount", %{conn: conn} do
@@ -191,7 +191,7 @@ defmodule MydiaWeb.MediaLive.UrlStateTest do
 
       assert has_element?(
                view,
-               "#library-filter-form select[name=sort_by] option[selected][value=title_asc]"
+               "#library-filter-form select[name=sort_by] option[selected][value=added_desc]"
              )
 
       refute has_element?(view, "#library-filter-form option[selected][value=does-not-exist]")

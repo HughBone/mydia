@@ -3,7 +3,8 @@ defmodule Mydia.Downloads.ClientRemoval do
   Deferred Remove After Import cleanup, and which clients seed.
 
   Seed-aware torrent clients keep seeding until paused/completed/gone;
-  other clients remove immediately when `remove_completed` is set.
+  other clients remove immediately. Every client removes after import; the
+  torrent's files are never deleted.
 
   `@seed_aware` answers "does removal wait for seeding to stop", which is
   not the same as "does this client seed": rqbit seeds but has no ratio or
@@ -108,10 +109,7 @@ defmodule Mydia.Downloads.ClientRemoval do
   def list_pending_removals(configs \\ nil) do
     configs = configs || Settings.list_download_client_configs()
 
-    remove_names =
-      configs
-      |> Enum.filter(&(&1.remove_completed || false))
-      |> Enum.map(& &1.name)
+    remove_names = Enum.map(configs, & &1.name)
 
     from(d in Download,
       where:
@@ -166,9 +164,9 @@ defmodule Mydia.Downloads.ClientRemoval do
 
   @doc """
   Removes `download` from its client right after import when the client is
-  set to Remove After Import and nothing says to wait.
+  nothing says to wait.
 
-  Returns `:removed`, `:skipped` (removal is off or files are unresolved),
+  Returns `:removed`, `:skipped` (files are unresolved),
   `:still_seeding` (the tracker's seeding goal is not met yet), `:deferred`
   (the client is missing, busy or unreadable) or `{:error, reason}`. Anything
   but `:removed` and `:skipped` leaves the row for `finish_pending_removal/2`.
@@ -180,7 +178,6 @@ defmodule Mydia.Downloads.ClientRemoval do
       # Leave pending: a rename/re-add/adoption may restore the client.
       # Stamp only after remove_download :ok or a confirmed :not_found.
       {:error, :missing_client} -> missing_client(download)
-      {:ok, %{remove_completed: false}} -> :skipped
       {:ok, info} -> remove_when_ready(download, info, :after_import)
     end
   end
@@ -193,7 +190,6 @@ defmodule Mydia.Downloads.ClientRemoval do
   def finish_pending_removal(%Download{} = download, configs) do
     case client_info(download, configs) do
       {:error, :missing_client} -> missing_client(download)
-      {:ok, %{remove_completed: false}} -> :skipped
       {:ok, info} -> remove_when_ready(download, info, :pending)
     end
   end
@@ -313,8 +309,7 @@ defmodule Mydia.Downloads.ClientRemoval do
              type: client_config.type,
              adapter: adapter,
              config: build_client_config(client_config),
-             client_id: download.download_client_id,
-             remove_completed: Map.get(client_config, :remove_completed, false) || false
+             client_id: download.download_client_id
            }}
       end
     else
@@ -360,12 +355,15 @@ defmodule Mydia.Downloads.ClientRemoval do
   defp maybe_put(map, _key, ""), do: map
   defp maybe_put(map, key, value), do: Map.put(map, key, value)
 
+  # Never deletes data: the torrent leaves the client, but its files stay on
+  # disk (the library may hardlink or point at them) and the library is
+  # untouched.
   defp remove_and_stamp(download, info) do
     case Client.remove_download(
            info.adapter,
            info.config,
            info.client_id,
-           delete_files: true
+           delete_files: false
          ) do
       :ok ->
         stamp_removed(download)

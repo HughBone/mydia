@@ -22,7 +22,6 @@ defmodule Mydia.Jobs.MediaImport.Discovery do
           adapter: adapter,
           config: build_client_config(client_config),
           client_id: download.download_client_id,
-          remove_completed: Map.get(client_config, :remove_completed, false),
           download_directory: Map.get(client_config, :download_directory)
         }
       end

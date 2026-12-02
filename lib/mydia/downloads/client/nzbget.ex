@@ -276,6 +276,9 @@ defmodule Mydia.Downloads.Client.Nzbget do
 
       {:error, error} ->
         {:error, error}
+
+      {:ok, other} ->
+        {:error, Error.api_error("Unexpected editqueue result", %{result: other})}
     end
   rescue
     ArgumentError ->
@@ -298,6 +301,9 @@ defmodule Mydia.Downloads.Client.Nzbget do
 
       {:error, error} ->
         {:error, error}
+
+      {:ok, other} ->
+        {:error, Error.api_error("Unexpected history delete result", %{result: other})}
     end
   end
 

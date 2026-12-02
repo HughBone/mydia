@@ -328,47 +328,6 @@ defmodule MydiaWeb.AdminDownloadClientsLive.DownloadClientModalComponents do
           <%= if @show_remote_fetch? do %>
             <SeedboxComponents.remote_fetch_section download_client_form={@download_client_form} />
           <% end %>
-
-          <div class="divider my-1"></div>
-
-          <%!-- Options Section --%>
-          <div class="space-y-3">
-            <div class="flex items-center gap-2 text-sm font-medium text-base-content/80">
-              <.icon name="hero-cog-6-tooth" class="w-4 h-4" />
-              <span>{gettext("Options")}</span>
-            </div>
-
-            <div class="flex items-center justify-between bg-base-200 rounded-lg px-4 py-3">
-              <div class="flex items-center gap-3">
-                <.icon name="hero-trash" class="w-4 h-4 text-base-content/60" />
-                <div>
-                  <span class="text-sm font-medium">{gettext("Remove After Import")}</span>
-                  <p class="text-xs text-base-content/50">
-                    {gettext(
-                      "Remove downloads from the client after importing. Torrent clients that support seeding wait until the torrent is stopped or paused (seed ratio/time), then remove. Usenet and similar clients remove immediately."
-                    )}
-                  </p>
-                </div>
-              </div>
-              <input
-                type="hidden"
-                name={@download_client_form[:remove_completed].name}
-                value="false"
-              />
-              <input
-                type="checkbox"
-                name={@download_client_form[:remove_completed].name}
-                value="true"
-                checked={
-                  Phoenix.HTML.Form.normalize_value(
-                    "checkbox",
-                    @download_client_form[:remove_completed].value
-                  )
-                }
-                class="toggle toggle-primary toggle-sm"
-              />
-            </div>
-          </div>
         </div>
 
         <%!-- Modal Actions --%>

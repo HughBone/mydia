@@ -121,7 +121,7 @@ defmodule Mydia.Jobs.MediaImportClientRemovalTest do
       updated = Downloads.get_download!(download.id)
       assert %DateTime{} = updated.imported_at
       assert %DateTime{} = updated.client_removed_at
-      assert [{_, [delete_files: true]}] = StubAdapter.take_removes()
+      assert [{_, [delete_files: false]}] = StubAdapter.take_removes()
     end
   end
 
@@ -163,7 +163,7 @@ defmodule Mydia.Jobs.MediaImportClientRemovalTest do
       updated = Downloads.get_download!(download.id)
       assert %DateTime{} = updated.imported_at
       assert %DateTime{} = updated.client_removed_at
-      assert [{_, [delete_files: true]}] = StubAdapter.take_removes()
+      assert [{_, [delete_files: false]}] = StubAdapter.take_removes()
     end
   end
 

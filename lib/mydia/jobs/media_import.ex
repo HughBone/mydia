@@ -582,7 +582,7 @@ defmodule Mydia.Jobs.MediaImport do
         )
 
       :skipped ->
-        Logger.info("Keeping download in client (remove_completed disabled)",
+        Logger.info("Keeping download in client (files unresolved)",
           download_id: download.id
         )
 

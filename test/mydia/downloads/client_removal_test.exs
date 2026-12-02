@@ -145,23 +145,13 @@ defmodule Mydia.Downloads.ClientRemovalTest do
     assert is_nil(Downloads.get_download!(download.id).client_removed_at)
   end
 
-  test "maybe_remove_after_import skips when remove_completed is false" do
-    client = client!(type: :qbittorrent, remove_completed: false)
-    download = download!(client, imported: true)
-    StubAdapter.put(status(:paused, download.download_client_id))
-
-    assert :skipped = ClientRemoval.maybe_remove_after_import(download)
-    assert StubAdapter.take_removes() == []
-    assert is_nil(Downloads.get_download!(download.id).client_removed_at)
-  end
-
   test "maybe_remove_after_import removes immediately when paused" do
     client = client!(type: :qbittorrent, remove_completed: true)
     download = download!(client, imported: true)
     StubAdapter.put(status(:paused, download.download_client_id))
 
     assert :removed = ClientRemoval.maybe_remove_after_import(download)
-    assert [{_, [delete_files: true]}] = StubAdapter.take_removes()
+    assert [{_, [delete_files: false]}] = StubAdapter.take_removes()
     assert %DateTime{} = Downloads.get_download!(download.id).client_removed_at
   end
 
@@ -175,7 +165,7 @@ defmodule Mydia.Downloads.ClientRemovalTest do
     StubAdapter.put(status(:seeding, download.download_client_id))
 
     assert :removed = ClientRemoval.maybe_remove_after_import(download)
-    assert [{_, [delete_files: true]}] = StubAdapter.take_removes()
+    assert [{_, [delete_files: false]}] = StubAdapter.take_removes()
   end
 
   test "finish_pending_removal stamps on not_found without calling remove twice" do
@@ -265,7 +255,7 @@ defmodule Mydia.Downloads.ClientRemovalTest do
     StubAdapter.put(status(:seeding, download.download_client_id))
 
     assert :removed = ClientRemoval.finish_pending_removal(download)
-    assert [{_, [delete_files: true]}] = StubAdapter.take_removes()
+    assert [{_, [delete_files: false]}] = StubAdapter.take_removes()
     assert %DateTime{} = Downloads.get_download!(download.id).client_removed_at
   end
 
@@ -349,7 +339,7 @@ defmodule Mydia.Downloads.ClientRemovalTest do
       StubAdapter.put(%{status(:paused, download.download_client_id) | ratio: 1.2})
 
       assert :removed = ClientRemoval.finish_pending_removal(download)
-      assert [{_, [delete_files: true]}] = StubAdapter.take_removes()
+      assert [{_, [delete_files: false]}] = StubAdapter.take_removes()
     end
 
     test "a private download with no known ratio or seed time is never removed automatically" do
@@ -391,7 +381,7 @@ defmodule Mydia.Downloads.ClientRemovalTest do
 
       StubAdapter.put(%{status(:seeding, download.download_client_id) | seeding_time: 3600})
       assert :removed = ClientRemoval.finish_pending_removal(download)
-      assert [{_, [delete_files: true]}] = StubAdapter.take_removes()
+      assert [{_, [delete_files: false]}] = StubAdapter.take_removes()
     end
 
     test "rqbit seeding time falls back to the download's completed_at" do
@@ -428,7 +418,7 @@ defmodule Mydia.Downloads.ClientRemovalTest do
 
       refute ClientRemoval.seeding_client_type?(:blackhole)
       assert :removed = ClientRemoval.finish_pending_removal(download)
-      assert [{_, [delete_files: true]}] = StubAdapter.take_removes()
+      assert [{_, [delete_files: false]}] = StubAdapter.take_removes()
     end
 
     test "rTorrent stopped after seeding past its goal is removed on the time Mydia observed" do
@@ -453,7 +443,7 @@ defmodule Mydia.Downloads.ClientRemovalTest do
         })
 
       assert :removed = ClientRemoval.finish_pending_removal(observed)
-      assert [{_, [delete_files: true]}] = StubAdapter.take_removes()
+      assert [{_, [delete_files: false]}] = StubAdapter.take_removes()
     end
 
     test "a paused torrent that reports no seed time does not count paused time" do

@@ -962,27 +962,6 @@ defmodule MydiaWeb.AdminDownloadClientsLiveTest do
       refute Settings.get_download_client_config!(client.id).enabled
     end
 
-    test "unchecking Remove Completed persists false", %{conn: conn} do
-      {:ok, client} =
-        Settings.create_download_client_config(%{
-          "name" => "toggle_remove_#{System.unique_integer([:positive])}",
-          "type" => "qbittorrent",
-          "host" => "localhost",
-          "port" => "8080",
-          "priority" => "1",
-          "remove_completed" => "true"
-        })
-
-      conn
-      |> edit_client(client)
-      |> form("#download-client-form", %{
-        "download_client_config" => %{"remove_completed" => "false"}
-      })
-      |> render_submit()
-
-      refute Settings.get_download_client_config!(client.id).remove_completed
-    end
-
     test "unchecking remote fetch toggles persists false", %{conn: conn} do
       {:ok, client} =
         Settings.create_download_client_config(%{

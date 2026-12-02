@@ -77,7 +77,7 @@ defmodule Mydia.Jobs.DownloadMonitorClientRemovalTest do
 
     assert :ok = perform_job(DownloadMonitor, %{})
 
-    assert [{_, [delete_files: true]}] = StubAdapter.take_removes()
+    assert [{_, [delete_files: false]}] = StubAdapter.take_removes()
     assert %DateTime{} = Downloads.get_download!(download.id).client_removed_at
   end
 

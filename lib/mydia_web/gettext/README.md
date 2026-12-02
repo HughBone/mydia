@@ -42,7 +42,12 @@ file. Untranslated messages fall back to English.
 
 - `priv/gettext/*.pot` are generated: run `./dev mix gettext.extract` after
   changing UI text and commit them. `mix precommit` fails if they are stale
-  (`gettext.extract --check-up-to-date`).
+  (`gettext.extract --check-up-to-date`). `gettext.extract` is aliased to
+  `mix mydia.gettext.extract`, which writes the same files without force-
+  recompiling the project or the backend (about 20s instead of 2 minutes).
+- The backend compiles every translated message into function clauses, one
+  module per locale and domain (`split_module_by`) so they build in parallel.
+  Expect a `.po` change to cost a ~40s recompile.
 - Never edit or merge `.po` files by hand. Weblate runs msgmerge and opens PRs.
 - `test/mydia_web/untranslated_text_test.exs` fails on any literal English in
   `lib/mydia_web` templates and on `put_flash` with a literal string.

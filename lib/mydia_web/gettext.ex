@@ -21,5 +21,8 @@ defmodule MydiaWeb.Gettext do
 
   See the [Gettext Docs](https://hexdocs.pm/gettext) for detailed usage.
   """
-  use Gettext.Backend, otp_app: :mydia, plural_forms: MydiaWeb.Gettext.Plural
+  use Gettext.Backend,
+    otp_app: :mydia,
+    plural_forms: MydiaWeb.Gettext.Plural,
+    split_module_by: [:locale, :domain]
 end

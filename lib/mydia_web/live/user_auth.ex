@@ -102,22 +102,10 @@ defmodule MydiaWeb.Live.UserAuth do
     # Subscribe to job status updates for real-time sidebar indicator
     if connected?(socket) do
       Mydia.Jobs.Broadcaster.subscribe()
+      # Recount the sidebar badges when downloads, the library, reviews or
+      # requests change, instead of only on the next page mount.
+      MydiaWeb.NavCounts.subscribe()
     end
-
-    # Load navigation counts once per LiveView mount
-    # These are used by the layout component for sidebar badges
-    pending_requests_count =
-      case Map.fetch(socket.assigns, :current_user) do
-        {:ok, user} when not is_nil(user) ->
-          if Authorization.can_manage_requests?(user) do
-            MediaRequests.count_pending_requests()
-          else
-            0
-          end
-
-        _ ->
-          0
-      end
 
     # Get configured library types (for showing/hiding sidebar links)
     configured_library_types = get_configured_library_types()
@@ -128,10 +116,7 @@ defmodule MydiaWeb.Live.UserAuth do
 
     socket =
       socket
-      |> refresh_library_counts()
-      |> assign(:downloads_count, Mydia.Downloads.count_active_downloads())
-      |> assign(:import_candidate_group_count, Mydia.ImportCandidates.count_pending())
-      |> assign(:pending_requests_count, pending_requests_count)
+      |> refresh_navigation_counts()
       |> assign(:configured_library_types, configured_library_types)
       |> assign(:executing_jobs, executing_jobs)
       |> assign(:current_path, nil)
@@ -139,7 +124,7 @@ defmodule MydiaWeb.Live.UserAuth do
       |> assign_preference_state(session)
       |> attach_hook(:changelog_hook, :handle_event, &handle_changelog_event/3)
       |> attach_hook(:theme_hook, :handle_event, &handle_theme_event/3)
-      |> attach_hook(:jobs_status_hook, :handle_info, &handle_jobs_status/2)
+      |> attach_hook(:jobs_status_hook, :handle_info, &handle_nav_info/2)
 
     # handle_params hooks only work for LiveViews mounted via live/3 in the router.
     # This on_mount also runs for non-router views (e.g. dead view rendering), so
@@ -167,18 +152,50 @@ defmodule MydiaWeb.Live.UserAuth do
     |> assign(:anime_count, Mydia.Media.count_anime(scope))
   end
 
+  # Every sidebar count, computed at mount. `MydiaWeb.NavCounts` keeps them
+  # current afterwards.
+  defp refresh_navigation_counts(socket) do
+    socket
+    |> refresh_library_counts()
+    |> assign(:downloads_count, Mydia.Downloads.count_active_downloads())
+    |> assign(:import_candidate_group_count, Mydia.ImportCandidates.count_pending())
+    |> assign(:pending_requests_count, pending_requests_count(socket.assigns))
+  end
+
+  defp pending_requests_count(assigns) do
+    if can_manage_requests?(assigns), do: MediaRequests.count_pending_requests(), else: 0
+  end
+
+  defp can_manage_requests?(%{current_user: %Mydia.Accounts.User{} = user}),
+    do: Authorization.can_manage_requests?(user)
+
+  defp can_manage_requests?(_assigns), do: false
+
   # Track current path for active navigation highlighting
   defp track_current_path(_params, uri, socket) do
     path = URI.parse(uri).path
     {:cont, assign(socket, :current_path, path)}
   end
 
-  # Handle job status updates from PubSub
-  defp handle_jobs_status({:jobs_status_changed, executing_jobs}, socket) do
+  # Sidebar PubSub updates: running jobs and count changes
+  defp handle_nav_info({:jobs_status_changed, executing_jobs}, socket) do
     {:halt, assign(socket, :executing_jobs, executing_jobs)}
   end
 
-  defp handle_jobs_status(_msg, socket) do
+  # The relay sends the global counts it computed once for every tab; only the
+  # library totals, which depend on this viewer's access, are recounted here.
+  defp handle_nav_info({:nav_counts_changed, counts}, socket) do
+    pending = if can_manage_requests?(socket.assigns), do: counts.pending_requests_count, else: 0
+
+    {:halt,
+     socket
+     |> refresh_library_counts()
+     |> assign(:downloads_count, counts.downloads_count)
+     |> assign(:import_candidate_group_count, counts.import_candidate_group_count)
+     |> assign(:pending_requests_count, pending)}
+  end
+
+  defp handle_nav_info(_msg, socket) do
     {:cont, socket}
   end
 

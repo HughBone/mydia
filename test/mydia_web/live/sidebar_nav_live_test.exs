@@ -129,6 +129,24 @@ defmodule MydiaWeb.SidebarNavLiveTest do
       refute has_element?(view, "#nav-movie-count.badge")
       refute has_element?(view, "#nav-tv-count.badge")
     end
+
+    test "counts refresh on :nav_counts_changed without a page change" do
+      view = mount_as("admin")
+      assert has_element?(view, "#nav-movie-count", "0")
+      refute has_element?(view, "#nav-downloads-badge")
+
+      Mydia.MediaFixtures.media_item_fixture(%{type: "movie"})
+
+      Phoenix.PubSub.broadcast(
+        Mydia.PubSub,
+        MydiaWeb.NavCounts.topic(),
+        {:nav_counts_changed,
+         %{downloads_count: 2, import_candidate_group_count: 0, pending_requests_count: 0}}
+      )
+
+      assert has_element?(view, "#nav-movie-count", "1")
+      assert has_element?(view, "#nav-downloads-badge", "2")
+    end
   end
 
   describe "running jobs" do

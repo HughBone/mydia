@@ -23,6 +23,23 @@ defmodule Mydia.MediaRequests do
   alias Mydia.Media.MediaRequest
   alias Mydia.DB
 
+  @topic "media_requests"
+
+  @doc """
+  Subscribes the calling process to `{:media_requests_changed}` messages, sent
+  whenever a request is created, cancelled, approved or rejected.
+  """
+  @spec subscribe() :: :ok | {:error, term()}
+  def subscribe, do: Phoenix.PubSub.subscribe(Mydia.PubSub, @topic)
+
+  # Passes the result through, broadcasting only when the write succeeded.
+  defp broadcast_change({:ok, _} = result) do
+    Phoenix.PubSub.broadcast(Mydia.PubSub, @topic, {:media_requests_changed})
+    result
+  end
+
+  defp broadcast_change(result), do: result
+
   @doc """
   Returns the list of media requests.
 
@@ -80,7 +97,7 @@ defmodule Mydia.MediaRequests do
          :ok <- check_duplicate_media(scope, changeset),
          :ok <- check_duplicate_request(changeset),
          {:ok, request} <- Repo.insert(changeset) do
-      {:ok, Repo.preload(request, [:requester])}
+      broadcast_change({:ok, Repo.preload(request, [:requester])})
     end
   end
 
@@ -130,7 +147,7 @@ defmodule Mydia.MediaRequests do
         {:error, :unauthorized}
 
       true ->
-        delete_if_pending(request)
+        request |> delete_if_pending() |> broadcast_change()
     end
   end
 
@@ -187,7 +204,7 @@ defmodule Mydia.MediaRequests do
       # background TV approval carries the flag to `EpisodeFetch`, so the search
       # runs once episodes exist. A request linked to an already-in-library item
       # never searches, since `Add` returns `{:already_in_library, _}` for it.
-      {:ok, result}
+      broadcast_change({:ok, result})
     end
   end
 
@@ -301,7 +318,7 @@ defmodule Mydia.MediaRequests do
           "Request #{request.id} rejected by user #{attrs[:approved_by_id]}: #{attrs[:rejection_reason]}"
         )
 
-        {:ok, updated_request}
+        broadcast_change({:ok, updated_request})
 
       error ->
         error

@@ -28,6 +28,10 @@ config :mydia, :proxy_getenv, &Mydia.Test.ProxyEnv.getenv/1
 # and skip a later test's login. Tests that cover reuse opt back in per config.
 config :mydia, Mydia.Downloads.Client.QBittorrent.SessionCache, enabled: false
 
+# The sidebar counts relay queries the repo from its own process, outside the
+# sandbox. Its tests start their own instance with an injected counter.
+config :mydia, MydiaWeb.NavCounts, enabled: false
+
 case database_adapter do
   Ecto.Adapters.Postgres ->
     config :mydia, Mydia.Repo,

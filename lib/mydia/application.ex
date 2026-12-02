@@ -199,6 +199,8 @@ defmodule Mydia.Application do
         # the repo only on its reconcile tick, so it is safe in every
         # environment.
         Mydia.Jobs.StatusTracker,
+        # Relays domain broadcasts to the sidebar counts. Uses PubSub only.
+        MydiaWeb.NavCounts,
         # Owns every asynchronous event insert. Must sit after the repo and
         # PubSub, which it uses, and therefore stops before them on shutdown so
         # its terminate/2 has a chance to flush what is still buffered (best

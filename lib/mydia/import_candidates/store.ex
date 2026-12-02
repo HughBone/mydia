@@ -22,6 +22,7 @@ defmodule Mydia.ImportCandidates.Store do
   # resulting missing-id delete is a bind list, and it never exceeds this
   # page size regardless of how large the library is.
   @delete_missing_batch_size 500
+  @all_paths_topic "import_candidates:all"
 
   @spec upsert(map() | keyword()) :: {:ok, ImportCandidate.t()} | {:error, Ecto.Changeset.t()}
   def upsert(attrs) do
@@ -375,12 +376,15 @@ defmodule Mydia.ImportCandidates.Store do
 
   @doc false
   def broadcast(library_path_id) do
-    Phoenix.PubSub.broadcast(
-      Mydia.PubSub,
-      "import_candidates:#{library_path_id}",
-      {:import_candidates_changed, library_path_id}
-    )
+    message = {:import_candidates_changed, library_path_id}
+    Phoenix.PubSub.broadcast(Mydia.PubSub, "import_candidates:#{library_path_id}", message)
+    # Every library path at once, for listeners such as the sidebar's review
+    # count that do not care which path changed.
+    Phoenix.PubSub.broadcast(Mydia.PubSub, @all_paths_topic, message)
   end
+
+  @doc "The topic carrying `{:import_candidates_changed, library_path_id}` for every library path."
+  def all_paths_topic, do: @all_paths_topic
 
   # `DateTime.truncate(:second)` matters here, not just cosmetically: every
   # caller stores this into a `:utc_datetime` column, which cannot hold

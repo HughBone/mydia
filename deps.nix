@@ -1153,18 +1153,6 @@ let
       beamDeps = [ combine gettext tzdata ];
     };
 
-    tower = buildMix rec {
-      name = "tower";
-      version = "0.8.8";
-
-      src = fetchHex {
-        pkg = "tower";
-        version = "${version}";
-        sha256 = "5181dff69126283b4b2fb259bd1fcbd221d6555078817bc894712e34ac3cd572";
-      };
-
-      beamDeps = [ bandit telemetry uuid_v7 ];
-    };
 
     tzdata = buildMix rec {
       name = "tzdata";
@@ -1218,18 +1206,6 @@ let
       beamDeps = [];
     };
 
-    uuid_v7 = buildMix rec {
-      name = "uuid_v7";
-      version = "0.6.0";
-
-      src = fetchHex {
-        pkg = "uuid_v7";
-        version = "${version}";
-        sha256 = "1dc401134e61da847a7b2a3b28d2593893f457b9f2704893b1ba3ff7946ce91f";
-      };
-
-      beamDeps = [ ecto ];
-    };
 
     wallaby = buildMix rec {
       name = "wallaby";

@@ -64,76 +64,6 @@ defmodule MydiaWeb.AdminSettingsLiveTest do
       assert has_element?(view, "div.bg-base-200.rounded-box")
     end
 
-    test "toggles crash reporting setting without category validation error", %{
-      view: view,
-      user: user
-    } do
-      case Settings.get_config_setting_by_key("crash_reporting.enabled") do
-        nil -> :ok
-        existing -> Settings.delete_config_setting(existing)
-      end
-
-      html =
-        view
-        |> element("input[type='checkbox'][phx-value-key='crash_reporting.enabled']")
-        |> render_click()
-
-      refute html =~ "Category can&#39;t be blank",
-             "Should not have 'Category can't be blank' error"
-
-      refute html =~ "Category can't be blank", "Should not have 'Category can't be blank' error"
-
-      assert html =~ "Setting updated successfully", "Should have success message"
-      assert has_element?(view, ".alert-info", "Setting updated successfully")
-
-      setting = Settings.get_config_setting_by_key("crash_reporting.enabled")
-      assert setting != nil
-      assert setting.category == :crash_reporting
-      assert setting.updated_by_id == user.id
-    end
-
-    test "toggle persists a value the crash reporter recognises as enabled", %{conn: conn} do
-      case Settings.get_config_setting_by_key("crash_reporting.enabled") do
-        nil -> :ok
-        existing -> Settings.delete_config_setting(existing)
-      end
-
-      {:ok, view, _html} = live(conn, ~p"/admin/settings")
-
-      view
-      |> element("input[type='checkbox'][phx-value-key='crash_reporting.enabled']")
-      |> render_click()
-
-      assert Mydia.CrashReporter.enabled?(),
-             "expected toggle click to leave CrashReporter.enabled?/0 returning true"
-    end
-
-    test "self-heals legacy 'on' value written by older versions", %{conn: conn, user: user} do
-      case Settings.get_config_setting_by_key("crash_reporting.enabled") do
-        nil -> :ok
-        existing -> Settings.delete_config_setting(existing)
-      end
-
-      {:ok, _} =
-        Settings.create_config_setting(%{
-          "key" => "crash_reporting.enabled",
-          "value" => "on",
-          "category" => "crash_reporting",
-          "updated_by_id" => user.id
-        })
-
-      assert Mydia.CrashReporter.enabled?(),
-             "legacy 'on' value should be interpreted as enabled"
-
-      {:ok, fresh_view, _html} = live(conn, ~p"/admin/settings")
-
-      assert has_element?(
-               fresh_view,
-               "input[type='checkbox'][phx-value-key='crash_reporting.enabled'][checked]"
-             ),
-             "toggle should render checked when DB holds the legacy 'on' value"
-    end
-
     test "no longer renders a FlareSolverr settings section", %{view: view} do
       html = render(view)
       refute html =~ "FlareSolverr"
@@ -240,39 +170,6 @@ defmodule MydiaWeb.AdminSettingsLiveTest do
 
       assert html =~ "could not be reloaded"
       assert Settings.get_config_setting_by_key("server.host").value == "127.0.0.1"
-    end
-  end
-
-  describe "Crash report widget" do
-    setup %{conn: conn, token: token, user: user} do
-      start_supervised!(Mydia.Indexers.Health)
-
-      # The stats widget only renders when crash reporting is enabled.
-      {:ok, _setting} =
-        Settings.upsert_config_setting(%{
-          key: "crash_reporting.enabled",
-          value: "true",
-          category: :crash_reporting,
-          updated_by_id: user.id
-        })
-
-      conn =
-        conn
-        |> init_test_session(%{})
-        |> put_session(:guardian_default_token, token)
-        |> put_req_header("authorization", "Bearer #{token}")
-
-      {:ok, view, _html} = live(conn, ~p"/admin/settings")
-      %{view: view}
-    end
-
-    test "renders the tracked-errors count as a link to the error dashboard", %{view: view} do
-      assert has_element?(view, "a#tracked-errors-link[href='/admin/errors']")
-    end
-
-    test "no longer renders the 'Sent' tile", %{view: view} do
-      refute has_element?(view, ".stat-title", "Sent")
-      refute has_element?(view, ".stat-desc", "Successfully reported")
     end
   end
 

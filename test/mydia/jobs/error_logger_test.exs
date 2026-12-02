@@ -44,9 +44,7 @@ defmodule Mydia.Jobs.ErrorLoggerTest do
         :telemetry.execute([:oban, :job, :exception], %{duration: 1_000}, @event_metadata)
       end)
 
-    # Mydia.CrashReporter.TowerReporter also listens on this event and dumps
-    # the raw metadata (worker name included) into its own warning line, so
-    # this only proves attach/0 reaches handle_event/4 through the real
+    # This only proves attach/0 reaches handle_event/4 through the real
     # telemetry pipeline. It does not prove where the failure reason ends up;
     # see the test below for that.
     assert log =~ "Mydia.Jobs.TVShowSearch"
@@ -56,15 +54,9 @@ defmodule Mydia.Jobs.ErrorLoggerTest do
   test "the failure reason is in the log message, not only in metadata" do
     # Calling handle_event/4 directly, instead of going through
     # :telemetry.execute/3, isolates this module's own log line.
-    # Mydia.Jobs.Broadcaster and Mydia.CrashReporter.TowerReporter both also
-    # attach to [:oban, :job, :exception]; going through the real dispatch
-    # here would mix their output into the capture. Tower in particular logs
-    # a raw inspect of the full event metadata (reason included) as its own
-    # message text, which previously made `log =~ "invalid scheme"` pass
-    # against this module's OLD code even though that code never put the
-    # reason anywhere but an unwhitelisted :oban_error metadata key, which
-    # config/config.exs and config/dev.exs never render. This test proves
-    # only what this module's own handler writes.
+    # Mydia.Jobs.Broadcaster also attaches to [:oban, :job, :exception];
+    # going through the real dispatch here would mix its output into the
+    # capture. This test proves only what this module's own handler writes.
     log =
       capture_log(fn ->
         ErrorLogger.handle_event(

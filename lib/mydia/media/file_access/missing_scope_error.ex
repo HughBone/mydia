@@ -5,8 +5,8 @@ defmodule Mydia.Media.FileAccess.MissingScopeError do
 
   That only happens when an auth boundary forgot to assign one. The request is
   still denied (fail closed), but for an unrestricted account the denial is a
-  404 indistinguishable from a missing file, so the gap is reported through
-  `Mydia.CrashReporter` where an operator can see it.
+  404 indistinguishable from a missing file, so the gap is logged as a
+  warning where an operator can see it.
   """
 
   defexception message:

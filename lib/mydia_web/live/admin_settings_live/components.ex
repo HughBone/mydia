@@ -7,7 +7,6 @@ defmodule MydiaWeb.AdminSettingsLive.Components do
   alias MydiaWeb.AdminSettingsLive.ProxyComponents
 
   attr :config_settings_with_sources, :map, required: true
-  attr :crash_report_stats, :map, required: true
   attr :invalid_config_settings, :list, default: []
   attr :language_settings, :map, required: true
   attr :proxy_settings, MydiaWeb.AdminSettingsLive.ProxySettings, required: true
@@ -86,11 +85,6 @@ defmodule MydiaWeb.AdminSettingsLive.Components do
           </:row>
           <:empty>{gettext("No settings in this category.")}</:empty>
         </.admin_list>
-
-        <.crash_report_stats
-          :if={category == "Crash Reporting" and @crash_report_stats.enabled}
-          stats={@crash_report_stats}
-        />
       </.admin_section>
     <% end %>
 
@@ -110,52 +104,6 @@ defmodule MydiaWeb.AdminSettingsLive.Components do
           "Built-in value"
         )}
       </span>
-    </div>
-    """
-  end
-
-  attr :stats, :map, required: true
-
-  defp crash_report_stats(assigns) do
-    ~H"""
-    <div class="stats stats-vertical sm:stats-horizontal shadow bg-base-200 w-full mt-2">
-      <div class="stat">
-        <div class="stat-figure text-warning">
-          <.icon name="hero-bug-ant" class="w-8 h-8" />
-        </div>
-        <div class="stat-title">{gettext("Crash Reports")}</div>
-        <div class="stat-value text-warning">{@stats.queued_reports}</div>
-        <div class="stat-desc">{gettext("Queued")}</div>
-      </div>
-      <.link
-        navigate={~p"/admin/errors"}
-        id="tracked-errors-link"
-        class="stat hover:bg-base-300 transition-colors cursor-pointer"
-      >
-        <div class="stat-figure text-primary">
-          <.icon name="hero-magnifying-glass" class="w-8 h-8" />
-        </div>
-        <div class="stat-title">{gettext("Tracked")}</div>
-        <div class="stat-value text-primary">
-          {ngettext("%{count} error", "%{count} errors", @stats.tracked_errors)}
-        </div>
-        <div class="stat-desc link link-info">{gettext("View all →")}</div>
-      </.link>
-      <%= if @stats.queued_reports > 0 do %>
-        <div class="stat">
-          <div class="stat-figure">
-            <button
-              class="btn btn-warning btn-outline btn-sm"
-              phx-click="clear_crash_queue"
-              data-confirm={gettext("Clear all pending crash reports?")}
-            >
-              <.icon name="hero-trash" class="w-4 h-4" /> {pgettext("crash reports", "Clear")}
-            </button>
-          </div>
-          <div class="stat-title">{gettext("Actions")}</div>
-          <div class="stat-desc">{gettext("Clear pending reports")}</div>
-        </div>
-      <% end %>
     </div>
     """
   end
@@ -231,9 +179,7 @@ defmodule MydiaWeb.AdminSettingsLive.Components do
   defp category_icon("Authentication"), do: "hero-finger-print"
   defp category_icon("Media"), do: "hero-film"
   defp category_icon("Downloads"), do: "hero-arrow-down-tray"
-  defp category_icon("Crash Reporting"), do: "hero-bug-ant"
   defp category_icon("Notifications"), do: "hero-bell"
   defp category_icon("Library"), do: "hero-folder-open"
-  defp category_icon("Updates"), do: "hero-arrow-path"
   defp category_icon(_), do: "hero-cog-6-tooth"
 end

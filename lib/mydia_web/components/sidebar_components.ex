@@ -136,13 +136,12 @@ defmodule MydiaWeb.SidebarComponents do
 
   attr :current_user, :map, required: true
   attr :current_path, :string, default: nil
-  attr :feedback_enabled?, :boolean, default: false
   attr :changelog_notice, :map, default: nil, doc: "set while release notes are unread"
 
   @doc """
   The account chip pinned to the bottom of the sidebar. Its menu opens upward
-  and holds the personal pages, the theme switcher, What's new, Send feedback
-  and Log out.
+  and holds the personal pages, the theme switcher, What's new and
+  Log out.
   """
   def account_menu(assigns) do
     ~H"""
@@ -229,11 +228,6 @@ defmodule MydiaWeb.SidebarComponents do
                   {gettext("New")}
                 </span>
               </.link>
-            </li>
-            <li :if={@feedback_enabled?}>
-              <button type="button" id="user-menu-feedback" phx-click="open_feedback_modal">
-                <.icon name="hero-chat-bubble-left-right" class="w-4 h-4" /> {gettext("Send feedback")}
-              </button>
             </li>
           </ul>
 

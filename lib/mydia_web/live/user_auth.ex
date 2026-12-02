@@ -10,7 +10,6 @@ defmodule MydiaWeb.Live.UserAuth do
   import Phoenix.Component
   import Phoenix.LiveView
 
-  alias Ecto.Changeset
   alias Mydia.Accounts
   alias Mydia.Accounts.Authorization
   alias Mydia.Auth.Guardian
@@ -136,15 +135,11 @@ defmodule MydiaWeb.Live.UserAuth do
       |> assign(:configured_library_types, configured_library_types)
       |> assign(:executing_jobs, executing_jobs)
       |> assign(:current_path, nil)
-      |> assign(:feedback_enabled?, Mydia.Feedback.enabled?())
-      |> assign(:show_feedback_modal, false)
-      |> assign(:feedback_form, build_feedback_form(%{}))
       |> assign_changelog_notice()
       |> assign_preference_state(session)
       |> attach_hook(:changelog_hook, :handle_event, &handle_changelog_event/3)
       |> attach_hook(:theme_hook, :handle_event, &handle_theme_event/3)
       |> attach_hook(:jobs_status_hook, :handle_info, &handle_jobs_status/2)
-      |> attach_hook(:feedback_hook, :handle_event, &handle_feedback_event/3)
 
     # handle_params hooks only work for LiveViews mounted via live/3 in the router.
     # This on_mount also runs for non-router views (e.g. dead view rendering), so
@@ -186,65 +181,6 @@ defmodule MydiaWeb.Live.UserAuth do
   defp handle_jobs_status(_msg, socket) do
     {:cont, socket}
   end
-
-  defp handle_feedback_event("open_feedback_modal", _params, socket) do
-    {:halt, assign(socket, :show_feedback_modal, true)}
-  end
-
-  defp handle_feedback_event("close_feedback_modal", _params, socket) do
-    {:halt,
-     socket
-     |> assign(:show_feedback_modal, false)
-     |> assign(:feedback_form, build_feedback_form(%{}))}
-  end
-
-  defp handle_feedback_event("validate_feedback", %{"feedback" => feedback_params}, socket) do
-    {:halt, assign(socket, :feedback_form, build_feedback_form(feedback_params, :validate))}
-  end
-
-  defp handle_feedback_event("submit_feedback", %{"feedback" => feedback_params}, socket) do
-    changeset = feedback_changeset(feedback_params)
-
-    if changeset.valid? do
-      feedback =
-        changeset
-        |> Changeset.apply_changes()
-
-      case Mydia.Feedback.send(feedback) do
-        {:ok, _result} ->
-          {:halt,
-           socket
-           |> put_flash(:info, gettext("Thanks, feedback sent."))
-           |> assign(:show_feedback_modal, false)
-           |> assign(:feedback_form, build_feedback_form(%{}))}
-
-        {:error, {:rate_limited, retry_after}} ->
-          {:halt,
-           socket
-           |> put_flash(:error, rate_limited_message(retry_after))
-           |> assign(:feedback_form, build_feedback_form(feedback_params))}
-
-        {:error, :service_unavailable} ->
-          {:halt,
-           socket
-           |> put_flash(
-             :error,
-             gettext("Feedback service is temporarily unavailable. Please try again later.")
-           )
-           |> assign(:feedback_form, build_feedback_form(feedback_params))}
-
-        {:error, _reason} ->
-          {:halt,
-           socket
-           |> put_flash(:error, gettext("Could not send feedback. Please try again later."))
-           |> assign(:feedback_form, build_feedback_form(feedback_params))}
-      end
-    else
-      {:halt, assign(socket, :feedback_form, build_feedback_form(feedback_params, :validate))}
-    end
-  end
-
-  defp handle_feedback_event(_event, _params, socket), do: {:cont, socket}
 
   # Decide whether this user has unread release notes.
   #
@@ -377,53 +313,6 @@ defmodule MydiaWeb.Live.UserAuth do
       |> assign(:time_display, Mydia.TimeDisplay.for_user(pref, socket.assigns[:locale] || "en"))
 
   defp refresh_preference(socket, _pref), do: socket
-
-  defp build_feedback_form(params, action \\ nil) do
-    params
-    |> feedback_changeset()
-    |> Map.put(:action, action)
-    |> to_form(as: :feedback)
-  end
-
-  defp feedback_changeset(params) do
-    types = %{type: :string, message: :string, contact: :string}
-
-    {%{}, types}
-    |> Changeset.cast(params, Map.keys(types))
-    |> Changeset.validate_required([:type, :message])
-    |> Changeset.validate_inclusion(:type, ["bug", "idea", "question"])
-    |> validate_feedback_message_bytes()
-  end
-
-  defp validate_feedback_message_bytes(changeset) do
-    Changeset.validate_change(changeset, :message, fn :message, message ->
-      if byte_size(message) > 4096 do
-        [message: "should be at most 4096 bytes"]
-      else
-        []
-      end
-    end)
-  end
-
-  # One whole sentence per variant: the time phrase cannot be translated apart
-  # from the sentence it sits in.
-  defp rate_limited_message(nil), do: gettext("Feedback is rate limited. Try again later.")
-
-  defp rate_limited_message(seconds) when is_integer(seconds) and seconds < 60 do
-    ngettext(
-      "Feedback is rate limited. Try again in %{count} second.",
-      "Feedback is rate limited. Try again in %{count} seconds.",
-      seconds
-    )
-  end
-
-  defp rate_limited_message(seconds) when is_integer(seconds) do
-    ngettext(
-      "Feedback is rate limited. Try again in about %{count} minute.",
-      "Feedback is rate limited. Try again in about %{count} minutes.",
-      max(div(seconds, 60), 1)
-    )
-  end
 
   # Get a MapSet of library types that have at least one enabled library path
   defp get_configured_library_types do

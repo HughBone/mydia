@@ -83,9 +83,6 @@ defmodule Mydia.Application do
     opts = [strategy: :one_for_one, name: Mydia.Supervisor]
 
     with {:ok, pid} <- Supervisor.start_link(children, opts) do
-      # Crash capture is handled by Tower (see Mydia.CrashReporter.TowerReporter),
-      # which auto-attaches its :logger handler on application start.
-
       # Reset any jobs stuck in executing state from previous runs
       reset_stale_jobs()
       # Register download client adapters after supervisor has started
@@ -142,9 +139,6 @@ defmodule Mydia.Application do
         # invisible to every age-limited account. Unique forever on its
         # version; enqueue_once/0 never raises.
         Mydia.Jobs.ContentRatingFetch.enqueue_once()
-        # Checks for a newer Mydia release 10-60 minutes after boot.
-        # enqueue_after_boot/0 never raises.
-        Mydia.Jobs.UpdateCheck.enqueue_after_boot()
       end
 
       {:ok, pid}
@@ -257,8 +251,6 @@ defmodule Mydia.Application do
         {Registry, keys: :unique, name: Mydia.Downloads.Seedbox.FetcherRegistry},
         {DynamicSupervisor,
          name: Mydia.Downloads.Seedbox.FetcherSupervisor, strategy: :one_for_one},
-        Mydia.CrashReporter.Throttle,
-        Mydia.CrashReporter.Queue,
         Mydia.Accounts.ApiKeyRateLimiter
       ] ++
       client_health_children() ++

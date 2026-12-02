@@ -16,11 +16,8 @@ defmodule MydiaWeb.AdminSettingsLive.Labels do
   def category("Authentication"), do: gettext("Authentication")
   def category("Media"), do: gettext("Media")
   def category("Downloads"), do: gettext("Downloads")
-  def category("Crash Reporting"), do: gettext("Crash Reporting")
-  def category("Feedback"), do: gettext("Feedback")
   def category("Notifications"), do: gettext("Notifications")
   def category("Library"), do: gettext("Library")
-  def category("Updates"), do: gettext("Updates")
   def category(name), do: name
 
   @doc "The label of the setting with config key `key`."
@@ -38,9 +35,6 @@ defmodule MydiaWeb.AdminSettingsLive.Labels do
   def label("media.tv_path"), do: gettext("TV Path")
   def label("downloads.monitor_interval_minutes"), do: gettext("Monitor Interval (minutes)")
   def label("downloads.min_seeders"), do: gettext("Minimum Seeders (automatic search)")
-  def label("crash_reporting.enabled"), do: gettext("Share Crashes with Developers")
-  def label("feedback.enabled"), do: gettext("Show Send feedback button")
-  def label("update_check.enabled"), do: gettext("Check for updates")
   def label("library.auto_repair_enabled"), do: gettext("Auto-Repair Database Issues")
   def label("library.auto_repair_threshold"), do: gettext("Auto-Repair Threshold")
   def label(key), do: key
@@ -52,12 +46,6 @@ defmodule MydiaWeb.AdminSettingsLive.Labels do
     do:
       gettext(
         ~s(Minimum seeders a result must report for automatic searches to consider it. This is a hard filter applied before ranking, so a torrent below it is removed rather than demoted. Manual searches have their own control, and Usenet results report no seeders at all and are exempt. 0, the default, filters nothing. Careful above 0: some indexers report 0 when they mean "unknown" rather than "dead", so a floor can silently empty their results.)
-      )
-
-  def description("update_check.enabled"),
-    do:
-      gettext(
-        "Shortly after startup and once a week, ask the metadata relay whether a newer Mydia release exists, and show it on the System page. The check sends a random install ID, the Mydia version, the CPU architecture and the database type. That also lets the developers count active installs and decide which versions and platforms to prioritise. Nothing about your library, accounts or network is sent, and the relay does not store your address."
       )
 
   def description("library.auto_repair_enabled"),

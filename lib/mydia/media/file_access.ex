@@ -16,6 +16,8 @@ defmodule Mydia.Media.FileAccess do
 
   import Ecto.Query
 
+  require Logger
+
   alias Mydia.Accounts.Scope
   alias Mydia.Library.MediaFile
   alias Mydia.Media.Episode
@@ -41,8 +43,7 @@ defmodule Mydia.Media.FileAccess do
   # No scope means no auth boundary ran. Deny rather than assume, and say so:
   # for an unrestricted account this denial is a 404 that looks exactly like a
   # missing file, so nothing else would ever surface it. The telemetry event is
-  # what tests assert on; CrashReporter.report/3 is a no-op while crash
-  # reporting is disabled.
+  # what tests assert on, and the warning puts it in the log.
   def authorize(_scope, %MediaFile{}) do
     report_missing_scope()
     :denied
@@ -56,7 +57,7 @@ defmodule Mydia.Media.FileAccess do
       stacktrace: stacktrace
     })
 
-    Mydia.CrashReporter.report(%MissingScopeError{}, stacktrace, %{component: "media_access"})
+    Logger.warning(Exception.message(%MissingScopeError{}) <> "\n" <> Exception.format_stacktrace(stacktrace))
   end
 
   defp owning_item(%MediaFile{media_item_id: id}) when is_binary(id), do: Repo.get(MediaItem, id)

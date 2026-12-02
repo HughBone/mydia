@@ -14,9 +14,9 @@ defmodule Mydia.Settings.ConfigSettingTest do
 
     test "accepts a direct-lookup key with no schema field" do
       assert changeset(%{
-               "key" => "crash_reporting.enabled",
+               "key" => "library.auto_repair_enabled",
                "value" => "true",
-               "category" => :crash_reporting
+               "category" => :general
              }).valid?
     end
 

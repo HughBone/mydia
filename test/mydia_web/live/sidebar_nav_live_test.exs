@@ -194,7 +194,7 @@ defmodule MydiaWeb.SidebarNavLiveTest do
       assert has_element?(view, "#sidebar-user-menu .avatar.avatar-placeholder")
     end
 
-    test "holds the personal pages, theme, What's new, feedback and Log out", %{conn: conn} do
+    test "holds the personal pages, theme, What's new and Log out", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/calendar")
 
       assert has_element?(view, ~s|#sidebar-account a#user-menu-profile[href="/profile"]|)
@@ -202,33 +202,15 @@ defmodule MydiaWeb.SidebarNavLiveTest do
       assert has_element?(view, "#sidebar-account #theme-toggle-account")
       assert has_element?(view, ~s|#sidebar-account a#user-menu-changelog[href="/changelog"]|)
 
-      assert has_element?(
-               view,
-               ~s|#sidebar-account button#user-menu-feedback[phx-click="open_feedback_modal"]|,
-               "Send feedback"
-             )
-
       assert has_element?(view, ~s|#sidebar-account a[href="/auth/logout"]|, "Log out")
     end
 
-    test "replaces the feedback card and the sidebar theme row", %{conn: conn} do
+    test "has no feedback entry and no sidebar theme row", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/calendar")
 
       refute has_element?(view, "#sidebar-send-feedback")
-      refute has_element?(view, "#theme-toggle-sidebar")
-    end
-
-    test "has no feedback item when feedback is disabled", %{conn: conn} do
-      {:ok, _setting} =
-        Settings.create_config_setting(%{
-          key: "feedback.enabled",
-          value: "false",
-          category: :feedback
-        })
-
-      {:ok, view, _html} = live(conn, ~p"/calendar")
-
       refute has_element?(view, "#user-menu-feedback")
+      refute has_element?(view, "#theme-toggle-sidebar")
     end
 
     test "marks What's new only while release notes are unread", %{conn: conn, admin: admin} do

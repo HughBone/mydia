@@ -264,16 +264,6 @@ defmodule MydiaWeb.AdminSettingsLive.Index do
   end
 
   @impl true
-  def handle_event("clear_crash_queue", _params, socket) do
-    Mydia.CrashReporter.clear_queue()
-
-    {:noreply,
-     socket
-     |> load_data()
-     |> put_flash(:info, gettext("Crash report queue cleared"))}
-  end
-
-  @impl true
   def handle_event("delete_invalid_config_setting", %{"id" => id}, socket) do
     # Only rows this page reported as unusable can be deleted here: the id is
     # checked against that list rather than trusted, so this cannot be used to
@@ -445,7 +435,6 @@ defmodule MydiaWeb.AdminSettingsLive.Index do
   defp load_data(socket) do
     socket
     |> assign(:config_settings_with_sources, get_all_settings_with_sources())
-    |> assign(:crash_report_stats, Mydia.CrashReporter.stats())
     |> assign(:invalid_config_settings, Settings.invalid_config_settings())
     |> assign(:language_settings, LanguageSettings.current())
     |> assign(:proxy_settings, ProxySettings.current())
@@ -569,40 +558,6 @@ defmodule MydiaWeb.AdminSettingsLive.Index do
             )
         }
       ],
-      "Crash Reporting" => [
-        %{
-          key: "crash_reporting.enabled",
-          type: :boolean,
-          value: get_crash_reporting_enabled(all_db_settings),
-          # Unlike other settings where env wins, Mydia.CrashReporter.enabled?/0
-          # gives the UI/DB setting priority over CRASH_REPORTING_ENABLED, so the
-          # toggle must remain interactive even when the env var is set.
-          editable: true,
-          source: crash_reporting_source(all_db_settings)
-        }
-      ],
-      "Feedback" => [
-        %{
-          key: "feedback.enabled",
-          type: :boolean,
-          value: Mydia.Feedback.enabled?(),
-          editable: true,
-          source: feedback_source(all_db_settings)
-        }
-      ],
-      "Updates" => [
-        %{
-          key: "update_check.enabled",
-          type: :boolean,
-          value: Mydia.UpdateCheck.enabled?(),
-          source:
-            Settings.config_source(
-              Mydia.UpdateCheck.env_var(),
-              "update_check.enabled",
-              all_db_settings
-            )
-        }
-      ],
       "Library" => [
         %{
           key: "library.auto_repair_enabled",
@@ -628,40 +583,6 @@ defmodule MydiaWeb.AdminSettingsLive.Index do
         }
       ]
     }
-  end
-
-  # Deliberately NOT Settings.config_source/3: crash reporting is a privacy
-  # toggle that inverts the global env > DB precedence. Mydia.CrashReporter.enabled?/0
-  # gives the UI/DB setting priority over CRASH_REPORTING_ENABLED so the operator's
-  # explicit opt-out always wins, so the source badge must report :database (not
-  # :env) whenever a DB row exists. Keep this in sync with CrashReporter.enabled?/0.
-  defp crash_reporting_source(all_db_settings) do
-    cond do
-      Map.has_key?(all_db_settings, "crash_reporting.enabled") -> :database
-      System.get_env("CRASH_REPORTING_ENABLED") != nil -> :env
-      true -> :default
-    end
-  end
-
-  defp get_crash_reporting_enabled(all_db_settings) do
-    case Map.get(all_db_settings, "crash_reporting.enabled") do
-      nil ->
-        case System.get_env("CRASH_REPORTING_ENABLED") do
-          nil -> false
-          value -> Settings.parse_setting_boolean(value)
-        end
-
-      setting ->
-        Settings.parse_setting_boolean(setting.value)
-    end
-  end
-
-  defp feedback_source(all_db_settings) do
-    if Map.has_key?(all_db_settings, "feedback.enabled") do
-      :database
-    else
-      :default
-    end
   end
 
   defp get_library_auto_repair_enabled(all_db_settings) do
@@ -728,8 +649,6 @@ defmodule MydiaWeb.AdminSettingsLive.Index do
       "Authentication" -> :auth
       "Media" -> :media
       "Downloads" -> :downloads
-      "Crash Reporting" -> :crash_reporting
-      "Feedback" -> :feedback
       "Notifications" -> :notifications
       "Library" -> :library
       _ -> :general

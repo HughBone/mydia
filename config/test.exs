@@ -108,13 +108,6 @@ config :mydia, Mydia.Auth.Guardian,
   ttl: {30, :days},
   allowed_drift: 0
 
-# Keep Tower from shipping crash reports during the test suite: register no
-# real reporter (the in-memory ephemeral reporter is a no-op for our purposes)
-# and suppress plain-Logger-message capture.
-config :tower,
-  reporters: [Tower.EphemeralReporter],
-  log_level: :none
-
 # Wallaby configuration for browser-based feature tests
 # Uses Chrome/Chromium in headless mode
 # Chromedriver path is auto-detected, or can be set via CHROMEDRIVER_PATH

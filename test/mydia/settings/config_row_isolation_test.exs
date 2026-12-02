@@ -57,12 +57,12 @@ defmodule Mydia.Settings.ConfigRowIsolationTest do
     end
 
     test "a direct-lookup row contributes nothing and is not an error" do
-      insert_row("crash_reporting.enabled", "true", :crash_reporting)
+      insert_row("library.auto_repair_enabled", "true", :general)
       insert_row("server.port", "8080")
 
       assert {:ok, config} = Settings.load_database_config()
       assert config.server.port == 8080
-      refute Map.has_key?(config, :crash_reporting)
+      refute Map.has_key?(config, :library)
       assert Settings.invalid_config_settings() == []
     end
   end
@@ -78,7 +78,7 @@ defmodule Mydia.Settings.ConfigRowIsolationTest do
 
     test "is empty when every row is usable" do
       insert_row("server.port", "8080")
-      insert_row("feedback.enabled", "false", :feedback)
+      insert_row("library.auto_repair_threshold", "5", :general)
 
       assert Settings.invalid_config_settings() == []
     end

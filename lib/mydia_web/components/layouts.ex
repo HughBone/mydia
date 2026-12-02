@@ -10,7 +10,6 @@ defmodule MydiaWeb.Layouts do
 
   alias Mydia.Accounts.Authorization
   alias Mydia.Accounts.Themes
-  alias MydiaWeb.FeedbackComponents
 
   # Embed all files in layouts/* within this module.
   # The default root.html.heex file contains the HTML
@@ -54,9 +53,6 @@ defmodule MydiaWeb.Layouts do
     doc: "number of pending import candidate groups awaiting review"
 
   attr :executing_jobs, :list, default: [], doc: "list of currently executing background jobs"
-  attr :feedback_enabled?, :boolean, default: false, doc: "whether to render feedback UI"
-  attr :show_feedback_modal, :boolean, default: false, doc: "whether the feedback modal is open"
-  attr :feedback_form, :any, default: nil, doc: "feedback form state"
 
   attr :changelog_notice, :map,
     default: nil,
@@ -287,19 +283,11 @@ defmodule MydiaWeb.Layouts do
             :if={@current_user}
             current_user={@current_user}
             current_path={@current_path}
-            feedback_enabled?={@feedback_enabled?}
             changelog_notice={@changelog_notice}
           />
         </aside>
       </div>
     </div>
-
-    <FeedbackComponents.feedback_modal
-      :if={@feedback_enabled? && @feedback_form}
-      id="feedback-modal"
-      form={@feedback_form}
-      show={@show_feedback_modal}
-    />
 
     <.flash_group flash={@flash} />
     """

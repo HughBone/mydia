@@ -334,9 +334,6 @@ config :mydia, Oban,
        # classified. Every 5 minutes is enough; the only thing waiting on it is
        # the movie page's file list.
        {"*/5 * * * *", Mydia.Jobs.ExtraClassification},
-       # Ask the relay for the newest Mydia release weekly. The job spreads the
-       # actual check across the following day.
-       {"0 6 * * 1", Mydia.Jobs.UpdateCheck},
        # Advance aggregate library revisions after UTC air-date transitions.
        {"5 0 * * *", Mydia.Jobs.LibraryRevisionClock}
      ]}
@@ -437,26 +434,6 @@ config :error_tracker,
   prune_after: 30 * 24 * 60 * 60,
   # Enable in production and development, but not test
   enabled: config_env() != :test
-
-# Configure crash reporter retry behavior
-config :mydia, Mydia.CrashReporter.Queue,
-  # Initial retry delay: 1 minute
-  initial_retry_delay: 60_000,
-  # Maximum retry delay: 8 minutes (exponential backoff caps here)
-  max_retry_delay: 480_000,
-  # Maximum retry attempts before giving up
-  max_retries: 10,
-  # Maximum total retry duration: 24 hours
-  max_retry_duration: 24 * 60 * 60
-
-# Configure Tower to capture genuine crashes only. `log_level: :none` disables
-# Tower's plain-Logger-message capture entirely (it gates only the :message
-# branch; crash capture via :crash_reason is unaffected), so routine
-# Logger.error/warning calls are never reported to the relay.
-config :tower,
-  reporters: [Mydia.CrashReporter.TowerReporter],
-  log_level: :none,
-  logger_metadata: [:request_id]
 
 # Persisted performance metrics. See Mydia.Perf. MYDIA_PERF_METRICS=false in
 # runtime.exs turns recording off.

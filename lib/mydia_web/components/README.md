@@ -499,7 +499,7 @@ number, never a badge.
 
 **The account menu is the footer.** `account_menu/1` is the aside's last child
 and opens upward (`dropdown dropdown-top`). It holds Profile, Integrations,
-Devices, the theme switcher, What's new and Send feedback. The aside is
+Devices, the theme switcher and What's new. The aside is
 `h-full`, not `min-h-full`, and the nav is `flex-1 min-h-0 overflow-y-auto`.
 `.drawer-side` is a viewport-height scroll container, so an aside with
 `min-h-full` would grow to its content and the footer would scroll away with

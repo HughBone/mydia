@@ -228,9 +228,6 @@ defmodule Mydia.MixProject do
       {:telemetry_metrics, "~> 1.0"},
       {:telemetry_poller, "~> 1.0"},
       {:error_tracker, "~> 0.5"},
-      # Vendor-neutral exception tracker; captures genuine exceptions/exits/throws
-      # (Phoenix, Bandit, Oban, OTP crashes) and feeds Mydia.CrashReporter.TowerReporter.
-      {:tower, "~> 0.8"},
 
       # Core
       {:gettext, "~> 0.26"},

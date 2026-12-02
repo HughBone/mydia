@@ -28,15 +28,11 @@ defmodule Mydia.Config.Schema.PathsTest do
   end
 
   describe "direct?/1 and known?/1" do
-    test "the seven direct-lookup keys are known but are not overlay keys" do
+    test "the three direct-lookup keys are known but are not overlay keys" do
       for key <- [
-            "crash_reporting.enabled",
-            "feedback.enabled",
             "library.auto_repair_enabled",
             "library.auto_repair_threshold",
-            "media.default_quality_profile_id",
-            "update_check.enabled",
-            "update_check.install_id"
+            "media.default_quality_profile_id"
           ] do
         assert Paths.direct?(key), "#{key} should be a direct-lookup key"
         assert Paths.known?(key), "#{key} should be known"
@@ -105,7 +101,7 @@ defmodule Mydia.Config.Schema.PathsTest do
     end
 
     test "reports a direct-lookup key as :direct, not as an error" do
-      assert :direct = Paths.cast_overlay("crash_reporting.enabled", "true")
+      assert :direct = Paths.cast_overlay("library.auto_repair_enabled", "true")
       assert :direct = Paths.cast_overlay("media.default_quality_profile_id", "")
     end
   end

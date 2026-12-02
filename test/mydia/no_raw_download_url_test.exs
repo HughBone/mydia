@@ -43,8 +43,7 @@ defmodule Mydia.NoRawDownloadUrlTest do
   @allowed %{
     # The upgrade notice links to the public docs site.
     "lib/mydia/release.ex" => true,
-    # Crash reports and subtitles go to metadata-relay, which takes no key in the URL.
-    "lib/mydia/crash_reporter/sender.ex" => true,
+    # Subtitles go to metadata-relay, which takes no key in the URL.
     "lib/mydia/subtitles/client/metadata_relay.ex" => true
   }
 

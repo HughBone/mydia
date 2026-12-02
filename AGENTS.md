@@ -16,15 +16,15 @@ The application is designed to be deployed on personal servers or home lab envir
 
 This repository contains only the Mydia server application:
 
-| Path | What it is |
-| --- | --- |
-| `lib/mydia/` | Domain contexts (media, library, metadata, indexers, downloads, subtitles, jobs, …) |
-| `lib/mydia_web/` | Phoenix router, LiveViews, controllers, components |
-| `assets/` | Tailwind/daisyUI CSS and the small amount of LiveView hook JavaScript |
-| `priv/repo/` | Ecto migrations (SQLite and PostgreSQL) |
-| `native/` | Rust: the `mydia_subsync` NIF |
-| `nix/`, `flake.nix` | Nix package and NixOS module (deployment only; not needed for development) |
-| `scripts/`, `dev` | Dev helper scripts (`scripts/setup-dev.sh` installs the toolchain) |
+| Path                | What it is                                                                          |
+| ------------------- | ----------------------------------------------------------------------------------- |
+| `lib/mydia/`        | Domain contexts (media, library, metadata, indexers, downloads, subtitles, jobs, …) |
+| `lib/mydia_web/`    | Phoenix router, LiveViews, controllers, components                                  |
+| `assets/`           | Tailwind/daisyUI CSS and the small amount of LiveView hook JavaScript               |
+| `priv/repo/`        | Ecto migrations (SQLite and PostgreSQL)                                             |
+| `native/`           | Rust: the `mydia_subsync` NIF                                                       |
+| `nix/`, `flake.nix` | Nix package and NixOS module (deployment only; not needed for development)          |
+| `scripts/`, `dev`   | Dev helper scripts (`scripts/setup-dev.sh` installs the toolchain)                  |
 
 Intentionally removed, so do not reintroduce them or treat references to them as
 bugs to restore: the Flutter player app, the docs site and `docs/`, `design/`,
@@ -71,9 +71,7 @@ Mydia gets TVDB/TMDB metadata through **metadata-relay**, an external proxy serv
 
 - Debrid provider modules live under `lib/mydia/downloads/client/debrid/providers/` and are exercised with Bypass tests under `test/mydia/downloads/client/debrid/providers/`.
 - TorBox is documented as bypass-only in `Mydia.Downloads.Client.Debrid.Providers.TorBox`: treat live-account failures as provider/client integration issues until proven otherwise.
-- Req multipart file fields must use the `{body, opts}` shape, for example `file: {bin, filename: "release.torrent", content_type: "application/x-bittorrent"}`. `Req.Utils.encode_form_part/2` only has clauses for `{name, {value, opts}}` and `{name, value}`, so a three-element `{name, value, opts}` tuple raises `FunctionClauseError` on *every* upload, not just malformed ones. Field names that are not valid keyword keys (`:"files[]"`) still need the explicit two-tuple form `{:"files[]", {bin, opts}}`.
-- Remove After Import is always on (there is no per-client toggle): after a successful import, `Mydia.Downloads.ClientRemoval` removes the download from its client with `delete_files: false`, so files on disk and the library are never touched. Seeding guards (tracker seeding goals, and waiting for qBittorrent/Transmission/rTorrent to pause) still apply. The `remove_completed` column on download client configs is unused.
-- An adapter's `remove_torrent/3` must return `{:error, _}` for any reply it does not recognise, never raise: it runs inside the import job, and a crash there fails the import.
+- Req multipart file fields must use the `{body, opts}` shape, for example `file: {bin, filename: "release.torrent", content_type: "application/x-bittorrent"}`. `Req.Utils.encode_form_part/2` only has clauses for `{name, {value, opts}}` and `{name, value}`, so a three-element `{name, value, opts}` tuple raises `FunctionClauseError` on _every_ upload, not just malformed ones. Field names that are not valid keyword keys (`:"files[]"`) still need the explicit two-tuple form `{:"files[]", {bin, opts}}`.
 - TorBox no-seed states such as `"stalled (no seeds)"` are provider-side stalls, not immediate terminal failures. Keep them active so `DownloadMonitor`/`StallDetector` can observe them over the configured grace window before escalation.
 
 ### DRY Patterns (Don't Repeat Yourself)
@@ -322,6 +320,7 @@ done | cut -d_ -f1 | sort | uniq -d
 `exit_code=0; some_command || exit_code=$?`.
 
 **Babysitting PRs.** When asked to create a PR and babysit it until merged:
+
 - Push the branch to origin (`git push -u origin <branch>`) and create the PR (`gh pr create`).
 - Enable auto-merge immediately (`gh pr merge <pr-number> --auto --merge`).
 - There is no hosted CI, so run `./dev mix precommit` (and `./dev feature-test` for UI changes) locally before pushing.
@@ -339,19 +338,19 @@ Agent run scratch (briefs, ledgers, review packages) stays in the gitignored
 Hard-won specifics live next to the code they describe rather than in this file.
 Read the relevant one before working in that area:
 
-| Doc | Covers |
-| --- | --- |
-| `lib/mydia/media/README.md` | media_files/media_item invariants, scanning, monitoring, promotion |
-| `priv/repo/README.md` | SQLite vs PostgreSQL portability and Ecto gotchas |
-| `test/README.md` | running the suite, and the traps where passing is the bug |
-| `lib/mydia_web/components/README.md` | daisyUI, core components, CSS |
-| `lib/mydia_web/gettext/README.md` | translating the web UI: conventions, locale resolution, catalog checks |
-| `lib/mydia/metadata/README.md` | what TVDB and TMDB actually send |
-| `lib/mydia/streaming/README.md` | where codec data lives in file metadata |
-| `lib/mydia/storage/README.md` | the storage seam, its failure kinds and writes |
-| `lib/mydia/config/README.md` | layered config lifecycle |
-| `lib/mydia/downloads/README.md`, `lib/mydia/indexers/README.md` | trackerless releases, Torznab categories, release ranking |
-| `native/README.md` | NIF crates, Rust lint rules |
+| Doc                                                             | Covers                                                                 |
+| --------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `lib/mydia/media/README.md`                                     | media_files/media_item invariants, scanning, monitoring, promotion     |
+| `priv/repo/README.md`                                           | SQLite vs PostgreSQL portability and Ecto gotchas                      |
+| `test/README.md`                                                | running the suite, and the traps where passing is the bug              |
+| `lib/mydia_web/components/README.md`                            | daisyUI, core components, CSS                                          |
+| `lib/mydia_web/gettext/README.md`                               | translating the web UI: conventions, locale resolution, catalog checks |
+| `lib/mydia/metadata/README.md`                                  | what TVDB and TMDB actually send                                       |
+| `lib/mydia/streaming/README.md`                                 | where codec data lives in file metadata                                |
+| `lib/mydia/storage/README.md`                                   | the storage seam, its failure kinds and writes                         |
+| `lib/mydia/config/README.md`                                    | layered config lifecycle                                               |
+| `lib/mydia/downloads/README.md`, `lib/mydia/indexers/README.md` | trackerless releases, Torznab categories, release ranking              |
+| `native/README.md`                                              | NIF crates, Rust lint rules                                            |
 
 ### Phoenix v1.8 guidelines
 
@@ -472,7 +471,6 @@ Components follow a three-tier system:
 - Elixir's builtin OTP primitives like `DynamicSupervisor` and `Registry`, require names in the child spec, such as `{DynamicSupervisor, name: Mydia.MyDynamicSup}`, then you can use `DynamicSupervisor.start_child(Mydia.MyDynamicSup, child_spec)`
 - Use `Task.async_stream(collection, callback, options)` for concurrent enumeration with back-pressure. The majority of times you will want to pass `timeout: :infinity` as option
 - **Always** use Structs instead of plain maps for proper type safety and compile-time guarantees. Structs provide:
-
   - Compile-time validation of field names (typos in field names will be caught at compile time)
   - Clear documentation of expected fields
   - Pattern matching on struct type
@@ -649,6 +647,7 @@ Components follow a three-tier system:
 ### LiveView 1.2 features
 
 Mydia runs on LiveView 1.2. The following features are available:
+
 - **Colocated CSS** (`<style :type={ColocatedCSS}>`) — template-local CSS extracted at compile time. Not currently in use; Tailwind/DaisyUI via `assets/css/` remains the primary styling path.
 - **Colocated JS** (`<script :type={ColocatedJS}>`) — template-local JS extracted at compile time. Available for new hooks; existing hooks remain file-based in `assets/js/`.
 - **JS struct auto-encoding** — `Phoenix.LiveView.JS` structs are automatically encoded when passed to `push_event`. No code changes needed.
@@ -659,7 +658,6 @@ Mydia runs on LiveView 1.2. The following features are available:
 ### LiveView streams
 
 - **Always** use LiveView streams for collections for assigning regular lists to avoid memory ballooning and runtime termination with the following operations:
-
   - basic append of N items - `stream(socket, :messages, [new_msg])`
   - resetting stream with new items - `stream(socket, :messages, [new_msg], reset: true)` (e.g. for filtering items)
   - prepend to stream - `stream(socket, :messages, [new_msg], at: -1)`

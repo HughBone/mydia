@@ -1,8 +1,7 @@
 defmodule MydiaWeb.ProfileLive.SecondFactorThrottle do
   @moduledoc """
   The login throttle for profile actions that check a password or second
-  factor (turning TOTP off, new recovery codes, adding or removing a
-  passkey). An authenticated session could otherwise brute-force them with
+  factor (turning TOTP off, new recovery codes). An authenticated session could otherwise brute-force them with
   no rate limit.
 
   LiveView has no reliable client IP, so the account itself stands in for

@@ -36,10 +36,7 @@ defmodule MydiaWeb.Endpoint do
   # the same for any future code that reads conn.host. That path is now
   # closed independently -- config/runtime.exs always configures a static
   # :callback_url for OIDC in production (see MydiaWeb.OidcRedirectUri) -- so
-  # dropping :x_forwarded_host here is defense in depth, not the only fix,
-  # and the one reader of conn.host, MydiaWeb.PasskeySession, derives the
-  # WebAuthn relying party from it only because the browser-signed origin and
-  # the stored passkey host must both match it (see that module's docs).
+  # dropping :x_forwarded_host here is defense in depth, not the only fix.
   # Keeping :x_forwarded_host would widen that surface for no gain.
   plug Plug.RewriteOn, [:x_forwarded_port, :x_forwarded_proto]
 

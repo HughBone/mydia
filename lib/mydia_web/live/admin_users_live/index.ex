@@ -360,7 +360,7 @@ defmodule MydiaWeb.AdminUsersLive.Index do
   end
 
   def handle_event("reset_second_factors", %{"id" => id}, socket) do
-    {:ok, _user} = id |> Accounts.get_user!() |> Accounts.admin_reset_second_factors()
+    {:ok, _user} = id |> Accounts.get_user!() |> Accounts.admin_reset_totp()
 
     {:noreply,
      socket
@@ -461,9 +461,7 @@ defmodule MydiaWeb.AdminUsersLive.Index do
 
     # Get users with preloaded associations for stats
     users =
-      Accounts.list_users(
-        Keyword.put(opts, :preload, [:media_requests, :approved_requests, :passkeys])
-      )
+      Accounts.list_users(Keyword.put(opts, :preload, [:media_requests, :approved_requests]))
 
     # Filter by search query if present
     users =

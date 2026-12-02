@@ -1,7 +1,7 @@
 defmodule MydiaWeb.Auth.SignIn do
   @moduledoc """
   Starts a browser session for a user who has finished every sign-in step
-  (password, second factor, or passkey).
+  (password, then a second factor when the account has one).
 
   Guardian stores the token under `:guardian_default_token`, which
   `VerifySession` expects. It is also stored under `:guardian_token` for code

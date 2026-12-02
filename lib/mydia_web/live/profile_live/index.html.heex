@@ -393,14 +393,6 @@
                 user_id={@current_user.id}
                 time_display={@time_display}
               />
-              <.live_component
-                :if={@current_user.password_hash && @local_auth_enabled}
-                module={MydiaWeb.ProfileLive.PasskeysComponent}
-                id="passkeys-card"
-                user_id={@current_user.id}
-                time_display={@time_display}
-                page_url={@page_url}
-              />
             <% else %>
               <div class="alert">
                 <.icon name="hero-information-circle" class="w-5 h-5" />

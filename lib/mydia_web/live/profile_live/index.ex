@@ -38,8 +38,6 @@ defmodule MydiaWeb.ProfileLive.Index do
       |> assign(:oidc_linked, Accounts.oidc_user?(user))
       |> assign(:oidc_unlink_blocker, Accounts.oidc_unlink_blocker(user))
       |> assign(:auth_method, Accounts.auth_method(user))
-      |> assign(:local_auth_enabled, Mydia.Config.get().auth.local_enabled)
-      |> assign(:page_url, nil)
       |> assign(:profile_form, to_form(Accounts.change_profile(user)))
       |> assign(:password_form, to_form(password_changeset(), as: :password))
       |> assign(:show_password_modal, false)
@@ -71,11 +69,8 @@ defmodule MydiaWeb.ProfileLive.Index do
   end
 
   @impl true
-  def handle_params(_params, url, socket) do
-    {:noreply,
-     socket
-     |> assign(:page_title, gettext("Profile & Preferences"))
-     |> assign(:page_url, url)}
+  def handle_params(_params, _url, socket) do
+    {:noreply, assign(socket, :page_title, gettext("Profile & Preferences"))}
   end
 
   ## Profile Events

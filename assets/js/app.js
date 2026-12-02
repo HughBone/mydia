@@ -32,11 +32,6 @@ import GridDensity from "./hooks/grid_density.mjs";
 import ViewMode from "./hooks/view_mode.mjs";
 import PwaInstallMenuItem from "./hooks/pwa_install_menu_item.mjs";
 import { initPwaInstall } from "./pwa_install.mjs";
-import {
-  PasskeyRegister,
-  initPasskeyLogin,
-  initPasskeySecondFactor,
-} from "./hooks/passkey.mjs";
 import { LoadMoreSentinel } from "./hooks/load_more_sentinel.mjs";
 import { AlphaJumpBar } from "./hooks/alpha_jump_bar.mjs";
 import HomeWidgetSort from "./hooks/home_widget_sort.mjs";
@@ -149,7 +144,6 @@ const liveSocket = new LiveSocket("/live", Socket, {
     LoadMoreSentinel,
     AlphaJumpBar,
     HomeWidgetSort,
-    PasskeyRegister,
   },
   // Preserve selection across LiveView DOM patches
   dom: {
@@ -221,10 +215,6 @@ window.addEventListener("mydia:blur", (e) => e.target.blur());
 
 // connect if there are any LiveViews on the page
 liveSocket.connect();
-
-// The login and second-factor pages are controller-rendered, not LiveViews.
-initPasskeyLogin(document);
-initPasskeySecondFactor(document);
 
 // Media selection - using document-level event delegation since streams replace DOM elements
 document.addEventListener("click", (e) => {

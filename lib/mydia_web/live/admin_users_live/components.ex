@@ -110,7 +110,7 @@ defmodule MydiaWeb.AdminUsersLive.Components do
           phx-value-id={data.user.id}
           data-confirm={
             gettext(
-              "Turn off two-factor authentication for this user? This removes their authenticator app and all their passkeys. They will sign in with only their password until they set it up again."
+              "Turn off two-factor authentication for this user? This removes their authenticator app and recovery codes. They will sign in with only their password until they set it up again."
             )
           }
         />
@@ -178,14 +178,6 @@ defmodule MydiaWeb.AdminUsersLive.Components do
     >
       2FA
     </span>
-    <span
-      :if={passkey_count(@user) > 0}
-      id={"passkey-badge-#{@user.id}"}
-      class="badge badge-ghost badge-sm ml-1"
-      title={gettext("Passkeys registered")}
-    >
-      {ngettext("%{count} passkey", "%{count} passkeys", passkey_count(@user))}
-    </span>
     """
   end
 
@@ -236,8 +228,5 @@ defmodule MydiaWeb.AdminUsersLive.Components do
     end
   end
 
-  defp passkey_count(%{passkeys: passkeys}) when is_list(passkeys), do: length(passkeys)
-  defp passkey_count(_user), do: 0
-
-  defp second_factor_on?(user), do: Accounts.totp_enabled?(user) or passkey_count(user) > 0
+  defp second_factor_on?(user), do: Accounts.totp_enabled?(user)
 end

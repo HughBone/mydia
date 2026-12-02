@@ -97,8 +97,8 @@ defmodule Mydia.Accounts.OidcIdentity do
     * `:not_linked` - there is no identity to unlink.
     * `:local_auth_disabled` - local sign-in is off on this server, so SSO is
       the only way in for everyone.
-    * `:no_local_credential` - the account has neither a password nor a
-      passkey, so unlinking would leave it with no way to sign in.
+    * `:no_local_credential` - the account has no password, so unlinking
+      would leave it with no way to sign in.
   """
   @spec unlink_blocker(User.t()) ::
           nil | :not_linked | :local_auth_disabled | :no_local_credential
@@ -107,14 +107,14 @@ defmodule Mydia.Accounts.OidcIdentity do
   def unlink_blocker(%User{} = user) do
     cond do
       not Mydia.Config.get().auth.local_enabled -> :local_auth_disabled
-      Accounts.password_user?(user) or Accounts.has_passkeys?(user) -> nil
+      Accounts.password_user?(user) -> nil
       true -> :no_local_credential
     end
   end
 
   @doc """
   True when the account is linked and keeps a local way to sign in after
-  unlinking: local auth is enabled and it has a password or a passkey.
+  unlinking: local auth is enabled and it has a password.
   """
   def can_unlink?(%User{} = user), do: unlink_blocker(user) == nil
 

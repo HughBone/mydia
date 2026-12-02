@@ -848,7 +848,6 @@ defmodule MydiaWeb.MediaLive.Show.Modals do
               </p>
             <% end %>
           </div>
-          <ManualAddComponents.manual_add_toggle manual_add={@manual_add} />
           <ManualSearchFilters.sort_menu sort_by={@sort_by} class="lg:hidden" />
           <button
             type="button"
@@ -860,7 +859,7 @@ defmodule MydiaWeb.MediaLive.Show.Modals do
           </button>
         </div>
         <ManualAddComponents.manual_add_panel
-          :if={@manual_add.open? && @manual_add_upload}
+          :if={@manual_add_upload}
           manual_add={@manual_add}
           upload={@manual_add_upload}
           context={@manual_search_context}

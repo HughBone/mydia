@@ -15,33 +15,10 @@ defmodule MydiaWeb.MediaLive.Show.ManualAddComponents do
   alias MydiaWeb.MediaLive.Show.ManualAdd
   alias Phoenix.LiveView.JS
 
-  @doc "The dialog-header button that opens and closes the panel."
-  attr :manual_add, ManualAdd, required: true
-
-  def manual_add_toggle(assigns) do
-    ~H"""
-    <button
-      type="button"
-      id="manual-add-toggle"
-      phx-click="manual_add_toggle"
-      aria-expanded={to_string(@manual_add.open?)}
-      aria-controls="manual-add-panel"
-      title={gettext("Grab a magnet link or .torrent file")}
-      class={[
-        "btn btn-sm gap-1.5 transition-colors",
-        if(@manual_add.open?, do: "btn-primary btn-soft", else: "btn-ghost")
-      ]}
-    >
-      <.icon
-        name={if(@manual_add.open?, do: "hero-minus-circle", else: "hero-plus-circle")}
-        class="size-4"
-      />
-      <span class="max-sm:hidden">{gettext("Add your own")}</span>
-    </button>
-    """
-  end
-
-  @doc "The panel itself, rendered under the dialog header while open."
+  @doc """
+  A collapsible section under the dialog header: a one-line bar that expands
+  into the magnet/torrent form.
+  """
   attr :manual_add, ManualAdd, required: true
   attr :upload, Phoenix.LiveView.UploadConfig, required: true
   attr :context, :map, default: nil
@@ -54,27 +31,45 @@ defmodule MydiaWeb.MediaLive.Show.ManualAddComponents do
       |> assign(:target, target(assigns.context, assigns.media_item))
 
     ~H"""
-    <section
-      id="manual-add-panel"
-      class="shrink-0 border-b border-base-300 bg-base-200/50 px-3 py-3 sm:px-4"
-      phx-mounted={
-        JS.transition(
-          {"transition ease-out duration-200", "opacity-0 -translate-y-1",
-           "opacity-100 translate-y-0"},
-          time: 200
-        )
-      }
-    >
-      <div class="flex flex-col gap-3">
-        <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-          <div class="min-w-0">
-            <h4 class="text-sm font-semibold">{gettext("Add a release yourself")}</h4>
-            <p class="text-xs text-base-content/60">
-              {gettext("It's sent to your download client and linked to %{target}.",
-                target: @target
-              )}
-            </p>
-          </div>
+    <section id="manual-add-panel" class="shrink-0 border-b border-base-300">
+      <button
+        type="button"
+        id="manual-add-toggle"
+        phx-click="manual_add_toggle"
+        aria-expanded={to_string(@manual_add.open?)}
+        aria-controls="manual-add-body"
+        class="group flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-base-200/60 sm:px-4"
+      >
+        <.icon name="hero-plus-circle" class="size-4 shrink-0 text-base-content/60" />
+        <span class="font-medium">{gettext("Add your own")}</span>
+        <span class="truncate text-xs text-base-content/50 max-sm:hidden">
+          {gettext("Magnet link or .torrent file")}
+        </span>
+        <span class={[
+          "ml-auto flex shrink-0 text-base-content/50 transition-transform duration-200",
+          @manual_add.open? && "rotate-180"
+        ]}>
+          <.icon name="hero-chevron-down" class="size-4" />
+        </span>
+      </button>
+      <div
+        :if={@manual_add.open?}
+        id="manual-add-body"
+        class="flex flex-col gap-3 bg-base-200/40 px-3 pt-1 pb-3 sm:px-4"
+        phx-mounted={
+          JS.transition(
+            {"transition ease-out duration-200", "opacity-0 -translate-y-1",
+             "opacity-100 translate-y-0"},
+            time: 200
+          )
+        }
+      >
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p class="min-w-0 text-xs text-base-content/60">
+            {gettext("It's sent to your download client and linked to %{target}.",
+              target: @target
+            )}
+          </p>
           <div role="tablist" class="tabs tabs-box tabs-sm shrink-0">
             <button
               type="button"

@@ -22,9 +22,9 @@ defmodule MydiaWeb.MediaLive.Show.ManualAddTest do
   defp open_panel(conn, movie) do
     {:ok, view, _html} = live(conn, ~p"/media/#{movie.id}")
     render_click(view, "manual_search", %{})
-    refute has_element?(view, "#manual-add-panel")
+    refute has_element?(view, "#manual-add-body")
     view |> element("#manual-add-toggle") |> render_click()
-    assert has_element?(view, "#manual-add-panel")
+    assert has_element?(view, "#manual-add-body")
     view
   end
 

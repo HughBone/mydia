@@ -205,7 +205,7 @@ msgstr ""
 #: lib/mydia_web/live/media_live/show/modals.ex:265
 #: lib/mydia_web/live/media_live/show/modals.ex:372
 #: lib/mydia_web/live/media_live/show/modals.ex:630
-#: lib/mydia_web/live/media_live/show/modals.ex:1124
+#: lib/mydia_web/live/media_live/show/modals.ex:1123
 #: lib/mydia_web/live/media_live/show/picker_modals.ex:73
 #: lib/mydia_web/live/media_live/show/picker_modals.ex:145
 #: lib/mydia_web/live/media_live/show/poster_picker.ex:360
@@ -1834,7 +1834,7 @@ msgstr ""
 msgid "%{name} still failing: %{message}"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/modals.ex:905
+#: lib/mydia_web/live/media_live/show/modals.ex:904
 #, elixir-autogen, elixir-format
 msgid "%{on_disk}/%{total} episodes on disk"
 msgstr ""
@@ -1951,7 +1951,7 @@ msgstr ""
 #: lib/mydia_web/live/calendar_live/index.html.heex:144
 #: lib/mydia_web/live/media_live/show/download_components.ex:91
 #: lib/mydia_web/live/media_live/show/download_components.ex:110
-#: lib/mydia_web/live/media_live/show/modals.ex:901
+#: lib/mydia_web/live/media_live/show/modals.ex:900
 #: lib/mydia_web/live/media_live/show/subtitle_modal.ex:225
 #, elixir-autogen, elixir-format
 msgid "+%{count} more"
@@ -2582,7 +2582,7 @@ msgstr ""
 msgid "Category updated successfully"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/modals.ex:1083
+#: lib/mydia_web/live/media_live/show/modals.ex:1082
 #, elixir-autogen, elixir-format
 msgid "Category was manually set and won't change on metadata refresh"
 msgstr ""
@@ -2597,7 +2597,7 @@ msgstr ""
 msgid "Change %{from} to %{to}?"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/modals.ex:1066
+#: lib/mydia_web/live/media_live/show/modals.ex:1065
 #, elixir-autogen, elixir-format
 msgid "Change Category"
 msgstr ""
@@ -2794,7 +2794,7 @@ msgstr ""
 #: lib/mydia_web/live/media_live/show/find_file_components.ex:82
 #: lib/mydia_web/live/media_live/show/modals.ex:583
 #: lib/mydia_web/live/media_live/show/modals.ex:752
-#: lib/mydia_web/live/media_live/show/modals.ex:857
+#: lib/mydia_web/live/media_live/show/modals.ex:856
 #: lib/mydia_web/live/media_live/show/rename_modal.ex:31
 #: lib/mydia_web/live/media_live/show/rename_modal.ex:64
 #: lib/mydia_web/live/media_live/show/subtitle_modal.ex:55
@@ -3212,7 +3212,7 @@ msgstr ""
 msgid "Crew"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/modals.ex:1070
+#: lib/mydia_web/live/media_live/show/modals.ex:1069
 #, elixir-autogen, elixir-format
 msgid "Current category:"
 msgstr ""
@@ -4141,8 +4141,8 @@ msgstr ""
 msgid "Grabbing \"%{title}\" — progress will appear on this page"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:138
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:191
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:133
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:186
 #: lib/mydia_web/live/media_live/show/manual_search_components.ex:353
 #: lib/mydia_web/live/media_live/show/manual_search_components.ex:357
 #, elixir-autogen, elixir-format
@@ -4554,7 +4554,7 @@ msgstr ""
 msgid "Loading titles"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/modals.ex:1114
+#: lib/mydia_web/live/media_live/show/modals.ex:1113
 #, elixir-autogen, elixir-format
 msgid "Lock category"
 msgstr ""
@@ -5015,7 +5015,7 @@ msgstr ""
 msgid "No Files to Rename"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/modals.ex:993
+#: lib/mydia_web/live/media_live/show/modals.ex:992
 #: lib/mydia_web/live/search_live/index.html.heex:218
 #, elixir-autogen, elixir-format
 msgid "No Results Found"
@@ -5285,7 +5285,7 @@ msgid "Not media (%{detail})"
 msgstr ""
 
 #: lib/mydia_web/live/admin_settings_live/components.ex:149
-#: lib/mydia_web/live/media_live/show/modals.ex:1077
+#: lib/mydia_web/live/media_live/show/modals.ex:1076
 #, elixir-autogen, elixir-format
 msgid "Not set"
 msgstr ""
@@ -5414,7 +5414,7 @@ msgstr ""
 msgid "On disk"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/modals.ex:882
+#: lib/mydia_web/live/media_live/show/modals.ex:881
 #, elixir-autogen, elixir-format
 msgid "On disk:"
 msgstr ""
@@ -5644,7 +5644,7 @@ msgstr ""
 msgid "Preferred"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/modals.ex:1116
+#: lib/mydia_web/live/media_live/show/modals.ex:1115
 #, elixir-autogen, elixir-format
 msgid "Prevent auto-classification from changing this category"
 msgstr ""
@@ -6244,7 +6244,7 @@ msgstr ""
 msgid "Rescanned download clients"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/modals.ex:1132
+#: lib/mydia_web/live/media_live/show/modals.ex:1131
 #, elixir-autogen, elixir-format
 msgid "Reset to Auto"
 msgstr ""
@@ -6418,7 +6418,7 @@ msgstr ""
 msgid "Same"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/modals.ex:1136
+#: lib/mydia_web/live/media_live/show/modals.ex:1135
 #, elixir-autogen, elixir-format
 msgid "Save Category"
 msgstr ""
@@ -6690,7 +6690,7 @@ msgstr ""
 msgid "Searching"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/modals.ex:977
+#: lib/mydia_web/live/media_live/show/modals.ex:976
 #, elixir-autogen, elixir-format
 msgid "Searching across indexers..."
 msgstr ""
@@ -6710,7 +6710,7 @@ msgstr ""
 msgid "Searching for season %{season} (preferring season pack)..."
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/modals.ex:873
+#: lib/mydia_web/live/media_live/show/modals.ex:872
 #, elixir-autogen, elixir-format
 msgid "Searching for:"
 msgstr ""
@@ -6825,7 +6825,7 @@ msgstr ""
 msgid "Select All"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/modals.ex:1096
+#: lib/mydia_web/live/media_live/show/modals.ex:1095
 #, elixir-autogen, elixir-format
 msgid "Select Category"
 msgstr ""
@@ -6840,7 +6840,7 @@ msgstr ""
 msgid "Select a Match"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/modals.ex:1102
+#: lib/mydia_web/live/media_live/show/modals.ex:1101
 #, elixir-autogen, elixir-format
 msgid "Select a category"
 msgstr ""
@@ -7381,7 +7381,7 @@ msgstr ""
 msgid "That episode is not part of the selected show. Search again."
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:301
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:296
 #: lib/mydia_web/live/media_live/show/subtitle_modal.ex:533
 #, elixir-autogen, elixir-format
 msgid "That file could not be accepted"
@@ -7630,7 +7630,7 @@ msgstr ""
 msgid "This may be a temporary issue. Would you like to try again?"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/modals.ex:980
+#: lib/mydia_web/live/media_live/show/modals.ex:979
 #, elixir-autogen, elixir-format
 msgid "This may take a few seconds"
 msgstr ""
@@ -7864,7 +7864,7 @@ msgstr ""
 msgid "Try adjusting your search or filters"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/modals.ex:1002
+#: lib/mydia_web/live/media_live/show/modals.ex:1001
 #, elixir-autogen, elixir-format
 msgid "Try different keywords, adjusting filters, or checking your indexers."
 msgstr ""
@@ -8069,7 +8069,7 @@ msgstr ""
 msgid "View your requests"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/modals.ex:996
+#: lib/mydia_web/live/media_live/show/modals.ex:995
 #, elixir-autogen, elixir-format
 msgid "We couldn't find any releases matching \"%{query}\""
 msgstr ""
@@ -15814,12 +15814,12 @@ msgstr ""
 msgid "Release"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/modals.ex:1023
+#: lib/mydia_web/live/media_live/show/modals.ex:1022
 #, elixir-autogen, elixir-format
 msgid "Clear filters"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/modals.ex:1015
+#: lib/mydia_web/live/media_live/show/modals.ex:1014
 #, elixir-autogen, elixir-format
 msgid "No releases match these filters"
 msgstr ""
@@ -16978,32 +16978,27 @@ msgstr ""
 msgid "Turn off two-factor authentication for this user? This removes their authenticator app and recovery codes. They will sign in with only their password until they set it up again."
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:263
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:258
 #, elixir-autogen, elixir-format
 msgid "\"%{title}\" is already downloading or on disk"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:258
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:253
 #, elixir-autogen, elixir-format
 msgid "\"%{title}\" was sent to your download client"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:282
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:277
 #, elixir-autogen, elixir-format
 msgid "%{title} season %{season}"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:71
-#, elixir-autogen, elixir-format
-msgid "Add a release yourself"
-msgstr ""
-
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:300
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:295
 #, elixir-autogen, elixir-format
 msgid "Add one file at a time"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:39
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:44
 #, elixir-autogen, elixir-format
 msgid "Add your own"
 msgstr ""
@@ -17013,45 +17008,40 @@ msgstr ""
 msgid "Choose a .torrent file first"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:268
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:263
 #, elixir-autogen, elixir-format
 msgid "Couldn't grab \"%{title}\": %{reason}"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:214
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:209
 #, elixir-autogen, elixir-format
 msgid "Drop a .torrent file here, or"
 msgstr ""
 
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:131
 #: lib/mydia_web/live/media_live/show/manual_add_components.ex:136
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:141
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:194
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:189
 #, elixir-autogen, elixir-format
 msgid "Grab"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:29
-#, elixir-autogen, elixir-format
-msgid "Grab a magnet link or .torrent file"
-msgstr ""
-
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:73
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:69
 #, elixir-autogen, elixir-format
 msgid "It's sent to your download client and linked to %{target}."
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:89
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:128
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:84
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:123
 #, elixir-autogen, elixir-format
 msgid "Magnet link"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:182
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:177
 #, elixir-autogen, elixir-format
 msgid "Remove file"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:253
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:248
 #, elixir-autogen, elixir-format
 msgid "Sending \"%{title}\" to your download client…"
 msgstr ""
@@ -17061,7 +17051,7 @@ msgstr ""
 msgid "That doesn't look like a magnet link (magnet:?xt=urn:btih:…)"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:296
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:291
 #, elixir-autogen, elixir-format
 msgid "That file is larger than %{size}"
 msgstr ""
@@ -17076,27 +17066,32 @@ msgstr ""
 msgid "That torrent file is too large"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:101
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:96
 #, elixir-autogen, elixir-format
 msgid "Torrent file"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:218
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:213
 #, elixir-autogen, elixir-format
 msgid "Up to %{size}"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:215
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:210
 #, elixir-autogen, elixir-format
 msgid "browse"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:124
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:119
 #, elixir-autogen, elixir-format
 msgid "magnet:?xt=urn:btih:…"
 msgstr ""
 
-#: lib/mydia_web/live/media_live/show/manual_add_components.ex:279
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:274
 #, elixir-autogen, elixir-format
 msgid "this episode"
+msgstr ""
+
+#: lib/mydia_web/live/media_live/show/manual_add_components.ex:46
+#, elixir-autogen, elixir-format
+msgid "Magnet link or .torrent file"
 msgstr ""

@@ -127,7 +127,7 @@ defmodule Mydia.Indexers do
       - `:deduplicate` - Whether to deduplicate results (default: true)
       - `:categories` - List of Torznab category IDs to filter by (default: [])
         Use `Mydia.Indexers.CategoryMapping.categories_for_type/1` to get categories
-        for a library type (e.g., `:movies`, `:series`, `:mixed`)
+        for a library type (e.g., `:movies`, `:series`, `:anime`)
       - `:indexer_ids` - List of indexer config IDs to search (default: all enabled)
         When provided, only the specified indexers will be searched.
       - `:report_paused` - Fill `IndexerProgress.paused` for Prowlarr configs

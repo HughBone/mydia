@@ -145,6 +145,8 @@ defmodule MydiaWeb.MediaLive.Index.Window do
   defp listing_opts(assigns, page_opts) do
     []
     |> maybe_add_filter(:type, assigns.filter_type)
+    |> maybe_add_filter(:category, assigns[:filter_category])
+    |> maybe_add_filter(:category_not, assigns[:exclude_category])
     |> maybe_add_filter(:monitored, assigns.filter_monitored)
     |> maybe_add_filter(:library_path_id, assigns[:filter_library])
     |> Keyword.merge(

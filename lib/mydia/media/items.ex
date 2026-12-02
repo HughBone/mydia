@@ -31,6 +31,7 @@ defmodule Mydia.Media.Items do
     - `:ids` - Filter to a specific list of media item ids
     - `:monitored` - Filter by monitored status (true/false)
     - `:category` - Filter by category (atom or string, e.g., :anime_movie or "anime_movie")
+    - `:category_not` - Exclude one category (items with no category are kept)
     - `:category_in` - Keep only these categories in the result (list of atoms or strings)
     - `:base_query` - Ecto query to start from instead of the full MediaItem table
     - `:library_path_type` - Filter by library path type (:movies, :series, etc.)

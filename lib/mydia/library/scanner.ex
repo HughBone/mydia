@@ -21,7 +21,7 @@ defmodule Mydia.Library.Scanner do
   """
   def extensions_for_library_type(:movies), do: @video_extensions
   def extensions_for_library_type(:series), do: @video_extensions
-  def extensions_for_library_type(:mixed), do: @video_extensions
+  def extensions_for_library_type(:anime), do: @video_extensions
   def extensions_for_library_type(_), do: @video_extensions
 
   @doc """

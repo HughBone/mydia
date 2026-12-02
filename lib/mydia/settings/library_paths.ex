@@ -22,8 +22,13 @@ defmodule Mydia.Settings.LibraryPaths do
     RC.merge_with_runtime_config(db_paths, &RC.get_runtime_library_paths/0, :path)
   end
 
-  @kind_types %{movies: [:movies, :mixed], series: [:series, :mixed]}
-  @kind_fields %{movies: :default_for_movies, series: :default_for_series}
+  @kinds [:movies, :series, :anime]
+  @kind_types %{movies: [:movies], series: [:series], anime: [:anime]}
+  @kind_fields %{
+    movies: :default_for_movies,
+    series: :default_for_series,
+    anime: :default_for_anime
+  }
 
   @doc """
   Makes `library_path` the default download target for `kind`.
@@ -35,9 +40,9 @@ defmodule Mydia.Settings.LibraryPaths do
   Returns `{:error, :incompatible_type}` when the library's `type` cannot serve
   the kind.
   """
-  @spec set_default_library(LibraryPath.t(), :movies | :series) ::
+  @spec set_default_library(LibraryPath.t(), :movies | :series | :anime) ::
           {:ok, LibraryPath.t()} | {:error, Ecto.Changeset.t() | :incompatible_type}
-  def set_default_library(%LibraryPath{} = library_path, kind) when kind in [:movies, :series] do
+  def set_default_library(%LibraryPath{} = library_path, kind) when kind in @kinds do
     field = Map.fetch!(@kind_fields, kind)
 
     if library_path.type in Map.fetch!(@kind_types, kind) do
@@ -65,8 +70,8 @@ defmodule Mydia.Settings.LibraryPaths do
 
   Disabled libraries are excluded, matching `list_library_paths/1`.
   """
-  @spec default_library_for(:movies | :series) :: LibraryPath.t() | nil
-  def default_library_for(kind) when kind in [:movies, :series] do
+  @spec default_library_for(:movies | :series | :anime) :: LibraryPath.t() | nil
+  def default_library_for(kind) when kind in @kinds do
     field = Map.fetch!(@kind_fields, kind)
 
     LibraryPath
@@ -83,7 +88,7 @@ defmodule Mydia.Settings.LibraryPaths do
   `series_library_types/0`, the same lists `LibraryPath`'s own changeset uses
   to gate `default_for_movies`/`default_for_series`: a `:movies` library
   cannot back the series add-option, a `:series` library cannot back the
-  movie one, and a `:mixed` library backs either.
+  movie one.
 
   A disabled library is excluded, matching `default_library_for/1`. Disabled
   hides the library from the UI, so an add targeting one would file media
@@ -106,14 +111,14 @@ defmodule Mydia.Settings.LibraryPaths do
     Ecto.Query.CastError -> false
   end
 
-  @tv_library_types [:series, :mixed]
+  @tv_library_types [:series, :anime]
 
   @doc """
   Derives the TV metadata source implied by the configured libraries.
 
   Discover-add has no specific library at add-time (a media item relates to a
   library only through its files, which a discover-added item has none of yet),
-  so the provider is derived across enabled `:series`/`:mixed` libraries:
+  so the provider is derived across enabled `:series`/`:anime` libraries:
 
     * unanimous source → that source
     * no TV libraries → `:tvdb` (schema default)

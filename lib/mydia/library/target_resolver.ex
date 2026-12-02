@@ -42,8 +42,12 @@ defmodule Mydia.Library.TargetResolver do
   @type reason ::
           :download_override | :explicit | :existing_files | :type_default | :first_compatible
 
-  @movie_types [:movies, :mixed]
-  @series_types [:series, :mixed]
+  @movie_types [:movies]
+  # Both TV library types can hold any series; the order is the preference used
+  # when inferring a target. Anime (by category) prefers the anime library and
+  # falls back to the TV one, and vice versa.
+  @series_types [:series, :anime]
+  @anime_types [:anime, :series]
 
   @doc """
   Resolves the target library for `media_item`.
@@ -66,7 +70,7 @@ defmodule Mydia.Library.TargetResolver do
       {:download_override, fn -> download_target(opts[:download]) end, :no_validation},
       {:explicit, fn -> explicit_target(media_item, library_paths) end, :explicit_rules},
       {:existing_files, fn -> files_target(media_item, library_paths) end, :inferred_rules},
-      {:type_default, fn -> default_target(kind) end, :inferred_rules},
+      {:type_default, fn -> default_target(kind, library_paths) end, :inferred_rules},
       {:first_compatible, fn -> first_compatible(library_paths, allowed) end, :inferred_rules}
     ]
 
@@ -81,16 +85,74 @@ defmodule Mydia.Library.TargetResolver do
   @doc """
   The library types that can hold content of `kind`.
   """
-  @spec allowed_types(:movies | :series) :: [atom()]
+  @spec allowed_types(:movies | :series | :anime) :: [atom()]
   def allowed_types(:movies), do: @movie_types
   def allowed_types(:series), do: @series_types
+  def allowed_types(:anime), do: @anime_types
 
   @doc """
   Maps a media item to the kind of library it belongs in.
+
+  A TV show whose category is `anime_series` belongs in an anime library.
   """
-  @spec kind_for(MediaItem.t()) :: :movies | :series
+  @spec kind_for(MediaItem.t()) :: :movies | :series | :anime
   def kind_for(%MediaItem{type: "movie"}), do: :movies
-  def kind_for(%MediaItem{}), do: :series
+  def kind_for(%MediaItem{category: category}), do: kind_for_category(category)
+
+  @doc """
+  The TV library kind for a media category (atom or string).
+  """
+  @spec kind_for_category(atom() | String.t() | nil) :: :series | :anime
+  def kind_for_category(category) when category in [:anime_series, "anime_series"], do: :anime
+  def kind_for_category(_category), do: :series
+
+  @doc """
+  Steers an add-time library choice by the item's category.
+
+  Anime and TV are separate libraries, so a TV show classified as
+  `:anime_series` that would land in a `:series` library goes to the anime
+  library instead (the anime default, else the first usable anime library),
+  and a non-anime show headed for an `:anime` library goes to the TV one.
+  When no library of the preferred type exists the choice is kept, and a nil
+  choice stays nil so import-time resolution decides.
+  """
+  @spec route_for_category(String.t() | nil, :movie | :tv_show, atom() | String.t() | nil) ::
+          String.t() | nil
+  def route_for_category(nil, _media_type, _category), do: nil
+  def route_for_category(id, :movie, _category), do: id
+
+  def route_for_category(id, :tv_show, category) do
+    kind = kind_for_category(category)
+    [preferred | _] = allowed_types(kind)
+
+    with %LibraryPath{type: type} when type in @series_types and type != preferred <-
+           safe_get(id),
+         %LibraryPath{id: target_id} <- preferred_library(kind) do
+      target_id
+    else
+      _ -> id
+    end
+  end
+
+  defp safe_get(id) do
+    Repo.get(LibraryPath, id)
+  rescue
+    Ecto.Query.CastError -> nil
+  end
+
+  defp preferred_library(kind) do
+    [preferred | _] = allowed_types(kind)
+
+    case Settings.default_library_for(kind) do
+      %LibraryPath{} = library ->
+        library
+
+      nil ->
+        Enum.find(Settings.list_library_paths(), fn lp ->
+          usable?(lp, [preferred]) and not String.starts_with?(to_string(lp.id), "runtime::")
+        end)
+    end
+  end
 
   ## Candidate producers
 
@@ -129,11 +191,23 @@ defmodule Mydia.Library.TargetResolver do
     end
   end
 
-  defp default_target(kind), do: Settings.default_library_for(kind)
-
-  defp first_compatible(paths, allowed) do
-    Enum.find(paths, &(&1.type in allowed and &1.monitored and not disabled?(&1)))
+  # Anime without an anime library of its own goes to the TV default.
+  defp default_target(:anime, paths) do
+    Settings.default_library_for(:anime) ||
+      if Enum.any?(paths, &usable?(&1, [:anime])),
+        do: nil,
+        else: Settings.default_library_for(:series)
   end
+
+  defp default_target(kind, _paths), do: Settings.default_library_for(kind)
+
+  # `allowed` is ordered by preference: the first type with a usable library wins.
+  defp first_compatible(paths, allowed) do
+    Enum.find_value(allowed, fn type -> Enum.find(paths, &usable?(&1, [type])) end)
+  end
+
+  defp usable?(path, types),
+    do: path.type in types and path.monitored and not disabled?(path)
 
   ## Candidate validation
 

@@ -625,7 +625,7 @@ defmodule Mydia.Settings do
   defdelegate list_library_paths(opts \\ []), to: Mydia.Settings.LibraryPaths
 
   @doc """
-  Derives the TV metadata source implied by the configured `:series`/`:mixed`
+  Derives the TV metadata source implied by the configured `:series`/`:anime`
   libraries: unanimous source, `:tvdb` when none configured, or `nil` on
   conflict. See `Mydia.Settings.LibraryPaths.derive_tv_metadata_source/0`.
   """
@@ -692,16 +692,16 @@ defmodule Mydia.Settings do
   defdelegate delete_library_path(library_path), to: Mydia.Settings.LibraryPaths
 
   @doc """
-  Makes a library the default download target for `:movies` or `:series`.
+  Makes a library the default download target for `:movies`, `:series` or `:anime`.
   """
-  @spec set_default_library(LibraryPath.t(), :movies | :series) ::
+  @spec set_default_library(LibraryPath.t(), :movies | :series | :anime) ::
           {:ok, LibraryPath.t()} | {:error, Ecto.Changeset.t() | :incompatible_type}
   defdelegate set_default_library(library_path, kind), to: Mydia.Settings.LibraryPaths
 
   @doc """
-  Returns the default target library for `:movies` or `:series`, or nil.
+  Returns the default target library for `:movies`, `:series` or `:anime`, or nil.
   """
-  @spec default_library_for(:movies | :series) :: LibraryPath.t() | nil
+  @spec default_library_for(:movies | :series | :anime) :: LibraryPath.t() | nil
   defdelegate default_library_for(kind), to: Mydia.Settings.LibraryPaths
 
   @doc """

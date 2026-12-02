@@ -77,6 +77,7 @@ defmodule MydiaWeb.DashboardLive.Index do
     socket
     |> assign(:movie_count, 0)
     |> assign(:tv_show_count, 0)
+    |> assign(:anime_count, 0)
     |> assign(:active_downloads_count, 0)
     |> assign(:total_storage, "0 GB")
     |> assign(:recent_episodes, [])
@@ -123,13 +124,15 @@ defmodule MydiaWeb.DashboardLive.Index do
   defp load_widget(socket, :library_stats) do
     scope = socket.assigns.current_scope
     movie_count = Media.count_movies(scope)
-    tv_show_count = Media.count_tv_shows(scope)
+    tv_show_count = Media.count_non_anime_tv_shows(scope)
+    anime_count = Media.count_anime(scope)
     active_downloads_count = Downloads.count_active_downloads()
     total_storage = Library.total_storage_bytes() |> format_bytes()
 
     socket
     |> assign(:movie_count, movie_count)
     |> assign(:tv_show_count, tv_show_count)
+    |> assign(:anime_count, anime_count)
     |> assign(:active_downloads_count, active_downloads_count)
     |> assign(:total_storage, total_storage)
   end

@@ -118,7 +118,10 @@ defmodule MydiaWeb.AdminLibraryPathsLive.Components do
           {library_type_display(@library_path.type)}
         </span>
         <span
-          :if={@library_path.default_for_movies or @library_path.default_for_series}
+          :if={
+            @library_path.default_for_movies or @library_path.default_for_series or
+              Map.get(@library_path, :default_for_anime, false)
+          }
           class="badge badge-sm badge-outline"
         >
           {gettext("Default")}
@@ -250,26 +253,26 @@ defmodule MydiaWeb.AdminLibraryPathsLive.Components do
   # Library type helpers
   defp library_type_icon(:series), do: "hero-tv"
   defp library_type_icon(:movies), do: "hero-film"
-  defp library_type_icon(:mixed), do: "hero-square-3-stack-3d"
+  defp library_type_icon(:anime), do: "hero-star"
   defp library_type_icon(_), do: "hero-folder"
 
   defp library_type_badge_class(:series), do: "badge-info"
   defp library_type_badge_class(:movies), do: "badge-accent"
-  defp library_type_badge_class(:mixed), do: "badge-secondary"
+  defp library_type_badge_class(:anime), do: "badge-secondary"
   defp library_type_badge_class(_), do: "badge-ghost"
 
   defp library_type_display(:series), do: gettext("Series")
   defp library_type_display(:movies), do: gettext("Movies")
-  defp library_type_display(:mixed), do: gettext("Mixed")
+  defp library_type_display(:anime), do: gettext("Anime")
   defp library_type_display(type), do: to_string(type)
 
   # Where a library's metadata comes from. Movies are always sourced from TMDB;
-  # series/mixed use their configured TV provider (defaulting to TVDB for
+  # series/anime use their configured TV provider (defaulting to TVDB for
   # runtime/env-only paths). Returns nil for types without a relay source so no
   # badge is rendered.
   defp library_metadata_source(:movies, _tv_source), do: :tmdb
 
-  defp library_metadata_source(type, tv_source) when type in [:series, :mixed],
+  defp library_metadata_source(type, tv_source) when type in [:series, :anime],
     do: tv_source || :tvdb
 
   defp library_metadata_source(_type, _tv_source), do: nil

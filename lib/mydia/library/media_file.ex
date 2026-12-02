@@ -243,13 +243,15 @@ defmodule Mydia.Library.MediaFile do
   Shared rule behind both the changeset-level validation and pre-flight checks
   (e.g. download re-match), so the two cannot drift. `media_item_type` is the
   item's `type` ("movie" / "tv_show") or nil; `has_episode?` is whether an
-  `episode_id` is being set. `:mixed` accepts everything; movies are rejected
-  from `:series` paths and episodes from `:movies` paths.
+  `episode_id` is being set. Movies are rejected from `:series` and `:anime`
+  paths and episodes from `:movies` paths.
   """
   @spec library_type_compatible?(atom(), String.t() | nil, boolean()) :: boolean()
-  def library_type_compatible?(:mixed, _media_item_type, _has_episode?), do: true
   def library_type_compatible?(:movies, _media_item_type, true), do: false
-  def library_type_compatible?(:series, "movie", _has_episode?), do: false
+
+  def library_type_compatible?(type, "movie", _has_episode?) when type in [:series, :anime],
+    do: false
+
   def library_type_compatible?(_library_type, _media_item_type, _has_episode?), do: true
 
   @doc "Whether a locally parsed file type is eligible for a library path."
@@ -472,7 +474,7 @@ defmodule Mydia.Library.MediaFile do
         else
           cond do
             # Movie in :series library
-            not is_nil(media_item_id) and library_path.type == :series ->
+            not is_nil(media_item_id) and library_path.type in [:series, :anime] ->
               add_error(
                 changeset,
                 :media_item_id,

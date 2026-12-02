@@ -208,12 +208,12 @@ defmodule Mydia.Media.MediaCategory do
       iex> MediaCategory.for_library_type(:series)
       [:tv_show, :anime_series, :cartoon_series]
 
-      iex> MediaCategory.for_library_type(:mixed)
-      [:movie, :anime_movie, :cartoon_movie, :tv_show, :anime_series, :cartoon_series]
+      iex> MediaCategory.for_library_type(:anime)
+      [:tv_show, :anime_series, :cartoon_series]
   """
   @spec for_library_type(atom()) :: [t()]
   def for_library_type(:movies), do: movie_categories()
   def for_library_type(:series), do: series_categories()
-  def for_library_type(:mixed), do: all()
+  def for_library_type(:anime), do: series_categories()
   def for_library_type(_), do: []
 end

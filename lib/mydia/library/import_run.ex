@@ -30,7 +30,7 @@ defmodule Mydia.Library.ImportRun do
   # downstream of the coordinator filters by type: the inbox query does not,
   # and `MediaFile.library_type_compatible?/3` has no clause for them so it
   # falls through to `true`, which would let a track be linked to a movie.
-  @importable_types ~w(movies series mixed)a
+  @importable_types ~w(movies series anime)a
 
   @type t :: %__MODULE__{
           id: binary(),

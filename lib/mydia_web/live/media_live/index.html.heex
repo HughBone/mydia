@@ -98,7 +98,11 @@
         <%= if @filter_type in ["movie", "tv_show"] do %>
           <.link
             navigate={
-              if @filter_type == "movie", do: ~p"/import?type=movies", else: ~p"/import?type=tv"
+              cond do
+                @filter_type == "movie" -> ~p"/import?type=movies"
+                @live_action == :anime -> ~p"/import?type=anime"
+                true -> ~p"/import?type=tv"
+              end
             }
             class="btn btn-secondary btn-sm"
           >

@@ -256,7 +256,7 @@ defmodule Mydia.Jobs.ImportRun do
 
       {:error,
        {:unsupported_library_type,
-        "Only movie, TV and mixed libraries can be imported. This path is a #{library_path.type} library."}}
+        "Only movie, TV and anime libraries can be imported. This path is a #{library_path.type} library."}}
     end
   end
 

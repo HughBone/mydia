@@ -3,10 +3,8 @@ defmodule Mix.Tasks.Mydia.Audit.LibraryTypes do
   Audits the database to identify media items that don't match their library path types.
 
   This task identifies:
-  - Movies in :series-only library paths
-  - TV shows in :movies-only library paths
-
-  Library paths with type :mixed are allowed to contain both movies and TV shows.
+  - Movies in :series or :anime library paths
+  - TV shows in :movies library paths
 
   ## Usage
 
@@ -73,12 +71,10 @@ defmodule Mix.Tasks.Mydia.Audit.LibraryTypes do
 
     # Separate library paths by type
     movies_only_paths = Enum.filter(library_paths, &(&1.type == :movies))
-    series_only_paths = Enum.filter(library_paths, &(&1.type == :series))
-    mixed_paths = Enum.filter(library_paths, &(&1.type == :mixed))
+    series_only_paths = Enum.filter(library_paths, &(&1.type in [:series, :anime]))
 
     Mix.shell().info("  - Movies only: #{length(movies_only_paths)}")
-    Mix.shell().info("  - Series only: #{length(series_only_paths)}")
-    Mix.shell().info("  - Mixed: #{length(mixed_paths)}\n")
+    Mix.shell().info("  - Series/anime: #{length(series_only_paths)}\n")
 
     # Find mismatches
     movies_in_series_libs = find_movies_in_series_libraries(series_only_paths, verbose)
@@ -267,10 +263,10 @@ defmodule Mix.Tasks.Mydia.Audit.LibraryTypes do
 
     # Find compatible libraries for migrations
     movies_compatible_paths =
-      Enum.filter(all_library_paths, &(&1.type in [:movies, :mixed]))
+      Enum.filter(all_library_paths, &(&1.type == :movies))
 
     series_compatible_paths =
-      Enum.filter(all_library_paths, &(&1.type in [:series, :mixed]))
+      Enum.filter(all_library_paths, &(&1.type in [:series, :anime]))
 
     # Fix movies in series libraries
     Enum.each(movies_in_series_libs, fn mismatch ->
@@ -313,7 +309,7 @@ defmodule Mix.Tasks.Mydia.Audit.LibraryTypes do
             Mix.shell().error("   ✗ Failed to delete association: #{inspect(reason)}")
         end
 
-      # Same library (library was changed to :mixed or :movies)
+      # Same library (library was changed to :movies)
       target_library.id == current_library.id ->
         Mix.shell().info("""
         ℹ️  Movie is now in compatible library (no action needed):
@@ -374,7 +370,7 @@ defmodule Mix.Tasks.Mydia.Audit.LibraryTypes do
             Mix.shell().error("   ✗ Failed to delete association: #{inspect(reason)}")
         end
 
-      # Same library (library was changed to :mixed or :series)
+      # Same library (library was changed to :series or :anime)
       target_library.id == current_library.id ->
         Mix.shell().info("""
         ℹ️  TV show is now in compatible library (no action needed):

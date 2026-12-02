@@ -110,7 +110,7 @@ defmodule Mydia.Indexers.CategoryMapping do
   Returns all category IDs for the given library type.
 
   ## Parameters
-    - library_type: One of :movies, :series, :mixed
+    - library_type: One of :movies, :series, :anime
 
   ## Returns
     - List of Torznab category IDs
@@ -153,10 +153,8 @@ defmodule Mydia.Indexers.CategoryMapping do
     ]
   end
 
-  # Mixed library type searches across all video content
-  def categories_for_type(:mixed) do
-    categories_for_type(:movies) ++ categories_for_type(:series)
-  end
+  # Anime is a TV library; anime releases are often filed under any TV category.
+  def categories_for_type(:anime), do: categories_for_type(:series)
 
   # Unknown types return empty list (no category filter)
   def categories_for_type(_), do: []
@@ -177,7 +175,7 @@ defmodule Mydia.Indexers.CategoryMapping do
   @spec parent_category(atom()) :: integer() | nil
   def parent_category(:movies), do: @movies_parent
   def parent_category(:series), do: @tv_parent
-  def parent_category(:mixed), do: nil
+  def parent_category(:anime), do: @tv_parent
   def parent_category(_), do: nil
 
   @doc """

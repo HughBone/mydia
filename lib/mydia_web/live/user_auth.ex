@@ -160,7 +160,7 @@ defmodule MydiaWeb.Live.UserAuth do
   end
 
   @doc """
-  Recomputes the sidebar's Movies and TV Shows counts. Called at mount and
+  Recomputes the sidebar's Movies, TV Shows and Anime counts. Called at mount and
   after library writes that can change them.
   """
   def refresh_library_counts(socket) do
@@ -168,7 +168,8 @@ defmodule MydiaWeb.Live.UserAuth do
 
     socket
     |> assign(:movie_count, Mydia.Media.count_movies(scope))
-    |> assign(:tv_show_count, Mydia.Media.count_tv_shows(scope))
+    |> assign(:tv_show_count, Mydia.Media.count_non_anime_tv_shows(scope))
+    |> assign(:anime_count, Mydia.Media.count_anime(scope))
   end
 
   # Track current path for active navigation highlighting

@@ -65,7 +65,7 @@ defmodule MydiaWeb.LibrarySchema.EnumTypes do
   enum :library_path_type do
     value(:movies, description: "Movie library")
     value(:series, description: "TV series library")
-    value(:mixed, description: "Mixed content library")
+    value(:anime, description: "Anime series library")
   end
 
   @desc "Which of a show's episodes to monitor"

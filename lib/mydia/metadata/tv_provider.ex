@@ -27,12 +27,12 @@ defmodule Mydia.Metadata.TvProvider do
   def label(_), do: nil
 
   @doc """
-  The library's TV provider. Only series and mixed libraries have one: the
+  The library's TV provider. Only series and anime libraries have one: the
   column defaults to `:tvdb` on every library type, so a movies library (or no
   library) reports nil.
   """
   @spec for_library(map() | nil) :: t() | nil
-  def for_library(%{type: type, tv_metadata_source: source}) when type in [:series, :mixed],
+  def for_library(%{type: type, tv_metadata_source: source}) when type in [:series, :anime],
     do: source
 
   def for_library(_library_path), do: nil

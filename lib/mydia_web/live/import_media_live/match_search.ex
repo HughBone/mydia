@@ -138,15 +138,10 @@ defmodule MydiaWeb.ImportMediaLive.MatchSearch do
 
   # Scopes the search to the library's own media type where one is knowable,
   # per the design note this feature shipped against: a series library
-  # should never offer movie results. A `:mixed` library has no single type
-  # to scope by, so this falls back to the group's own `media_type` (already
-  # known from its rollup) when the group has one, and otherwise leaves the
-  # search unscoped -- `Metadata.search/3` defaults an unscoped query to a
-  # movie search.
+  # should never offer movie results.
   defp search_media_type(%{type: :movies}, _hint), do: :movie
   defp search_media_type(%{type: :series}, _hint), do: :tv_show
-  defp search_media_type(%{type: :mixed}, "tv_show"), do: :tv_show
-  defp search_media_type(%{type: :mixed}, "movie"), do: :movie
+  defp search_media_type(%{type: :anime}, _hint), do: :tv_show
   defp search_media_type(_library_path, _hint), do: nil
 
   defp stale?(socket, token, anchor_key) do

@@ -42,7 +42,8 @@ defmodule MydiaWeb.MediaLive.Index do
   # movie/series type lists so a third type never has to be kept in sync here.
   @library_types %{
     movies: LibraryPath.movie_library_types(),
-    tv_shows: LibraryPath.series_library_types()
+    tv_shows: LibraryPath.series_library_types(),
+    anime: LibraryPath.series_library_types()
   }
 
   @impl true
@@ -114,14 +115,25 @@ defmodule MydiaWeb.MediaLive.Index do
     socket
     |> assign(:page_title, gettext("Movies"))
     |> assign(:filter_type, "movie")
+    |> assign(filter_category: nil, exclude_category: nil)
     |> assign_library_options(:movies)
   end
 
+  # TV Shows and Anime are both TV listings, split by the anime category.
   defp apply_action(socket, :tv_shows, _params) do
     socket
     |> assign(:page_title, gettext("TV Shows"))
     |> assign(:filter_type, "tv_show")
+    |> assign(filter_category: nil, exclude_category: "anime_series")
     |> assign_library_options(:tv_shows)
+  end
+
+  defp apply_action(socket, :anime, _params) do
+    socket
+    |> assign(:page_title, gettext("Anime"))
+    |> assign(:filter_type, "tv_show")
+    |> assign(filter_category: "anime_series", exclude_category: nil)
+    |> assign_library_options(:anime)
   end
 
   # Runtime-config entries carry a "runtime::" id that never appears on a file,
@@ -415,7 +427,7 @@ defmodule MydiaWeb.MediaLive.Index do
       case {socket.assigns.filter_type, scan_type} do
         {nil, _} -> true
         {"movie", :movies} -> true
-        {"tv_show", :series} -> true
+        {"tv_show", type} when type in [:series, :anime] -> true
         _ -> false
       end
 
@@ -447,7 +459,7 @@ defmodule MydiaWeb.MediaLive.Index do
       case {socket.assigns.filter_type, scan_type} do
         {nil, _} -> true
         {"movie", :movies} -> true
-        {"tv_show", :series} -> true
+        {"tv_show", type} when type in [:series, :anime] -> true
         _ -> false
       end
 

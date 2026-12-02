@@ -16,10 +16,8 @@ defmodule Mydia.Jobs.MediaImport.Paths do
         download.library_path
 
       is_nil(download.media_item) ->
-        # A download with no media item has no kind to resolve against. This
-        # branch preserves the historical :mixed-only lookup verbatim; nothing
-        # in the targeting design changes what should happen to an
-        # unattributed download.
+        # A download with no media item has no kind to resolve against, so
+        # there is no library to import it into.
         resolve_unattributed(download)
 
       true ->
@@ -35,14 +33,8 @@ defmodule Mydia.Jobs.MediaImport.Paths do
   end
 
   defp resolve_unattributed(download) do
-    library_paths = Settings.list_library_paths()
-
-    library_path =
-      Enum.find(library_paths, &(&1.type == :mixed and &1.monitored))
-
-    if is_nil(library_path), do: warn_no_library(download, "unknown")
-
-    library_path
+    warn_no_library(download, "unknown")
+    nil
   end
 
   defp warn_no_library(download, media_type) do

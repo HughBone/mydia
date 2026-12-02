@@ -68,7 +68,8 @@ defmodule MydiaWeb.ImportMediaLive.Components do
             case path.type do
               :movies -> "hero-film"
               :series -> "hero-tv"
-              _ -> "hero-square-3-stack-3d"
+              :anime -> "hero-star"
+              _ -> "hero-folder"
             end
           }
           class="w-4 h-4 opacity-70"

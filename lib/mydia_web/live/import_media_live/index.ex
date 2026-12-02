@@ -823,7 +823,7 @@ defmodule MydiaWeb.ImportMediaLive.Index do
          put_flash(
            socket,
            :error,
-           gettext("Only movie, TV and mixed libraries can be imported.")
+           gettext("Only movie, TV and anime libraries can be imported.")
          )}
     end
   end

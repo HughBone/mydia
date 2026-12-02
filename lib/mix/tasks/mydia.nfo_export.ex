@@ -89,13 +89,13 @@ defmodule Mix.Tasks.Mydia.NfoExport do
   defp get_library_paths(nil, false) do
     Settings.list_library_paths()
     |> Enum.filter(fn path ->
-      path.write_nfo and path.type in [:movies, :series, :mixed]
+      path.write_nfo and path.type in [:movies, :series, :anime]
     end)
   end
 
   defp get_library_paths(nil, true) do
     Settings.list_library_paths()
-    |> Enum.filter(&(&1.type in [:movies, :series, :mixed]))
+    |> Enum.filter(&(&1.type in [:movies, :series, :anime]))
   end
 
   defp get_library_paths(id, _export_all) do

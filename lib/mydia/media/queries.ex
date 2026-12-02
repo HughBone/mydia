@@ -23,6 +23,10 @@ defmodule Mydia.Media.Queries do
       {:category, category}, query when is_binary(category) ->
         where(query, [m], m.category == ^category)
 
+      {:category_not, category}, query when is_atom(category) or is_binary(category) ->
+        name = to_string(category)
+        where(query, [m], is_nil(m.category) or m.category != ^name)
+
       {:library_path_type, library_type}, query ->
         filter_by_library_path_type(query, library_type)
 

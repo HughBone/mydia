@@ -82,7 +82,7 @@ defmodule MydiaWeb.AdminLibraryPathsLive.LibraryPathModalComponents do
                 options={[
                   {gettext("Movies"), "movies"},
                   {gettext("TV Shows"), "series"},
-                  {gettext("Mixed"), "mixed"}
+                  {gettext("Anime"), "anime"}
                 ]}
                 required
               />
@@ -111,8 +111,8 @@ defmodule MydiaWeb.AdminLibraryPathsLive.LibraryPathModalComponents do
             </p>
           </div>
 
-          <%!-- TV Metadata Source (only for series/mixed) --%>
-          <%= if to_string(@library_path_form[:type].value) in ["series", "mixed"] do %>
+          <%!-- TV Metadata Source (only for series/anime) --%>
+          <%= if to_string(@library_path_form[:type].value) in ["series", "anime"] do %>
             <div class="grid grid-cols-6 gap-3">
               <div class="col-span-6 md:col-span-3">
                 <.input
@@ -193,20 +193,26 @@ defmodule MydiaWeb.AdminLibraryPathsLive.LibraryPathModalComponents do
               </div>
 
               <.input
-                :if={@library_path_form[:type].value in ["movies", "mixed", :movies, :mixed]}
+                :if={@library_path_form[:type].value in ["movies", :movies]}
                 field={@library_path_form[:default_for_movies]}
                 type="checkbox"
                 label={gettext("Default library for movies")}
               />
               <.input
-                :if={@library_path_form[:type].value in ["series", "mixed", :series, :mixed]}
+                :if={@library_path_form[:type].value in ["series", :series]}
                 field={@library_path_form[:default_for_series]}
                 type="checkbox"
                 label={gettext("Default library for series")}
               />
+              <.input
+                :if={@library_path_form[:type].value in ["anime", :anime]}
+                field={@library_path_form[:default_for_anime]}
+                type="checkbox"
+                label={gettext("Default library for anime")}
+              />
 
-              <%!-- Write NFO Toggle (only for movies/series/mixed) --%>
-              <%= if to_string(@library_path_form[:type].value) in ["movies", "series", "mixed"] do %>
+              <%!-- Write NFO Toggle (only for movies/series/anime) --%>
+              <%= if to_string(@library_path_form[:type].value) in ["movies", "series", "anime"] do %>
                 <div class="flex items-center justify-between bg-base-200 rounded-lg px-4 py-3">
                   <div class="flex items-center gap-3">
                     <.icon

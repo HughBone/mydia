@@ -25,7 +25,7 @@ defmodule MydiaWeb.Layouts do
   and it often contains your application menu, sidebar,
   or similar.
 
-  Navigation counts (movie_count, tv_show_count, downloads_count, pending_requests_count)
+  Navigation counts (movie_count, tv_show_count, anime_count, downloads_count, pending_requests_count)
   are automatically loaded by the :load_navigation_data on_mount hook in all authenticated LiveViews.
   Templates should pass these through to the layout component.
 
@@ -45,6 +45,7 @@ defmodule MydiaWeb.Layouts do
   attr :current_user, :map, default: nil, doc: "the currently authenticated user"
   attr :movie_count, :integer, default: 0, doc: "number of movies in library"
   attr :tv_show_count, :integer, default: 0, doc: "number of TV shows in library"
+  attr :anime_count, :integer, default: 0, doc: "number of anime series in library"
   attr :downloads_count, :integer, default: 0, doc: "number of active downloads"
   attr :pending_requests_count, :integer, default: 0, doc: "number of pending requests"
 
@@ -198,6 +199,14 @@ defmodule MydiaWeb.Layouts do
                 current_path={@current_path}
                 count={@tv_show_count}
                 count_id="nav-tv-count"
+              />
+              <.nav_item
+                path="/anime"
+                icon="hero-star"
+                label={gettext("Anime")}
+                current_path={@current_path}
+                count={@anime_count}
+                count_id="nav-anime-count"
               />
               <.nav_item
                 path="/calendar"
@@ -509,6 +518,12 @@ defmodule MydiaWeb.Layouts do
           label={gettext("Movies")}
         />
         <.dock_link path="/tv" current_path={@current_path} icon="hero-tv" label={gettext("TV")} />
+        <.dock_link
+          path="/anime"
+          current_path={@current_path}
+          icon="hero-star"
+          label={gettext("Anime")}
+        />
         <.dock_link
           path="/downloads"
           current_path={@current_path}

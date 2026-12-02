@@ -288,6 +288,16 @@ defmodule MydiaWeb.Live.Components.TrendingDetailModal do
                 </div>
               <% else %>
                 <div class="space-y-6">
+                  <%!-- Synopsis --%>
+                  <%= if overview(@item, @metadata) do %>
+                    <div>
+                      <h3 class="text-lg font-semibold mb-2">{gettext("Synopsis")}</h3>
+                      <p class="text-base-content/80 leading-relaxed">
+                        {overview(@item, @metadata)}
+                      </p>
+                    </div>
+                  <% end %>
+
                   <%!-- Trailer --%>
                   <% trailers = trailer_videos(@metadata) %>
                   <%= if trailers != [] do %>
@@ -300,16 +310,6 @@ defmodule MydiaWeb.Live.Components.TrendingDetailModal do
                         id={"trending-detail-trailer-" <> hd(trailers).key}
                         videos={trailers}
                       />
-                    </div>
-                  <% end %>
-
-                  <%!-- Synopsis --%>
-                  <%= if overview(@item, @metadata) do %>
-                    <div>
-                      <h3 class="text-lg font-semibold mb-2">{gettext("Synopsis")}</h3>
-                      <p class="text-base-content/80 leading-relaxed">
-                        {overview(@item, @metadata)}
-                      </p>
                     </div>
                   <% end %>
 

@@ -14,6 +14,8 @@ defmodule Mydia.Media.Add do
   """
 
   alias Mydia.Accounts.Scope
+  alias Mydia.Library.TargetResolver
+  alias Mydia.Media.CategoryClassifier
   alias Mydia.Media
   alias Mydia.Media.ExternalIds
   alias Mydia.Media.FranchiseLibrary
@@ -237,7 +239,7 @@ defmodule Mydia.Media.Add do
   Fetches metadata and creates the media item in one call.
 
   For TV shows the metadata provider is derived from the configured
-  `:series`/`:mixed` libraries (see `Settings.derive_tv_metadata_source/0`) and
+  `:series`/`:anime` libraries (see `Settings.derive_tv_metadata_source/0`) and
   stamped as `metadata_source` so content, episodes and provenance agree. When
   the libraries conflict the item is added with `metadata_source: nil` and the
   scan path establishes provenance later. Movies use TMDB and leave
@@ -306,7 +308,16 @@ defmodule Mydia.Media.Add do
       end
 
     attrs = maybe_put_quality_profile(attrs, opts[:quality_profile_id])
-    attrs = maybe_put_library_path(attrs, opts[:library_path_id])
+
+    attrs =
+      maybe_put_library_path(
+        attrs,
+        TargetResolver.route_for_category(
+          opts[:library_path_id],
+          media_type,
+          CategoryClassifier.classify_from_metadata(media_type, metadata)
+        )
+      )
 
     # Record provenance for TV shows only; movies leave metadata_source nil.
     attrs =

@@ -248,11 +248,13 @@ defmodule Mydia.Config.Schema do
       # Mydia.Settings.LibraryPath no longer stores them. Narrowing this enum
       # would crash-loop an upgrading instance instead of letting
       # coerce_removed_library_types/1 downgrade the entry. See the attribute.
-      field :type, Ecto.Enum, values: [:movies, :series, :mixed, :music, :books, :adult]
+      # :mixed is likewise kept only so an old config loads; it becomes :series.
+      field :type, Ecto.Enum, values: [:movies, :series, :anime, :mixed, :music, :books, :adult]
       field :monitored, :boolean, default: true
       field :scan_interval, :integer
       field :default_for_movies, :boolean, default: false
       field :default_for_series, :boolean, default: false
+      field :default_for_anime, :boolean, default: false
     end
 
     embeds_many :path_mappings, PathMapping, on_replace: :delete, primary_key: false do
@@ -493,13 +495,31 @@ defmodule Mydia.Config.Schema do
       :monitored,
       :scan_interval,
       :default_for_movies,
-      :default_for_series
+      :default_for_series,
+      :default_for_anime
     ])
     |> validate_required([:path, :type])
-    |> validate_inclusion(:type, [:movies, :series, :mixed, :music, :books, :adult])
+    |> validate_inclusion(:type, [:movies, :series, :anime, :mixed, :music, :books, :adult])
+    |> coerce_mixed_library_type()
     |> coerce_removed_library_types()
     |> clamp_scan_interval()
     |> clamp_library_name()
+  end
+
+  # The :mixed library type was removed; an old config entry becomes a TV library.
+  defp coerce_mixed_library_type(changeset) do
+    if get_field(changeset, :type) == :mixed do
+      Logger.warning(
+        "Library path #{inspect(get_field(changeset, :path))} is configured as type :mixed, " <>
+          "which Mydia no longer supports. It is being treated as a :series library."
+      )
+
+      changeset
+      |> put_change(:type, :series)
+      |> put_change(:default_for_movies, false)
+    else
+      changeset
+    end
   end
 
   defp coerce_removed_library_types(changeset) do
@@ -510,15 +530,15 @@ defmodule Mydia.Config.Schema do
 
       Logger.warning(
         "Library path #{inspect(path)} is configured as type #{inspect(type)}, which Mydia " <>
-          "no longer supports. It is being treated as an unmonitored mixed library and will " <>
+          "no longer supports. It is being treated as an unmonitored TV library and will " <>
           "not be scanned. Leave it unmonitored: this directory holds media Mydia no longer " <>
-          "indexes, and a monitored mixed library scans for video files only, so every other " <>
+          "indexes, and a monitored library scans for video files only, so every other " <>
           "file in it would be treated as deleted and moved to the trash store. Remove the " <>
           "entry from your configuration, or point it at video content."
       )
 
       changeset
-      |> put_change(:type, :mixed)
+      |> put_change(:type, :series)
       |> put_change(:monitored, false)
     else
       changeset

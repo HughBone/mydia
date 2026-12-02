@@ -13,10 +13,10 @@ defmodule Mydia.Settings.QualityProfiles do
     DefaultQualityProfiles
   }
 
-  # Shipped default. Sets no resolution or size constraints, so seeding it does
-  # not narrow what an existing install grabs, but it still routes every search
-  # through ReleaseRanker instead of the bare seeders sort a nil profile hits.
-  @seeded_default_profile_name "Any"
+  # Shipped default: 1080p is what most installs want, and seeding a profile
+  # routes every search through ReleaseRanker instead of the bare seeders sort
+  # a nil profile hits.
+  @seeded_default_profile_name "HD-1080p"
 
   # COMPAT: `upgrade_until_quality` (a resolution string) is superseded by
   # `upgrade_until_score` (an integer).
@@ -316,7 +316,7 @@ defmodule Mydia.Settings.QualityProfiles do
         # Persist the clear as a row holding an empty value rather than
         # returning without writing. `maybe_seed_default_quality_profile/0`
         # keys off the row's absence to mean "never configured", so leaving no
-        # row would let the next boot re-seed "Any" and silently override an
+        # row would let the next boot re-seed "HD-1080p" and silently override an
         # operator who explicitly chose no default. Readers are unaffected:
         # `get_default_quality_profile_id/0` returns nil for an empty value
         # either way.

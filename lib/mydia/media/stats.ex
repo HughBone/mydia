@@ -31,6 +31,16 @@ defmodule Mydia.Media.Stats do
   @spec count_tv_shows(Scope.t()) :: non_neg_integer()
   def count_tv_shows(%Scope{} = scope), do: count_media_items(scope, type: "tv_show")
 
+  @doc "Returns the count of TV shows that are not anime (the TV Shows page)."
+  @spec count_non_anime_tv_shows(Scope.t()) :: non_neg_integer()
+  def count_non_anime_tv_shows(%Scope{} = scope),
+    do: count_media_items(scope, type: "tv_show", category_not: :anime_series)
+
+  @doc "Returns the count of anime series in the library (the Anime page)."
+  @spec count_anime(Scope.t()) :: non_neg_integer()
+  def count_anime(%Scope{} = scope),
+    do: count_media_items(scope, type: "tv_show", category: :anime_series)
+
   @doc """
   Counts library items with no derived content rating.
 

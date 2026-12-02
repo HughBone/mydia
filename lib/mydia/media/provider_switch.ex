@@ -24,9 +24,9 @@ defmodule Mydia.Media.ProviderSwitch do
   A show's files may be linked directly (`media_files.media_item_id`) or through
   episodes (`episodes -> media_files`); both paths are considered. Returns:
 
-    * `{:ok, :tvdb | :tmdb}` - all of the show's series/mixed libraries agree
+    * `{:ok, :tvdb | :tmdb}` - all of the show's series/anime libraries agree
     * `:ambiguous` - libraries disagree on the provider
-    * `:none` - the show is not in any series/mixed library
+    * `:none` - the show is not in any series/anime library
   """
   @spec resolve_library_provider(MediaItem.t()) :: {:ok, atom()} | :ambiguous | :none
   def resolve_library_provider(%MediaItem{} = media_item) do
@@ -39,7 +39,7 @@ defmodule Mydia.Media.ProviderSwitch do
 
   @doc """
   The single library provider a show lives under, or `nil` when it is in no
-  series/mixed library or its libraries disagree.
+  series/anime library or its libraries disagree.
   """
   @spec library_provider(MediaItem.t()) :: :tvdb | :tmdb | nil
   def library_provider(%MediaItem{} = media_item) do
@@ -65,7 +65,7 @@ defmodule Mydia.Media.ProviderSwitch do
       from mf in MediaFile,
         join: lp in Mydia.Settings.LibraryPath,
         on: mf.library_path_id == lp.id,
-        where: mf.media_item_id == ^id and lp.type in [:series, :mixed],
+        where: mf.media_item_id == ^id and lp.type in [:series, :anime],
         select: lp.tv_metadata_source,
         distinct: true
 
@@ -75,7 +75,7 @@ defmodule Mydia.Media.ProviderSwitch do
         on: mf.library_path_id == lp.id,
         join: e in Episode,
         on: mf.episode_id == e.id,
-        where: e.media_item_id == ^id and lp.type in [:series, :mixed],
+        where: e.media_item_id == ^id and lp.type in [:series, :anime],
         select: lp.tv_metadata_source,
         distinct: true
 

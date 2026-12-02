@@ -159,6 +159,8 @@ defmodule MydiaWeb.Router do
       live "/movies/:id", MediaLive.Show, :show
       live "/tv", MediaLive.Index, :tv_shows
       live "/tv/:id", MediaLive.Show, :show
+      live "/anime", MediaLive.Index, :anime
+      live "/anime/:id", MediaLive.Show, :show
       live "/import", ImportMediaLive.Index, :index
       live "/review", ImportMediaLive.Index, :index
       live "/search", SearchLive.Index, :index

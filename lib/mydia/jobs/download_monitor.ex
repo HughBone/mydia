@@ -534,7 +534,7 @@ defmodule Mydia.Jobs.DownloadMonitor do
   # `downloads.media_item_id` only ever points at a `movie` or `tv_show` media
   # item (the only two `MediaItem.valid_types/0`), so every download reaching
   # this check wants a video file regardless of which of the two it is:
-  # `ImportCandidates.importable?/2` treats `:movies`/`:series`/`:mixed`
+  # `ImportCandidates.importable?/2` treats `:movies`/`:series`/`:anime`
   # identically. Passing `:series` unconditionally is exact, not a guess.
   defp importable_path?(path) do
     ImportCandidates.importable?(%{name: Path.basename(path)}, :series)

@@ -98,7 +98,7 @@ defmodule Mydia.Downloads.ImportCandidates do
     ext = file.name |> Path.extname() |> String.downcase()
 
     case library_type do
-      type when type in [:movies, :series, :mixed] -> ext in @video_extensions
+      type when type in [:movies, :series, :anime] -> ext in @video_extensions
       _unknown -> true
     end
   end
@@ -445,7 +445,7 @@ defmodule Mydia.Downloads.ImportCandidates do
   # `:library_path` this is the real answer rather than a reconstruction.
   #
   # It no longer changes any outcome. `importable?/2` accepts the same video
-  # extensions for every surviving library type, so a resolved `:mixed` and a
+  # extensions for every surviving library type, so a resolved `:series` and a
   # guessed `:movies` yield identical `skip_reason` values. The distinction was
   # load-bearing for the removed music, books, and adult types, whose extension
   # vocabularies differed. Reading the real type stays correct if the

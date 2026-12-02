@@ -146,6 +146,15 @@
   color: oklch(var(--bc) / 0.35);
 }
 
+/* daisyUI's customizable-select picker uses `background-color: inherit`, so a
+   select with a translucent background (`bg-base-200/50` from core_components)
+   opens a see-through option list. Keep the list itself fully opaque. */
+.select::picker(select),
+.select select::picker(select) {
+  background-color: var(--color-base-100);
+  color: var(--color-base-content);
+}
+
 /* iOS Safari zooms the viewport when a focused field is under 16px. DaisyUI 5
    defaults .input/.select/.textarea to --font-size-min: .875rem (14px), so
    every text field in the media server modal triggers it. Setting DaisyUI's own

@@ -30,6 +30,7 @@ defmodule Mydia.Settings.LibraryPath do
           tv_metadata_source: atom() | nil,
           default_for_movies: boolean(),
           default_for_series: boolean(),
+          default_for_anime: boolean(),
           quality_profile:
             Mydia.Settings.QualityProfile.t() | nil | Ecto.Association.NotLoaded.t(),
           quality_profile_id: binary() | nil,
@@ -39,17 +40,24 @@ defmodule Mydia.Settings.LibraryPath do
           updated_at: DateTime.t() | nil
         }
 
-  @path_types [:movies, :series, :mixed]
-  @movie_library_types [:movies, :mixed]
-  @series_library_types [:series, :mixed]
+  @path_types [:movies, :series, :anime]
+  @movie_library_types [:movies]
+  # Anime is a TV library of its own: both hold series, and anime shows are
+  # routed to the anime library by their category.
+  @series_library_types [:series, :anime]
+  @anime_library_types [:anime]
   @scan_statuses [:success, :failed, :in_progress]
   @tv_metadata_sources [:tvdb, :tmdb]
 
   @doc "Library types that can serve as the default target for each media kind."
   def movie_library_types, do: @movie_library_types
   def series_library_types, do: @series_library_types
+  def anime_library_types, do: @anime_library_types
 
-  @doc "Valid TV metadata source providers for series/mixed libraries."
+  @doc "All library types."
+  def path_types, do: @path_types
+
+  @doc "Valid TV metadata source providers for series/anime libraries."
   def tv_metadata_sources, do: @tv_metadata_sources
 
   schema "library_paths" do
@@ -76,11 +84,12 @@ defmodule Mydia.Settings.LibraryPath do
     field :write_nfo, :boolean, default: false
     # Enable/disable automatic file renaming on import (TRaSH Guides format)
     field :auto_rename, :boolean, default: true
-    # Metadata provider for TV shows in this library (series/mixed only)
+    # Metadata provider for TV shows in this library (series/anime only)
     field :tv_metadata_source, Ecto.Enum, values: @tv_metadata_sources, default: :tvdb
     # At most one library per media kind may be the default download target.
     field :default_for_movies, :boolean, default: false
     field :default_for_series, :boolean, default: false
+    field :default_for_anime, :boolean, default: false
 
     belongs_to :quality_profile, Mydia.Settings.QualityProfile
     belongs_to :updated_by, Mydia.Accounts.User
@@ -113,7 +122,8 @@ defmodule Mydia.Settings.LibraryPath do
       :auto_rename,
       :tv_metadata_source,
       :default_for_movies,
-      :default_for_series
+      :default_for_series,
+      :default_for_anime
     ])
     |> validate_required([:path, :type])
     |> normalize_name()
@@ -130,6 +140,10 @@ defmodule Mydia.Settings.LibraryPath do
     |> unique_constraint(:default_for_series,
       name: :library_paths_single_default_for_series,
       message: "another library is already the default for series"
+    )
+    |> unique_constraint(:default_for_anime,
+      name: :library_paths_single_default_for_anime,
+      message: "another library is already the default for anime"
     )
     |> unique_constraint(:path)
   end
@@ -235,15 +249,17 @@ defmodule Mydia.Settings.LibraryPath do
   @doc """
   Rejects a default flag the library's own `type` cannot serve.
 
-  A :movies library cannot be the series default, and vice versa. A :mixed
-  library may hold both.
+  A :movies library cannot be the series default, and vice versa. Only an
+  :anime library can be the anime default, and only a :series library the
+  series default.
   """
   def validate_default_flag_types(changeset) do
     type = get_field(changeset, :type)
 
     changeset
     |> validate_flag_for_type(:default_for_movies, type, @movie_library_types, "movies")
-    |> validate_flag_for_type(:default_for_series, type, @series_library_types, "series")
+    |> validate_flag_for_type(:default_for_series, type, [:series], "series")
+    |> validate_flag_for_type(:default_for_anime, type, @anime_library_types, "anime")
   end
 
   defp validate_flag_for_type(changeset, field, type, allowed_types, kind_label) do

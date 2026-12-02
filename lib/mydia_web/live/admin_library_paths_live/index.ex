@@ -342,7 +342,8 @@ defmodule MydiaWeb.AdminLibraryPathsLive.Index do
   end
 
   defp strip_new_default_flags(params, library_path) do
-    Enum.reduce(["default_for_movies", "default_for_series"], params, fn key, acc ->
+    Enum.reduce(["default_for_movies", "default_for_series", "default_for_anime"], params, fn key,
+                                                                                              acc ->
       field = String.to_existing_atom(key)
       already? = Map.fetch!(library_path, field) == true
 
@@ -356,7 +357,11 @@ defmodule MydiaWeb.AdminLibraryPathsLive.Index do
 
   defp apply_default_flags(library_path, params) do
     Enum.reduce_while(
-      [{:movies, "default_for_movies"}, {:series, "default_for_series"}],
+      [
+        {:movies, "default_for_movies"},
+        {:series, "default_for_series"},
+        {:anime, "default_for_anime"}
+      ],
       {:ok, library_path},
       fn
         {kind, param_key}, {:ok, acc} ->

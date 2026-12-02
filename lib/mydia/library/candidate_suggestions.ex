@@ -46,8 +46,8 @@ defmodule Mydia.Library.CandidateSuggestions do
 
   @doc "Library path types that can hold a file for a movie `MediaItem` or an `Episode`."
   @spec compatible_library_types(Episode.t() | MediaItem.t()) :: [atom()]
-  def compatible_library_types(%Episode{}), do: [:series, :mixed]
-  def compatible_library_types(%MediaItem{type: "movie"}), do: [:movies, :mixed]
+  def compatible_library_types(%Episode{}), do: [:series, :anime]
+  def compatible_library_types(%MediaItem{type: "movie"}), do: [:movies]
 
   defp normalize_query(q) when is_binary(q) do
     case String.trim(q) do

@@ -53,6 +53,8 @@ defmodule Mydia.Media.LibraryListing do
   @filter_keys [
     :base_query,
     :type,
+    :category,
+    :category_not,
     :monitored,
     :library_path_id
   ]
@@ -92,7 +94,7 @@ defmodule Mydia.Media.LibraryListing do
 
   Filter options go to `Mydia.Media.media_items_query/2`, along with the
   scope's access restrictions: `:base_query`, `:type`,
-  `:monitored`, `:library_path_id`. Applied in memory: `:search`, `:quality`,
+  `:monitored`, `:library_path_id`, `:category`, `:category_not`. Applied in memory: `:search`, `:quality`,
   `:progress`, `:sort_by`. While searching, rows whose title, original title
   or year match come first and overview-only matches follow, each group in
   `:sort_by` order; `description_match_start_id` marks where that group

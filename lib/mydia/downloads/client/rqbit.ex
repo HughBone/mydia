@@ -65,18 +65,8 @@ defmodule Mydia.Downloads.Client.Rqbit do
 
   require Logger
 
-  alias Mydia.Downloads.BuiltIn
   alias Mydia.Downloads.Client.{Error, HTTP}
   alias Mydia.Downloads.Structs.{ClientInfo, DownloadStatus, TorrentFile}
-
-  # A managed (built-in) config reports why the engine is not running instead
-  # of a connection error to 127.0.0.1.
-  defp guarded(config, fun) do
-    case BuiltIn.guard(config) do
-      :ok -> fun.()
-      {:error, _} = error -> error
-    end
-  end
 
   # rqbit reports speeds in mebibytes per second (MiB/s).
   @bytes_per_mib 1_048_576
@@ -87,58 +77,52 @@ defmodule Mydia.Downloads.Client.Rqbit do
 
   @impl true
   def test_connection(config) do
-    guarded(config, fn ->
-      req = HTTP.new_request(config)
+    req = HTTP.new_request(config)
 
-      case HTTP.get(req, "/torrents") do
-        {:ok, %{status: status}} when status in 200..299 ->
-          {:ok, ClientInfo.new(version: "rqbit")}
+    case HTTP.get(req, "/torrents") do
+      {:ok, %{status: status}} when status in 200..299 ->
+        {:ok, ClientInfo.new(version: "rqbit")}
 
-        {:ok, response} ->
-          {:error, api_error_from(response)}
+      {:ok, response} ->
+        {:error, api_error_from(response)}
 
-        {:error, _} = error ->
-          error
-      end
-    end)
+      {:error, _} = error ->
+        error
+    end
   end
 
   @impl true
   def add_torrent(config, torrent, opts \\ []) do
-    guarded(config, fn ->
-      req = HTTP.new_request(config)
-      {body, params} = build_add_request(torrent, opts)
+    req = HTTP.new_request(config)
+    {body, params} = build_add_request(torrent, opts)
 
-      case HTTP.post(req, "/torrents", params: params, body: body) do
-        {:ok, %{status: status, body: resp_body}} when status in 200..299 ->
-          finish_add(config, resp_body, opts)
+    case HTTP.post(req, "/torrents", params: params, body: body) do
+      {:ok, %{status: status, body: resp_body}} when status in 200..299 ->
+        finish_add(config, resp_body, opts)
 
-        {:ok, response} ->
-          {:error, api_error_from(response)}
+      {:ok, response} ->
+        {:error, api_error_from(response)}
 
-        {:error, _} = error ->
-          error
-      end
-    end)
+      {:error, _} = error ->
+        error
+    end
   end
 
   @impl true
   def list_torrent_files(config, torrent) do
-    guarded(config, fn ->
-      req = HTTP.new_request(config)
-      {body, params} = build_add_request(torrent, [])
+    req = HTTP.new_request(config)
+    {body, params} = build_add_request(torrent, [])
 
-      case HTTP.post(req, "/torrents", params: Map.put(params, :list_only, true), body: body) do
-        {:ok, %{status: status, body: resp_body}} when status in 200..299 ->
-          {:ok, parse_listing(resp_body)}
+    case HTTP.post(req, "/torrents", params: Map.put(params, :list_only, true), body: body) do
+      {:ok, %{status: status, body: resp_body}} when status in 200..299 ->
+        {:ok, parse_listing(resp_body)}
 
-        {:ok, response} ->
-          {:error, api_error_from(response)}
+      {:ok, response} ->
+        {:error, api_error_from(response)}
 
-        {:error, _} = error ->
-          error
-      end
-    end)
+      {:error, _} = error ->
+        error
+    end
   end
 
   defp parse_listing(body) when is_map(body) do
@@ -205,38 +189,34 @@ defmodule Mydia.Downloads.Client.Rqbit do
 
   @impl true
   def get_status(config, client_id) do
-    guarded(config, fn ->
-      req = HTTP.new_request(config)
-      # Before the request: see `build_status/3`.
-      requested_at = request_clock()
+    req = HTTP.new_request(config)
+    # Before the request: see `build_status/3`.
+    requested_at = request_clock()
 
-      with {:ok, details} <- fetch_details(req, client_id),
-           {:ok, stats} <- fetch_stats(req, client_id) do
-        {:ok, build_status(details, stats, ordered_read_at(config, requested_at))}
-      end
-    end)
+    with {:ok, details} <- fetch_details(req, client_id),
+         {:ok, stats} <- fetch_stats(req, client_id) do
+      {:ok, build_status(details, stats, ordered_read_at(config, requested_at))}
+    end
   end
 
   @impl true
   def list_torrents(config, opts \\ []) do
-    guarded(config, fn ->
-      req = HTTP.new_request(config)
-      requested_at = request_clock()
+    req = HTTP.new_request(config)
+    requested_at = request_clock()
 
-      case HTTP.get(req, "/torrents", params: %{with_stats: true}) do
-        {:ok, %{status: status, body: %{"torrents" => torrents}}} when status in 200..299 ->
-          {:ok, parse_torrent_list(torrents, opts, ordered_read_at(config, requested_at))}
+    case HTTP.get(req, "/torrents", params: %{with_stats: true}) do
+      {:ok, %{status: status, body: %{"torrents" => torrents}}} when status in 200..299 ->
+        {:ok, parse_torrent_list(torrents, opts, ordered_read_at(config, requested_at))}
 
-        {:ok, %{status: status}} when status in 200..299 ->
-          {:ok, []}
+      {:ok, %{status: status}} when status in 200..299 ->
+        {:ok, []}
 
-        {:ok, response} ->
-          {:error, api_error_from(response)}
+      {:ok, response} ->
+        {:error, api_error_from(response)}
 
-        {:error, _} = error ->
-          error
-      end
-    end)
+      {:error, _} = error ->
+        error
+    end
   end
 
   defp parse_torrent_list(torrents, opts, read_at) do
@@ -280,21 +260,19 @@ defmodule Mydia.Downloads.Client.Rqbit do
 
   @impl true
   def remove_torrent(config, client_id, opts \\ []) do
-    guarded(config, fn ->
-      req = HTTP.new_request(config)
-      action = if Keyword.get(opts, :delete_files, false), do: "delete", else: "forget"
+    req = HTTP.new_request(config)
+    action = if Keyword.get(opts, :delete_files, false), do: "delete", else: "forget"
 
-      case HTTP.post(req, "/torrents/#{client_id}/#{action}", []) do
-        {:ok, %{status: status}} when status in 200..299 ->
-          :ok
+    case HTTP.post(req, "/torrents/#{client_id}/#{action}", []) do
+      {:ok, %{status: status}} when status in 200..299 ->
+        :ok
 
-        {:ok, response} ->
-          {:error, api_error_from(response)}
+      {:ok, response} ->
+        {:error, api_error_from(response)}
 
-        {:error, _} = error ->
-          error
-      end
-    end)
+      {:error, _} = error ->
+        error
+    end
   end
 
   @impl true
@@ -309,14 +287,12 @@ defmodule Mydia.Downloads.Client.Rqbit do
 
   @impl true
   def torrent_files(config, client_id) do
-    guarded(config, fn ->
-      req = HTTP.new_request(config)
+    req = HTTP.new_request(config)
 
-      with {:ok, details} <- fetch_details(req, client_id),
-           {:ok, stats} <- fetch_stats(req, client_id) do
-        {:ok, build_torrent_files(details["files"], List.wrap(stats["file_progress"]))}
-      end
-    end)
+    with {:ok, details} <- fetch_details(req, client_id),
+         {:ok, stats} <- fetch_stats(req, client_id) do
+      {:ok, build_torrent_files(details["files"], List.wrap(stats["file_progress"]))}
+    end
   end
 
   defp build_torrent_files(files, progress) do
@@ -342,15 +318,13 @@ defmodule Mydia.Downloads.Client.Rqbit do
   ## Private Functions
 
   defp post_json(config, path, body) do
-    guarded(config, fn ->
-      req = HTTP.new_request(config)
+    req = HTTP.new_request(config)
 
-      case HTTP.post(req, path, json: body) do
-        {:ok, %{status: status}} when status in 200..299 -> :ok
-        {:ok, response} -> {:error, api_error_from(response)}
-        {:error, _} = error -> error
-      end
-    end)
+    case HTTP.post(req, path, json: body) do
+      {:ok, %{status: status}} when status in 200..299 -> :ok
+      {:ok, response} -> {:error, api_error_from(response)}
+      {:error, _} = error -> error
+    end
   end
 
   defp file_path(%{"name" => name}) when is_binary(name) and name != "", do: name
@@ -358,20 +332,18 @@ defmodule Mydia.Downloads.Client.Rqbit do
   defp file_path(_), do: ""
 
   defp control(config, client_id, action) do
-    guarded(config, fn ->
-      req = HTTP.new_request(config)
+    req = HTTP.new_request(config)
 
-      case HTTP.post(req, "/torrents/#{client_id}/#{action}", []) do
-        {:ok, %{status: status}} when status in 200..299 ->
-          :ok
+    case HTTP.post(req, "/torrents/#{client_id}/#{action}", []) do
+      {:ok, %{status: status}} when status in 200..299 ->
+        :ok
 
-        {:ok, response} ->
-          {:error, api_error_from(response)}
+      {:ok, response} ->
+        {:error, api_error_from(response)}
 
-        {:error, _} = error ->
-          error
-      end
-    end)
+      {:error, _} = error ->
+        error
+    end
   end
 
   # Builds the {body, query_params} pair for POST /torrents.

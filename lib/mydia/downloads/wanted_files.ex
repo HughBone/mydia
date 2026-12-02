@@ -7,17 +7,12 @@ defmodule Mydia.Downloads.WantedFiles do
   importing and reports which episode each kept video belongs to.
 
   Junk (samples, extras, anything neither an importable video nor a
-  subtitle) is decided by `Mydia.Downloads.FileSelection`, the same rules the
-  built-in client's `BuiltIn.FileSelectionPolicy` applies after an add. This
-  module adds the episode rules on top.
-
-  See `design/specs/2026-11-14-builtin-torrent-per-file-and-disk-guard-design.md`,
-  "Wanted files".
+  subtitle) is decided by `Mydia.Downloads.FileSelection`. This module adds
+  the episode rules on top.
   """
 
   import Ecto.Query, warn: false
 
-  alias Mydia.Downloads.BuiltIn.FileSelectionPolicy
   alias Mydia.Downloads.FileSelection
   alias Mydia.Downloads.Queue.Duplicates
   alias Mydia.Library.{MediaFile, ReleaseParser}
@@ -91,14 +86,8 @@ defmodule Mydia.Downloads.WantedFiles do
   end
 
   @doc """
-  Serialises a selection for download metadata (string keys).
-
-  A selection that left files out (`only_files` set) also records
-  `BuiltIn.FileSelectionPolicy`'s final `"auto"` entry, so the policy treats
-  the torrent as decided and never re-selects files this selection skipped.
-  A selection that keeps everything, or no selection (`nil`: the listing
-  failed or the adapter cannot list), records no entry, and the policy
-  deselects junk after the add as usual.
+  Serialises a selection for download metadata (string keys). No selection
+  (`nil`: the listing failed or the adapter cannot list) records nothing.
   """
   @spec to_metadata(t() | nil) :: map()
   def to_metadata(nil), do: %{}
@@ -109,18 +98,7 @@ defmodule Mydia.Downloads.WantedFiles do
       "file_episodes" => Map.new(sel.file_episodes, fn {i, id} -> {to_string(i), id} end),
       "skipped_owned_episode_ids" => sel.skipped_owned_episode_ids
     }
-    |> put_policy_entry(sel)
   end
-
-  # Only a selection that left files out is final for the policy. One that
-  # keeps everything (including the every-video-owned fallback) leaves the
-  # policy to deselect junk after the add.
-  defp put_policy_entry(metadata, %__MODULE__{only_files: [_ | _], skipped_files: n})
-       when n > 0,
-       do:
-         Map.put(metadata, FileSelectionPolicy.metadata_key(), FileSelectionPolicy.auto_entry(n))
-
-  defp put_policy_entry(metadata, _sel), do: metadata
 
   # -- episodes ---------------------------------------------------------
 
@@ -214,8 +192,7 @@ defmodule Mydia.Downloads.WantedFiles do
 
   # -- common -----------------------------------------------------------
 
-  # Junk is what `FileSelection` calls junk, so this selection and the
-  # built-in client's post-add `FileSelectionPolicy` agree: a video the
+  # Junk is what `FileSelection` calls junk. Kept: a video the
   # importer would take (not a sample, trailer or extra), or a subtitle.
   defp classify(file) do
     kind =

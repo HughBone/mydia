@@ -9,9 +9,10 @@ defmodule MydiaWeb.DownloadsLive.FilesPanelTest do
   import Mydia.SettingsFixtures
 
   alias Mydia.Downloads
-  alias Mydia.Downloads.BuiltIn
   alias Mydia.Downloads.Client.Registry
   alias Mydia.Downloads.Structs.TorrentFile
+
+  @client "rqbit"
 
   defmodule StubAdapter do
     @behaviour Mydia.Downloads.Client
@@ -89,11 +90,7 @@ defmodule MydiaWeb.DownloadsLive.FilesPanelTest do
     Registry.register(:rqbit, StubAdapter)
     Registry.register(:qbittorrent, PlainAdapter)
 
-    BuiltIn.put_runtime(%BuiltIn.Runtime{
-      api_port: 3030,
-      credentials: {"mydia", "s3cret"},
-      config: struct!(BuiltIn.Config, [])
-    })
+    download_client_config_fixture(%{name: @client, type: "rqbit", port: 3030})
 
     StubAdapter.put_files([
       %TorrentFile{
@@ -105,7 +102,6 @@ defmodule MydiaWeb.DownloadsLive.FilesPanelTest do
     ])
 
     on_exit(fn ->
-      BuiltIn.clear_runtime()
       StubAdapter.cleanup()
 
       if previous_rqbit,
@@ -125,12 +121,12 @@ defmodule MydiaWeb.DownloadsLive.FilesPanelTest do
     view
   end
 
-  defp built_in_download(attrs \\ %{}) do
-    download_fixture(Map.merge(%{download_client: BuiltIn.name()}, attrs))
+  defp rqbit_download(attrs \\ %{}) do
+    download_fixture(Map.merge(%{download_client: @client}, attrs))
   end
 
   test "lists files with checkboxes", %{conn: conn} do
-    view = open(conn, built_in_download())
+    view = open(conn, rqbit_download())
 
     assert has_element?(view, "#download-files-form input[type=checkbox][value='0']")
     assert has_element?(view, "#download-files-form input[type=checkbox][value='1']")
@@ -138,7 +134,7 @@ defmodule MydiaWeb.DownloadsLive.FilesPanelTest do
   end
 
   test "saving submits the selection", %{conn: conn} do
-    download = built_in_download()
+    download = rqbit_download()
     view = open(conn, download)
 
     view |> form("#download-files-form", %{"files" => ["0"]}) |> render_submit()
@@ -150,7 +146,7 @@ defmodule MydiaWeb.DownloadsLive.FilesPanelTest do
   end
 
   test "shows the inline error when no video file is kept", %{conn: conn} do
-    download = built_in_download()
+    download = rqbit_download()
     view = open(conn, download)
 
     view |> form("#download-files-form", %{"files" => ["1"]}) |> render_submit()
@@ -161,7 +157,7 @@ defmodule MydiaWeb.DownloadsLive.FilesPanelTest do
 
   test "a failed save keeps its error visible when the file list cannot be reloaded",
        %{conn: conn} do
-    view = open(conn, built_in_download())
+    view = open(conn, rqbit_download())
     StubAdapter.selection_fails!()
 
     view |> form("#download-files-form", %{"files" => ["0"]}) |> render_submit()
@@ -170,7 +166,7 @@ defmodule MydiaWeb.DownloadsLive.FilesPanelTest do
   end
 
   test "saving an imported download shows why and turns the panel read-only", %{conn: conn} do
-    view = open(conn, built_in_download(%{imported_at: DateTime.utc_now()}))
+    view = open(conn, rqbit_download(%{imported_at: DateTime.utc_now()}))
     StubAdapter.files_down!()
 
     # The checkboxes are disabled, so submit the event directly, as a stale
@@ -183,7 +179,7 @@ defmodule MydiaWeb.DownloadsLive.FilesPanelTest do
   end
 
   test "is read-only after import", %{conn: conn} do
-    view = open(conn, built_in_download(%{imported_at: DateTime.utc_now()}))
+    view = open(conn, rqbit_download(%{imported_at: DateTime.utc_now()}))
 
     assert has_element?(view, "#download-files-form input[type=checkbox][disabled]")
     refute has_element?(view, "#download-files-save")
@@ -193,7 +189,7 @@ defmodule MydiaWeb.DownloadsLive.FilesPanelTest do
        %{conn: conn} do
     files = :persistent_term.get({StubAdapter, :files})
     StubAdapter.put_files([])
-    view = open(conn, built_in_download())
+    view = open(conn, rqbit_download())
 
     assert has_element?(view, "#download-files-panel #download-files-unavailable")
     assert has_element?(view, "#download-files-refresh")
@@ -210,7 +206,7 @@ defmodule MydiaWeb.DownloadsLive.FilesPanelTest do
 
   test "a failed file list load can be refreshed", %{conn: conn} do
     StubAdapter.files_down!()
-    view = open(conn, built_in_download())
+    view = open(conn, rqbit_download())
 
     assert has_element?(view, "#download-files-refresh")
 

@@ -14,7 +14,7 @@
 # Ubuntu's own erlang/elixir packages are too old, so OTP and Elixir come from
 # the precompiled builds on builds.hex.pm (the ones erlef/setup-beam uses),
 # checksum-verified and unpacked under /opt. Everything else is apt, plus
-# rustup for the pinned Rust and a GitHub release binary for rqbit.
+# rustup for the pinned Rust.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -123,26 +123,6 @@ RUST_CHANNEL="$(sed -nE 's/^channel *= *"([^"]+)".*/\1/p' rust-toolchain.toml)"
 rustup toolchain install "$RUST_CHANNEL" --profile minimal \
   --component clippy,rustfmt,rust-src
 rustc --version
-
-# ── Single-binary tools from GitHub releases ─────────────────────────────────
-# gh_release_asset <owner/repo> <grep -E pattern> -> download URL of the latest matching asset
-gh_release_asset() {
-  curl -fsSL "https://api.github.com/repos/$1/releases/latest" |
-    jq -r '.assets[].browser_download_url' | grep -E "$2" | head -1
-}
-
-if command -v rqbit >/dev/null; then
-  step "rqbit already installed ($(rqbit --version 2>/dev/null | head -1))"
-else
-  step "Installing rqbit (built-in torrent client) into /usr/local/bin"
-  url="$(gh_release_asset ikatson/rqbit "/rqbit-linux-$DEB_ARCH$" || true)"
-  if [ -n "$url" ]; then
-    curl -fsSL "$url" -o "$TMP/rqbit"
-    sudo install -m 0755 "$TMP/rqbit" /usr/local/bin/rqbit
-  else
-    warn "no rqbit release binary found; the built-in torrent client stays off (cargo install rqbit to add it)"
-  fi
-fi
 
 
 # ── Optional: PostgreSQL ─────────────────────────────────────────────────────

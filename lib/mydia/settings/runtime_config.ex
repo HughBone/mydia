@@ -270,9 +270,7 @@ defmodule Mydia.Settings.RuntimeConfig do
         []
       end
 
-    # No configured client shares its name: the built-in client is not started
-    # while one does (`Mydia.Downloads.BuiltIn.reserved_name?/1`).
-    configured ++ Mydia.Downloads.BuiltIn.client_configs()
+    configured
   end
 
   def get_runtime_indexers do

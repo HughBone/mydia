@@ -147,7 +147,6 @@ defmodule Mydia.Settings.DownloadClientConfig do
       :updated_by_id
     ])
     |> validate_required([:name, :type])
-    |> validate_reserved_name()
     |> validate_inclusion(:type, @client_types)
     |> apply_debrid_grace_default(attrs)
     |> validate_by_type()
@@ -158,18 +157,6 @@ defmodule Mydia.Settings.DownloadClientConfig do
     |> validate_number(:incomplete_grace_minutes, greater_than: 0)
     |> validate_priority_profile()
     |> unique_constraint(:name)
-  end
-
-  # The built-in torrent client is listed under this name, and clients are
-  # merged by name.
-  defp validate_reserved_name(changeset) do
-    validate_change(changeset, :name, fn :name, name ->
-      if Mydia.Downloads.BuiltIn.reserved_name?(name) do
-        [name: "is reserved for the built-in torrent client"]
-      else
-        []
-      end
-    end)
   end
 
   # Debrid clients submit a release to the provider and then wait — sometimes
@@ -267,13 +254,7 @@ defmodule Mydia.Settings.DownloadClientConfig do
   """
   @spec web_ui_url(t()) :: String.t() | nil
   def web_ui_url(%__MODULE__{web_ui_url: url} = config) do
-    cond do
-      # The built-in client's API listens on the server's loopback and has no
-      # web UI, so any link to it opens an empty page in the browser.
-      Mydia.Downloads.BuiltIn.managed?(config) -> nil
-      valid_web_ui_url?(url) -> url
-      true -> derived_web_ui_url(config)
-    end
+    if valid_web_ui_url?(url), do: url, else: derived_web_ui_url(config)
   end
 
   defp derived_web_ui_url(%{type: type, host: host} = config)

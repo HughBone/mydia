@@ -26,12 +26,8 @@ export MYDIA_DEV_STATE="$MYDIA_ROOT/.dev-state"
 _offset=$(( 16#$(printf '%s' "$MYDIA_ROOT" | sha256sum | cut -c1-8) % 100 ))
 _base=$(( 4000 + _offset * 10 ))
 export PORT="${PORT:-$_base}"
-export MYDIA_TORRENT_API_PORT="${MYDIA_TORRENT_API_PORT:-$(( _base + 6 ))}"
-export MYDIA_TORRENT_PORT="${MYDIA_TORRENT_PORT:-$(( _base + 7 ))}"
 unset _offset _base
 
-export MYDIA_TORRENT_STATE_PATH="${MYDIA_TORRENT_STATE_PATH:-$MYDIA_DEV_STATE/rqbit}"
-export MYDIA_TORRENT_DOWNLOAD_PATH="${MYDIA_TORRENT_DOWNLOAD_PATH:-$MYDIA_DEV_STATE/downloads}"
 
 # ── Toolchain behaviour ──────────────────────────────────────────────────────
 export LANG="${LANG:-C.UTF-8}"

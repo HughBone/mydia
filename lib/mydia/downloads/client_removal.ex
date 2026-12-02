@@ -11,8 +11,8 @@ defmodule Mydia.Downloads.ClientRemoval do
   question for import, and is an allowlist so blackhole (an unknown external
   client) and any future type keep their source.
 
-  Before either check, a download with a seeding goal (its tracker terms, or
-  the built-in client's operator target; `Mydia.Downloads.SeedingGoal`) stays
+  Before either check, a download with a seeding goal (its tracker terms;
+  `Mydia.Downloads.SeedingGoal`) stays
   in a seed-aware client or rqbit until the goal is met. Manual removal is
   not guarded.
   """
@@ -135,8 +135,8 @@ defmodule Mydia.Downloads.ClientRemoval do
   end
 
   @doc """
-  Whether `download` has met its seeding goal (the tracker's terms and, for
-  the built-in client, the operator's target), given the client's current
+  Whether `download` has met its seeding goal (the tracker's terms), given
+  the client's current
   `status`. True for a download with no goal, so removal without terms
   behaves as before. See `Mydia.Downloads.SeedingGoal.goal_met?/4`.
   """
@@ -346,9 +346,7 @@ defmodule Mydia.Downloads.ClientRemoval do
           username: client_config.username,
           password: client_config.password,
           use_ssl: client_config.use_ssl || false,
-          # Carries connection_settings like the other config builders, so
-          # the built-in client is still recognised as managed and a stopped
-          # engine reports its named reason.
+          # Carries connection_settings like the other config builders.
           connection_settings: client_config.connection_settings || %{},
           options:
             (client_config.connection_settings || %{})

@@ -50,16 +50,9 @@ defmodule MydiaWeb.Api.ConfigControllerTest do
   end
 
   describe "config_key_to_env_var/1" do
-    # Every built-in torrent key resolves to its variable, so an env-set one
-    # reports source environment_variable and update/delete refuse it.
-    test "maps every built_in_torrent key to its schema variable" do
-      for {field, env} <- Mydia.Config.Schema.BuiltInTorrent.env_vars() do
-        assert MydiaWeb.Api.ConfigController.config_key_to_env_var("built_in_torrent.#{field}") ==
-                 env
-      end
-
+    test "maps known keys to their variable" do
       assert MydiaWeb.Api.ConfigController.config_key_to_env_var("server.port") == "PORT"
-      assert MydiaWeb.Api.ConfigController.config_key_to_env_var("built_in_torrent.nope") == nil
+      assert MydiaWeb.Api.ConfigController.config_key_to_env_var("server.nope") == nil
     end
   end
 end

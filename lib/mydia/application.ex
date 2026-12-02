@@ -261,7 +261,6 @@ defmodule Mydia.Application do
         Mydia.CrashReporter.Queue,
         Mydia.Accounts.ApiKeyRateLimiter
       ] ++
-      built_in_torrent_children() ++
       client_health_children() ++
       indexer_health_children() ++
       media_server_health_children() ++
@@ -281,21 +280,6 @@ defmodule Mydia.Application do
   def config_change(changed, _new, removed) do
     MydiaWeb.Endpoint.config_change(changed, removed)
     :ok
-  end
-
-  # The built-in torrent client reads the configured download clients, so it
-  # is gated like ClientHealth: the supervisor's own process has no SQL
-  # Sandbox connection under mix test. It sits after the migrator and the
-  # config merge, so the read sees a migrated database.
-  defp built_in_torrent_children do
-    if Application.get_env(:mydia, :start_health_monitors, true) do
-      [
-        {DynamicSupervisor, name: Mydia.Downloads.BuiltIn.Instances, strategy: :one_for_one},
-        Mydia.Downloads.BuiltIn.Manager
-      ]
-    else
-      []
-    end
   end
 
   defp client_health_children do

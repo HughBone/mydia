@@ -130,8 +130,8 @@ defmodule Mydia.Jobs.MediaImport.Partial do
     exception -> {:error, {:import_exception, Exception.message(exception)}}
   end
 
-  # Read-merge-write under `MetadataKey`'s lock: the monitor, the built-in
-  # policies and the operator's file selection write this row's metadata
+  # Read-merge-write under `MetadataKey`'s lock: the monitor and the
+  # operator's file selection write this row's metadata
   # while the download runs, and an unlocked read-modify-write here could
   # drop one of their keys. A row deleted meanwhile is skipped. Failed paths
   # are recorded so the monitor stops offering them on every poll; the full

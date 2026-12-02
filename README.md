@@ -31,7 +31,7 @@ while remaining settings stay editable in the browser.
   releases matching your languages, quality profile and custom formats, and
   upgrades existing files when higher-scoring releases appear.
 - **Download clients.** Connects to qBittorrent, Transmission, rqbit, SABnzbd,
-  NZBGet and debrid providers, and can run a built-in rqbit torrent client.
+  NZBGet and debrid providers.
 - **Requests.** Guest users can request movies and shows for an admin to
   approve.
 - **Import lists.** Syncs TMDB watchlists, popular and trending lists
@@ -59,8 +59,6 @@ This installs:
 - **Rust**, through apt's `rustup`, at the version in `rust-toolchain.toml`.
 - **System packages from apt:** Node, sqlite, ffmpeg, chromaprint (`fpcalc`),
   inotify-tools, vainfo, fonts, and a C build toolchain.
-- **`rqbit`** (the built-in torrent client), from its GitHub releases into
-  `/usr/local/bin`.
 - **The project itself:** Mix and npm dependencies, plus the git hooks
   (`core.hooksPath=.githooks`).
 

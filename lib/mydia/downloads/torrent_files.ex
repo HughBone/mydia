@@ -3,8 +3,7 @@ defmodule Mydia.Downloads.TorrentFiles do
   The operator's manual choice of which files a client downloads for a torrent,
   until the download is imported.
 
-  A saved choice is stamped as `"file_selection" => %{"source" => "manual"}` so
-  the automatic `BuiltIn.FileSelectionPolicy` never overrides it.
+  A saved choice is stamped as `"file_selection" => %{"source" => "manual"}`.
   """
 
   alias Mydia.Downloads.{Client, Download, FileSelection, MetadataKey, Queue}
@@ -61,9 +60,8 @@ defmodule Mydia.Downloads.TorrentFiles do
   end
 
   @doc """
-  Runs `fun` holding the download's file selection lock, so the operator's save
-  and `BuiltIn.FileSelectionPolicy` never interleave their check, client write
-  and stamp. Mydia runs on one node, so the lock is taken on this node only.
+  Runs `fun` holding the download's file selection lock, so two saves never
+  interleave their check, client write and stamp. Mydia runs on one node, so the lock is taken on this node only.
   Never take it inside a database transaction, which it would hold open
   across the client call, nor again in the process that holds it: the inner
   release would free the outer hold.

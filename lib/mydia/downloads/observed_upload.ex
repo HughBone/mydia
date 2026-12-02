@@ -5,9 +5,8 @@ defmodule Mydia.Downloads.ObservedUpload do
 
   rqbit 9.0.1 reports `uploaded_bytes` only while a torrent is live: it reads
   0 once the torrent is paused and restarts from 0 after a client restart.
-  Without a kept total the ratio drops to 0.00 after
-  `Mydia.Downloads.BuiltIn.SeedingPolicy` pauses a torrent, and ratio-based
-  seeding goals start over on every pause.
+  Without a kept total the ratio drops to 0.00 after a torrent is paused,
+  and ratio-based seeding goals start over on every pause.
 
   Each `Mydia.Jobs.DownloadMonitor` pass calls `record/2`, which banks the
   client's counter into `Download.metadata`:

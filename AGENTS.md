@@ -170,7 +170,6 @@ safely. It installs:
 - Rust through apt's `rustup`, pinned by `rust-toolchain.toml`.
 - apt packages: ffmpeg, sqlite, chromaprint, inotify-tools, fonts and the C
   build toolchain.
-- `rqbit` into `/usr/local/bin`.
 - Mix and npm dependencies, and the git hooks.
 
 `--postgres` also sets up PostgreSQL, and `--browser` installs Chrome and

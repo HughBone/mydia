@@ -70,10 +70,8 @@ and only while the client reports the torrent as seeding, it is the time since t
 client's `completed_at`, else since `Download.completed_at`. A paused, stopped or
 missing torrent with no reported time has no known seed time, so wall-clock time
 it spent not seeding never meets a goal. `ObservedSeedTime.record/2` returns the
-polled rows with their new entry merged in, and `DownloadMonitor` hands those to
-`BuiltIn.Policies`, so the first poll that tracks a torrent reads 0 observed
-seconds rather than the time since completion: a seed-time target set after a
-torrent finished counts from when Mydia started observing it.
+polled rows with their new entry merged in, so the first poll that tracks a
+torrent reads 0 observed seconds rather than the time since completion.
 
 The ratio needs the same help for rqbit. rqbit 9.0.1 counts `uploaded_bytes`
 only while a torrent is live: it reads 0 once paused and starts again from 0
@@ -108,147 +106,14 @@ has no total seed time limit, so a seed-time-only goal is left on the global
 ratio mode. Neither alternative is better: mode 1 needs a ratio, and mode 2
 (unlimited) never pauses, which keeps Remove After Import waiting forever. If
 the global ratio stops such a torrent early, the guard keeps it in the client.
-rTorrent and rqbit get nothing (rqbit has no per-torrent limits, so the
-built-in client's target is enforced by Mydia, below). A failed push is
-logged and the guard still applies.
-
-**Operator target (built-in client only).** The built-in client's `seed_ratio`
-and `seed_time` settings (minutes; the target holds seconds) are a seeding goal
-of the operator's own, with `seed_goal_action` (`pause` or `remove`). For a
-download whose `download_client` is `BuiltIn.name()`, the goal is a
-conjunction: the tracker terms must be met under the rules above, and the
-target must be met by either its ratio or its seed time. The target's seed time
-counts only time the client reported or `ObservedSeedTime` observed
-(`SeedingGoal.counted_seed_time/1`, passed as `:counted_seed_time`), never the
-wall-clock fallback above, which stays for the tracker terms alone. With
-neither known, as when the first observation failed to write, the target's
-seed time is unreached, so an old torrent is never paused or removed at once.
-`SeedingGoal.goal_applies?/2` and `SeedingGoal.goal_met?/4` are the decision,
-read by the guard, `ObservedSeedTime`, `SeedingPolicy` and the `met?` of
-`for_download/2`; every other client is held to the tracker terms alone.
-Neither half lowers the other: a tracker's 72 hour minimum does not release a
-torrent short of a ratio 2.0 target, and a private tracker with unknown rules
-is never met, so no target (a ratio of 0 included, which is a target) pauses or
-removes it. The Downloads page shows the tracker requirement and the target
-separately (`required_*` and `target_*` on `for_download/2`'s struct).
-`BuiltIn.seeding_target/0` reads the running client's config and returns nil
-without a runtime or with neither field set.
-
-`BuiltIn.Policies`, called from `DownloadMonitor` each poll for the rows of
-the built-in client, runs `BuiltIn.SeedingPolicy` on each. Once the goal is
-met while the torrent is seeding: with `pause`, the torrent is paused through
-the adapter and the row is stamped `metadata["seeding_goal_reached_at"]`; the
-stamp makes the pause one-shot, so a torrent the operator resumes by hand is
-not paused again. With `remove`, an imported row is left to `ClientRemoval`
-(`BuiltIn.client_configs/0` sets `remove_completed` for a remove target, so the
-normal removal path takes it, still behind the guard), and an unimported one is
-paused until it is imported. An imported row with `match_status`
-`"unresolved_files"` is paused and stamped too, since `ClientRemoval` skips it.
-Failures are logged and never fail the poll.
-Switching the action to `remove` applies to the whole backlog:
-`list_pending_removals/1` picks up every imported built-in row without
-`client_removed_at`, stamped or not, so the next poll removes (and deletes the
-data of) each one past the goal, including torrents the operator resumed by hand.
+rTorrent and rqbit get nothing (rqbit has no per-torrent limits). A failed
+push is logged and the guard still applies.
 
 **Manual removal is never guarded.** The Downloads page's cancel and clear
 confirms and the media page's cancel dialog add a hit-and-run warning while the
 goal is unmet (`MydiaWeb.SeedingComponents`). Deleting a media item does not
 touch the client (its downloads rows cascade away and the torrent keeps
 seeding), so it needs no warning.
-
-## Built-in client
-
-`Mydia.Downloads.BuiltIn` runs rqbit.
-
-**Configuration.** The `built_in_torrent` section of `Mydia.Config.Schema`
-(`Config.Schema.BuiltInTorrent`) is layered like any other: yaml, then
-`config_settings` rows keyed `built_in_torrent.<field>`, then env, which wins.
-`MYDIA_TORRENT_*` is the env side. The section is flat because the overlay
-paths are one level deep. `BuiltIn.Settings` is the form's API: it skips fields
-whose env var is set and never writes them. `Loader.reload/1` broadcasts `{:runtime_config_reloaded, config}`
-on `Mydia.Config.Broadcast.topic/0` after every save, and skips the broadcast while
-`Mydia.PubSub` is not running (boot).
-
-**Manager.** `BuiltIn.Manager` builds `BuiltIn.Config` from that section
-(`Config` is pure: the environment is passed in and read only for warnings),
-decides auto-enable, and runs one `BuiltIn.Supervisor` tree under the
-`BuiltIn.Instances` `DynamicSupervisor`. It subscribes to the reload topic and
-restarts the tree only when `Config.restart_key/1` changes, so a save that
-leaves the effective config alone restarts nothing, and rqbit resumes its
-session after one that does. A failure while applying is logged and keeps what
-already runs. A new tree that fails to start cannot keep the old one (both
-need the API port), so the client stays off with a `{:start_failed, reason}`
-warning the panel shows, and the manager retries after 5s, 30s, then every
-minute until it starts or the config changes. `Manager.current/0` reads a `:persistent_term`, so callers (the
-adapter guard, the panel) never wait on the GenServer while an apply is
-stopping rqbit; `Manager.await_applied/1` is the call that does wait, for
-tests and for callers that need the result of a save.
-
-Auto-enable (`enabled` unset) is on for a new install (`rqbit` on the `PATH`,
-no download client of any kind), which the manager records as
-`<state_dir>/enabled` so it stays on once the user adds clients, until the
-setting says off. An explicit db or env value always beats it. The client never
-runs beside another client named `Built-in`, since clients are looked up by
-name. `ClientRemoval` and the other config builders must carry
-`connection_settings`, or `BuiltIn.managed?/1` reads the built-in client as
-unmanaged and the guard below is skipped.
-
-**File selection.** When `WantedFiles` (see "Wanted files and early import"
-below) leaves files out before the add, it records the policy's final `auto`
-entry so nothing re-selects what it skipped. Otherwise (it kept every file,
-or the listing failed or timed out) `BuiltIn.FileSelectionPolicy` deselects
-the junk after the add. It (run by `BuiltIn.Policies`
-for rows that are in the client and downloading, paused, checking or queued)
-deselects junk once per torrent, as soon as the file list is known (a magnet
-has none until its metadata resolves; an empty list waits, and so does a
-`checking` torrent). `Downloads.FileSelection.keep/1` keeps the files the
-importer would take (a video extension that is not a sample, trailer or extra)
-and subtitles, and keeps everything when nothing qualifies. The result goes to
-the client through the adapter's `set_file_selection` (rqbit's file selection
-endpoint) and is recorded in `metadata["file_selection"]`: `auto` with a
-`skipped` count (also 0), `auto_pending` with `attempts` after a failure, and
-`auto_failed` after the third. `auto`, `manual` and `auto_failed` are final,
-and an imported row is never touched. The Downloads drawer's Files panel
-(`MydiaWeb.DownloadsLive.FilesPanel`, backed by `Downloads.TorrentFiles`) is
-the manual side: a checklist the operator edits until the download is
-imported, saved with the `manual` stamp so the automatic pass never overrides
-it. At least one video file must stay selected. The save reads `imported_at`
-from the database, not the drawer's copy. The policy's final check of the
-stored entry, its client write and its stamp, and the save's client write and
-stamp, each run under `TorrentFiles.with_selection_lock/2` (a per-download
-`:global` lock on this node, never taken inside a database transaction), so a
-save cannot land between the policy's check and its write.
-
-**Speed limits.** `download_limit_kib` and `upload_limit_kib` (blank for
-unlimited, otherwise 16 KiB/s or more) reach rqbit as its
-`--ratelimit-download`/`--ratelimit-upload` flags (`BuiltIn.Engine.args/4`).
-They are part of `BuiltIn.Config.restart_key/1`, so a change restarts the
-engine. The seeding fields are not: Mydia's policies read them from the
-runtime entry, and a seeding-only save never restarts rqbit.
-
-**Seeding env vars.** `MYDIA_TORRENT_SEED_RATIO`, `MYDIA_TORRENT_SEED_TIME`
-and `MYDIA_TORRENT_SEED_GOAL_ACTION` map to the three fields through the usual
-overlay (`Config.Env.BuiltInTorrentEnv`), as `MYDIA_TORRENT_DOWNLOAD_LIMIT`
-and `MYDIA_TORRENT_UPLOAD_LIMIT` do for the limits; an env value wins and
-makes the form field read-only.
-
-**Child environment.** rqbit is spawned with Mydia's secrets unset
-(`BuiltIn.Config.child_env_unset/1`).
-
-**Runtime injection.** `Mydia.Settings.RuntimeConfig.get_runtime_download_clients/0`
-appends `BuiltIn.client_configs/0` to the clients from env and YAML, so the
-built-in client is a synthetic `rqbit` row that exists only at runtime. Its
-connection settings carry `"managed" => true`.
-
-**Managed guard.** `Mydia.Downloads.Client.Rqbit` wraps every call in
-`BuiltIn.guard/1` when the config is managed. A stopped or crashed engine
-returns `{:error, reason}` with a named reason
-instead of a connection error to loopback, so a grab fails with the cause and
-`ClientHealth` shows it. Unmanaged rqbit configs skip the guard.
-
-**State.** The engine's state, the listen port and the config
-warnings live in `BuiltIn.Status`, which broadcasts every change for the admin
-panel.
 
 ## Wanted files and early import (rqbit)
 
@@ -258,20 +123,11 @@ adds with `only_files`. A selection that keeps everything (`only_files: nil`)
 still adds with every listed index, so rqbit widens an older, narrower
 selection on a torrent it already manages. Clients without
 `list_torrent_files/2`, and a failed listing, add with no selection.
-Junk is what `FileSelection.importable?/1` and `subtitle?/1` say it is, the
-same rules `FileSelectionPolicy` applies, so the two never disagree on a
-sample or an `.nfo`; `WantedFiles` adds the episode rules (skip an owned
+Junk is what `FileSelection.importable?/1` and `subtitle?/1` say it is;
+`WantedFiles` adds the episode rules (skip an owned
 episode the search did not target, keep anything it cannot match). The
 selection is recorded in the download's metadata:
 
-- `"file_selection"`: `%{"source" => "auto", "skipped" => n}`, `n` (1 or
-  more) the files left out, written only when the selection left files out
-  (`only_files` set). It is `FileSelectionPolicy`'s final entry, so the
-  policy leaves the torrent alone; a manual selection from the Files panel
-  replaces it with `manual` as usual. A selection that keeps everything
-  (including the every-video-owned fallback) writes no entry, and neither
-  does a failed listing (which records none of these keys), so the policy
-  deselects junk after the add.
 - `"selected_files"`: indices of the files kept.
 - `"file_episodes"`: file index (a string) to the single episode id a kept
   video parsed to. Multi-episode and unmatched files have no entry.

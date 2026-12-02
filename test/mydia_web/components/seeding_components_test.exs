@@ -78,7 +78,7 @@ defmodule MydiaWeb.SeedingComponentsTest do
     @private_unknown %{
       indexer: "Velvet Lantern",
       status: "seeding",
-      download_client: Mydia.Downloads.BuiltIn.name(),
+      download_client: "rqbit",
       metadata: %{"tracker_terms" => %{"private" => true}},
       ratio: 5.0,
       seeding_time: 10_000_000,
@@ -88,7 +88,7 @@ defmodule MydiaWeb.SeedingComponentsTest do
     @mixed %{
       indexer: "Velvet Lantern",
       status: "seeding",
-      download_client: Mydia.Downloads.BuiltIn.name(),
+      download_client: "rqbit",
       metadata: %{
         "tracker_terms" => %{"minimum_ratio" => 1.0, "minimum_seed_time" => 72 * 3600}
       },

@@ -7,10 +7,7 @@ defmodule MydiaWeb.AdminDownloadClientsLive.Index do
   alias Mydia.Downloads.ClientHealth
 
   alias Mydia.Logger, as: MydiaLogger
-  alias MydiaWeb.AdminDownloadClientsLive.BuiltInEvents
   alias MydiaWeb.OperationErrors
-
-  @built_in_events BuiltInEvents.events()
 
   @impl true
   def mount(_params, _session, socket) do
@@ -19,7 +16,6 @@ defmodule MydiaWeb.AdminDownloadClientsLive.Index do
      |> assign(:page_title, gettext("Configuration - Download Clients"))
      |> assign(:pending_delete_download_client, nil)
      |> assign(:pending_delete_download_count, 0)
-     |> BuiltInEvents.mount()
      |> load_data()}
   end
 
@@ -28,45 +24,7 @@ defmodule MydiaWeb.AdminDownloadClientsLive.Index do
     {:noreply, socket}
   end
 
-  @impl true
-  def handle_info({:built_in_status, status}, socket),
-    do: {:noreply, BuiltInEvents.put_status(socket, status)}
-
-  @impl true
-  def handle_async(:built_in_applied, _result, socket),
-    do: {:noreply, BuiltInEvents.refresh(socket)}
-
-  ## Built-in client settings
-
-  @impl true
-  def handle_event(event, params, socket) when event in @built_in_events,
-    do: {:noreply, BuiltInEvents.handle_event(event, params, socket)}
-
   ## Download Client Events
-
-  @impl true
-  def handle_event("restart_built_in", _params, socket) do
-    # Engine.restart/1 only acts on a crashed engine. The button shows for a
-    # crash only, but the engine may have left it before the click arrived.
-    try do
-      case Mydia.Downloads.BuiltIn.Engine.restart() do
-        :ok ->
-          {:noreply, put_flash(socket, :info, gettext("Restarting the built-in torrent client"))}
-
-        {:error, :not_crashed} ->
-          {:noreply,
-           put_flash(
-             socket,
-             :error,
-             gettext("The built-in torrent client has not crashed, so it was not restarted")
-           )}
-      end
-    catch
-      :exit, _ ->
-        {:noreply,
-         put_flash(socket, :error, gettext("The built-in torrent client is not running"))}
-    end
-  end
 
   @impl true
   def handle_event("new_download_client", _params, socket) do

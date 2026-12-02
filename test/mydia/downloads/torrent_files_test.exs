@@ -2,12 +2,14 @@ defmodule Mydia.Downloads.TorrentFilesTest do
   use Mydia.DataCase, async: false
 
   import Mydia.DownloadsFixtures
+  import Mydia.SettingsFixtures
 
   alias Mydia.Downloads
-  alias Mydia.Downloads.BuiltIn
   alias Mydia.Downloads.Client.Registry
   alias Mydia.Downloads.Structs.{EnrichedDownload, TorrentFile}
   alias Mydia.Downloads.TorrentFiles
+
+  @client "rqbit"
 
   defmodule StubAdapter do
     @behaviour Mydia.Downloads.Client
@@ -47,14 +49,9 @@ defmodule Mydia.Downloads.TorrentFilesTest do
     previous = Registry.lookup(:rqbit)
     Registry.register(:rqbit, StubAdapter)
 
-    BuiltIn.put_runtime(%BuiltIn.Runtime{
-      api_port: 3030,
-      credentials: {"mydia", "s3cret"},
-      config: struct!(BuiltIn.Config, [])
-    })
+    download_client_config_fixture(%{name: @client, type: "rqbit", port: 3030})
 
     on_exit(fn ->
-      BuiltIn.clear_runtime()
       StubAdapter.cleanup()
       if previous, do: Registry.register(:rqbit, previous), else: Registry.unregister(:rqbit)
     end)
@@ -63,7 +60,7 @@ defmodule Mydia.Downloads.TorrentFilesTest do
   end
 
   defp row(attrs \\ %{}) do
-    download = download_fixture(%{download_client: BuiltIn.name()})
+    download = download_fixture(%{download_client: @client})
 
     struct!(
       EnrichedDownload,

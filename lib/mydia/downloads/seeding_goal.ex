@@ -14,8 +14,8 @@ defmodule Mydia.Downloads.SeedingGoal do
   - Private with no known ratio or seed time: never met. Keeping a file is
     the safe wrong answer; the operator can still remove it by hand.
 
-  Built-in client downloads are also held to the operator's seeding target
-  (`Mydia.Downloads.BuiltIn.seeding_target/0`). The goal is a conjunction:
+  A caller may also pass an operator seeding target (`opts[:target]`). The
+  goal is then a conjunction:
   the tracker terms above must be met and, separately, the target (by either
   its ratio or its seed time). Neither can lower the other, and a target can
   never release a private torrent whose rules are unknown. `goal_applies?/2`
@@ -24,11 +24,10 @@ defmodule Mydia.Downloads.SeedingGoal do
   `target_*` the operator's target.
 
   `Mydia.Downloads.ClientRemoval.terms_met?/2` applies this before automatic
-  removal, `Mydia.Downloads.BuiltIn.SeedingPolicy` before pausing, and the
-  Downloads page shows `for_download/2`.
+  removal, and the Downloads page shows `for_download/2`.
   """
 
-  alias Mydia.Downloads.{BuiltIn, ObservedSeedTime}
+  alias Mydia.Downloads.ObservedSeedTime
   alias Mydia.Indexers.Structs.TrackerTerms
 
   @type t :: %__MODULE__{
@@ -71,9 +70,7 @@ defmodule Mydia.Downloads.SeedingGoal do
 
   @doc """
   True when the download has a seeding goal: its frozen tracker terms ask it
-  to keep seeding (`applies?/1`), or it belongs to the built-in client and
-  the operator set a seeding target. The target is `opts[:target]` when
-  given, else the client's own.
+  to keep seeding (`applies?/1`), or `opts[:target]` is a seeding target.
   """
   @spec goal_applies?(map(), keyword()) :: boolean()
   def goal_applies?(download, opts \\ []) do
@@ -86,8 +83,8 @@ defmodule Mydia.Downloads.SeedingGoal do
 
   - the tracker terms, under `met?/3` (met when they ask for nothing, never
     when the tracker is private with no known minimum), and
-  - the operator's seeding target, for built-in client downloads that have
-    one: met when either its ratio or its seed time is reached.
+  - the operator's seeding target (`opts[:target]`), when given: met when
+    either its ratio or its seed time is reached.
 
   So a tracker minimum never lowers the operator target, and the operator
   target never lowers a tracker minimum. Options as in `goal_applies?/2`,
@@ -123,15 +120,12 @@ defmodule Mydia.Downloads.SeedingGoal do
   defp target_met?(%{ratio: required_ratio, seed_time: required_time}, ratio, seeding_time),
     do: reached?(ratio, required_ratio) or reached?(seeding_time, required_time)
 
-  # Only the built-in client's downloads are held to the operator target;
-  # `opts[:target]` replaces the runtime lookup (callers that already read it).
-  # A target asking for nothing is no target.
-  defp target(download, opts) do
-    if Map.get(download, :download_client) == BuiltIn.name() do
-      case Keyword.get_lazy(opts, :target, &BuiltIn.seeding_target/0) do
-        %{ratio: nil, seed_time: nil} -> nil
-        target -> target
-      end
+  # The operator target comes only from `opts[:target]`. A target asking for
+  # nothing is no target.
+  defp target(_download, opts) do
+    case Keyword.get(opts, :target) do
+      %{ratio: nil, seed_time: nil} -> nil
+      target -> target
     end
   end
 
@@ -205,7 +199,7 @@ defmodule Mydia.Downloads.SeedingGoal do
   `met?` is `goal_met?/4`. `required_ratio` and `required_seed_time` are the
   tracker's minimums (nil when it states none, as for a private tracker with
   unknown rules); `target_ratio` and `target_seed_time` are the operator's
-  target for a built-in row (nil when there is none). They are never merged.
+  target (nil when there is none). They are never merged.
   `target_met?` is the operator target alone (true when there is none), so a
   pending tracker minimum never reads as an unmet target. `seeding_time`
   includes the wall-clock fallback the tracker terms accept;

@@ -3,14 +3,6 @@
     <:actions>
       <MydiaWeb.AdminDownloadClientsLive.Components.header_actions />
     </:actions>
-    <MydiaWeb.AdminDownloadClientsLive.BuiltInComponents.built_in_panel
-      running?={@built_in?}
-      status={@built_in_status}
-      priority={@built_in_priority}
-      display={@time_display}
-      off_reason={@built_in_off_reason}
-      enable_locked?={@built_in_enable_locked?}
-    />
     <MydiaWeb.AdminDownloadClientsLive.Components.download_clients_tab
       download_clients={@download_clients}
       client_health={@client_health}
@@ -23,14 +15,6 @@
         download_client_mode={@download_client_mode}
         testing_download_client_connection={assigns[:testing_download_client_connection] || false}
         editing_download_client={assigns[:editing_download_client]}
-      />
-    <% end %>
-
-    <%= if assigns[:show_built_in_settings] do %>
-      <MydiaWeb.AdminDownloadClientsLive.BuiltInFormComponents.built_in_settings_modal
-        form={@built_in_form}
-        sources={@built_in_sources}
-        confirm={@built_in_confirm}
       />
     <% end %>
 

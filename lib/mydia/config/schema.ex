@@ -55,7 +55,6 @@ defmodule Mydia.Config.Schema do
           logging: __MODULE__.Logging.t() | nil,
           oban: __MODULE__.Oban.t() | nil,
           proxy: __MODULE__.Proxy.t() | nil,
-          built_in_torrent: __MODULE__.BuiltInTorrent.t() | nil,
           download_clients: [__MODULE__.DownloadClient.t()],
           indexers: [__MODULE__.Indexer.t()],
           media_servers: [__MODULE__.MediaServer.t()],
@@ -178,7 +177,6 @@ defmodule Mydia.Config.Schema do
     embeds_one :oban, Mydia.Config.Schema.Oban, on_replace: :update
 
     embeds_one :proxy, Mydia.Config.Schema.Proxy, on_replace: :update
-    embeds_one :built_in_torrent, Mydia.Config.Schema.BuiltInTorrent, on_replace: :update
     embeds_one :ui, Mydia.Config.Schema.Ui, on_replace: :update
 
     embeds_many :download_clients, DownloadClient, on_replace: :delete, primary_key: false do
@@ -295,7 +293,6 @@ defmodule Mydia.Config.Schema do
     |> cast_embed(:logging)
     |> cast_embed(:oban)
     |> cast_embed(:proxy)
-    |> cast_embed(:built_in_torrent)
     |> cast_embed(:download_clients, with: &DownloadClientChangeset.changeset/2)
     |> cast_embed(:indexers, with: &indexer_changeset/2)
     |> cast_embed(:subtitle_providers, with: &subtitle_provider_changeset/2)
@@ -658,8 +655,7 @@ defmodule Mydia.Config.Schema do
       upgrades: %__MODULE__.Upgrades{},
       logging: %__MODULE__.Logging{},
       oban: %__MODULE__.Oban{},
-      proxy: %__MODULE__.Proxy{},
-      built_in_torrent: %__MODULE__.BuiltInTorrent{}
+      proxy: %__MODULE__.Proxy{}
     }
 
     # Run through changeset to apply defaults from field definitions

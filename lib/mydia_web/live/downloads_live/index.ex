@@ -73,7 +73,6 @@ defmodule MydiaWeb.DownloadsLive.Index do
     {:ok,
      socket
      |> assign(:page_title, gettext("Downloads"))
-     |> MydiaWeb.DownloadsLive.BuiltInDisk.mount()
      |> assign(:active_tab, :downloads)
      |> assign(:view, :active)
      |> assign(:sort_by, @default_sort)

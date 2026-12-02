@@ -203,14 +203,12 @@ defmodule Mydia.Downloads.SeedingGoalTest do
   describe "goal_applies?/2" do
     @target %{ratio: 1.0, seed_time: nil}
 
-    test "applies the target only to the built-in client" do
-      built_in = %{metadata: %{}, download_client: Mydia.Downloads.BuiltIn.name()}
-      other = %{metadata: %{}, download_client: "qBit"}
+    test "applies a given target" do
+      row = %{metadata: %{}, download_client: "rqbit"}
 
-      assert SeedingGoal.goal_applies?(built_in, target: @target)
-      refute SeedingGoal.goal_applies?(other, target: @target)
-      refute SeedingGoal.goal_applies?(built_in, target: nil)
-      refute SeedingGoal.goal_applies?(built_in, target: %{ratio: nil, seed_time: nil})
+      assert SeedingGoal.goal_applies?(row, target: @target)
+      refute SeedingGoal.goal_applies?(row, target: nil)
+      refute SeedingGoal.goal_applies?(row, target: %{ratio: nil, seed_time: nil})
     end
 
     test "tracker terms apply on any client" do
@@ -220,11 +218,11 @@ defmodule Mydia.Downloads.SeedingGoalTest do
   end
 
   describe "goal_met?/4" do
-    @built_in Mydia.Downloads.BuiltIn.name()
+    @client "rqbit"
 
     defp built_in_row(tracker_terms) do
       metadata = if tracker_terms, do: %{"tracker_terms" => tracker_terms}, else: %{}
-      %{metadata: metadata, download_client: @built_in}
+      %{metadata: metadata, download_client: @client}
     end
 
     test "ratio 0.0 is a real target" do
@@ -286,18 +284,13 @@ defmodule Mydia.Downloads.SeedingGoalTest do
       row = built_in_row(%{"minimum_seed_time" => 3600})
       assert SeedingGoal.goal_met?(row, 0.0, 3 * @day, target: nil)
     end
-
-    test "other clients ignore the operator target" do
-      row = %{metadata: %{}, download_client: "qBit"}
-      assert SeedingGoal.goal_met?(row, 0.0, 0, target: %{ratio: 5.0, seed_time: nil})
-    end
   end
 
   describe "for_download/2 with the operator target" do
     test "a private row with unknown terms is never met under a target" do
       row = %{
         metadata: %{"tracker_terms" => %{"private" => true}},
-        download_client: Mydia.Downloads.BuiltIn.name(),
+        download_client: "rqbit",
         status: "seeding",
         ratio: 5.0,
         seeding_time: 10_000_000,
@@ -320,7 +313,7 @@ defmodule Mydia.Downloads.SeedingGoalTest do
         metadata: %{
           "tracker_terms" => %{"minimum_ratio" => 1.0, "minimum_seed_time" => 72 * 3600}
         },
-        download_client: Mydia.Downloads.BuiltIn.name(),
+        download_client: "rqbit",
         status: "seeding",
         ratio: 1.1,
         seeding_time: 80 * 3600,
@@ -348,7 +341,7 @@ defmodule Mydia.Downloads.SeedingGoalTest do
 
       row = %{
         metadata: %{},
-        download_client: Mydia.Downloads.BuiltIn.name(),
+        download_client: "rqbit",
         status: "seeding",
         ratio: 0.1,
         seeding_time: nil,
@@ -377,7 +370,7 @@ defmodule Mydia.Downloads.SeedingGoalTest do
     test "target_met? reports the operator target apart from the tracker terms" do
       row = %{
         metadata: %{"tracker_terms" => %{"minimum_ratio" => 3.0}},
-        download_client: Mydia.Downloads.BuiltIn.name(),
+        download_client: "rqbit",
         status: "seeding",
         ratio: 1.2,
         seeding_time: 60,
@@ -398,7 +391,7 @@ defmodule Mydia.Downloads.SeedingGoalTest do
     test "a built-in row with no tracker terms carries the target" do
       row = %{
         metadata: %{},
-        download_client: Mydia.Downloads.BuiltIn.name(),
+        download_client: "rqbit",
         status: "seeding",
         ratio: 0.4,
         seeding_time: 10,

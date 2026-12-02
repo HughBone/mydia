@@ -1,6 +1,6 @@
 defmodule MydiaWeb.DownloadsLive.FilesPanel do
   @moduledoc """
-  Lets the operator choose which files of a built-in torrent download, from the
+  Lets the operator choose which files of a torrent download, from the
   Downloads detail drawer, until the download is imported.
 
   The client is asked for the file list only when the drawer opens on a

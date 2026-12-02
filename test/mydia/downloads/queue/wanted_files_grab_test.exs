@@ -81,7 +81,7 @@ defmodule Mydia.Downloads.Queue.WantedFilesGrabTest do
       assert reloaded.metadata["season_pack"] == true
       assert reloaded.metadata["indexer"] == "Velvet Lantern"
       # FileSelectionPolicy reads this as decided and leaves the torrent alone.
-      assert reloaded.metadata["file_selection"] == %{"source" => "auto", "skipped" => 4}
+      refute Map.has_key?(reloaded.metadata, "file_selection")
     end
 
     # The add still names every file, so rqbit widens an older, narrower
@@ -132,7 +132,7 @@ defmodule Mydia.Downloads.Queue.WantedFilesGrabTest do
       assert reloaded.download_client_id == @hash
       assert reloaded.metadata["selected_files"] == [4, 5, 6, 7, 8, 9]
       assert reloaded.metadata["file_episodes"]["5"] == Enum.at(ctx.eps, 5).id
-      assert reloaded.metadata["file_selection"] == %{"source" => "auto", "skipped" => 4}
+      refute Map.has_key?(reloaded.metadata, "file_selection")
       assert reloaded.metadata["season_pack"] == true
       assert reloaded.metadata["indexer"] == "Velvet Lantern"
     end

@@ -77,9 +77,9 @@ defmodule Mydia.Settings.ConfigSetting do
     :feedback,
     :general,
     :proxy,
+    # Retired categories, from removed features (FlareSolverr, the player and
+    # the built-in torrent client). Kept so existing rows still load.
     :built_in_torrent,
-    # Retired categories, from removed features (FlareSolverr and the player).
-    # Kept so existing rows still load.
     :flaresolverr,
     :streaming,
     :remote_access

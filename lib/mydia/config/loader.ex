@@ -226,7 +226,6 @@ defmodule Mydia.Config.Loader do
       logging: load_logging_env(),
       oban: load_oban_env(),
       proxy: Mydia.Config.Env.ProxyEnv.load(),
-      built_in_torrent: Mydia.Config.Env.BuiltInTorrentEnv.load(),
       download_clients: Mydia.Config.Loader.DownloadClientEnv.load(),
       indexers: load_indexers_env(),
       media_servers: load_media_servers_env(),

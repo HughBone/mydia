@@ -173,11 +173,11 @@ defmodule Mydia.Downloads.WantedFilesTest do
     assert meta["selected_files"] == [4, 5, 6, 7, 8, 9]
     assert meta["file_episodes"]["4"] == Enum.at(ids, 4)
     assert length(meta["skipped_owned_episode_ids"]) == 4
-    assert meta["file_selection"] == %{"source" => "auto", "skipped" => 4}
+    refute Map.has_key?(meta, "file_selection")
     assert WantedFiles.to_metadata(nil) == %{}
   end
 
-  test "to_metadata/1 of a keep-everything selection leaves file_selection to the policy", %{
+  test "to_metadata/1 of a keep-everything selection records no file_selection", %{
     show: show,
     ids: ids
   } do

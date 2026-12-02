@@ -335,10 +335,20 @@ defmodule Mydia.Library.MetadataEnricher do
 
   # The create path. Everything the provider owns, plus the monitoring default
   # for an item that has no operator decision yet because it does not exist yet.
+  #
+  # Items created here come from importing existing files, so they arrive
+  # unmonitored: the item itself, every season (episodes inherit the item via
+  # `Media.should_monitor_new_episode?/2`, which returns false for an
+  # unmonitored item) and seasons that do not exist yet (`monitor_new_seasons`).
   defp build_media_item_attrs(metadata, media_type, match_result) do
-    metadata
-    |> build_metadata_attrs(media_type, match_result)
-    |> Map.put(:monitored, true)
+    attrs =
+      metadata
+      |> build_metadata_attrs(media_type, match_result)
+      |> Map.put(:monitored, false)
+
+    if media_type == :tv_show,
+      do: Map.put(attrs, :monitor_new_seasons, :none),
+      else: attrs
   end
 
   # The update path. Strictly the fields the metadata provider owns.

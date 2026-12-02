@@ -450,6 +450,8 @@
       }
       min_seeders={@min_seeders}
       sort_by={@sort_by}
+      manual_add={@manual_add}
+      manual_add_upload={@uploads.torrent_file}
     />
   <% end %>
   <%!-- After the manual search modal so it stacks on top when opened from the
@@ -498,7 +500,7 @@
   <%= if @show_trailer_modal do %>
     <% videos = trailer_videos(@media_item) %>
     <%= if videos != [] do %>
-      <Modals.trailer_modal videos={videos} />
+      <MydiaWeb.TrailerComponents.trailer_modal videos={videos} />
     <% end %>
   <% end %>
   <%= if @show_quality_profile_modal do %>

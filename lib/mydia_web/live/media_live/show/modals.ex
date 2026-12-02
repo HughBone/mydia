@@ -7,7 +7,6 @@ defmodule MydiaWeb.MediaLive.Show.Modals do
   use MydiaWeb, :verified_routes
   import MydiaWeb.CoreComponents
   import MydiaWeb.IndexerComponents
-  import MydiaWeb.TrailerComponents
   import MydiaWeb.DateTimeFormat, only: [format: 3]
 
   # Import the formatting and search helper functions
@@ -19,6 +18,7 @@ defmodule MydiaWeb.MediaLive.Show.Modals do
   alias Mydia.Library.Hdr
   alias Mydia.Media.DiskRemoval.Preview
   alias MydiaWeb.MediaLive.Show.ManualSearchFilters
+  alias MydiaWeb.MediaLive.Show.ManualAddComponents
 
   @doc """
   Delete confirmation modal for removing a media item.
@@ -786,6 +786,12 @@ defmodule MydiaWeb.MediaLive.Show.Modals do
   attr :min_seeders, :integer, default: 0
   attr :sort_by, :atom, required: true
 
+  attr :manual_add, MydiaWeb.MediaLive.Show.ManualAdd,
+    default: %MydiaWeb.MediaLive.Show.ManualAdd{}
+
+  # The `:torrent_file` upload; without it the "Add your own" panel never opens.
+  attr :manual_add_upload, Phoenix.LiveView.UploadConfig, default: nil
+
   def manual_search_modal(assigns) do
     # Calculate media_type for profile scoring
     media_type =
@@ -842,6 +848,7 @@ defmodule MydiaWeb.MediaLive.Show.Modals do
               </p>
             <% end %>
           </div>
+          <ManualAddComponents.manual_add_toggle manual_add={@manual_add} />
           <ManualSearchFilters.sort_menu sort_by={@sort_by} class="lg:hidden" />
           <button
             type="button"
@@ -852,6 +859,13 @@ defmodule MydiaWeb.MediaLive.Show.Modals do
             <.icon name="hero-x-mark" class="w-5 h-5" />
           </button>
         </div>
+        <ManualAddComponents.manual_add_panel
+          :if={@manual_add.open? && @manual_add_upload}
+          manual_add={@manual_add}
+          upload={@manual_add_upload}
+          context={@manual_search_context}
+          media_item={@media_item}
+        />
         <div class="shrink-0 space-y-1 border-b border-base-300 px-3 py-2 sm:px-4">
           <%!-- Search Query Display --%>
           <div class="flex items-center gap-2 text-sm">
@@ -1125,37 +1139,6 @@ defmodule MydiaWeb.MediaLive.Show.Modals do
         </.form>
       </div>
       <div class="modal-backdrop" phx-click="hide_category_modal"></div>
-    </div>
-    """
-  end
-
-  @doc """
-  Trailer modal for the item's YouTube trailers.
-
-  Takes the list of videos: the player plays the first and falls back to the
-  next when YouTube refuses it (see `MydiaWeb.TrailerComponents`).
-  """
-  attr :videos, :list, required: true
-
-  def trailer_modal(assigns) do
-    ~H"""
-    <div class="modal modal-open">
-      <div class="modal-box max-w-4xl p-0 overflow-hidden relative bg-black">
-        <button
-          type="button"
-          phx-click="hide_trailer_modal"
-          class="btn btn-circle btn-sm absolute top-2 right-2 z-10 bg-black/50 border-0 hover:bg-black/70"
-        >
-          <.icon name="hero-x-mark" class="w-5 h-5 text-white" />
-        </button>
-        <.trailer_player
-          id="media-trailer-player"
-          videos={@videos}
-          autoplay
-          button_class="[&.btn-ghost]:text-white/80 [&.btn-ghost]:hover:bg-white/10 [&.btn-ghost]:hover:text-white"
-        />
-      </div>
-      <div class="modal-backdrop bg-black/80" phx-click="hide_trailer_modal"></div>
     </div>
     """
   end

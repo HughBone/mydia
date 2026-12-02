@@ -442,8 +442,7 @@ defmodule Mydia.Indexers.SearchResultTest do
     # pulled from the stream. This pins that the decorated value is still a
     # real SearchResult, not a plain map, and that every flag mark_result/3
     # can write is readable afterwards, both for a full state map and for a
-    # partial one (as handle_grab_completed/handle_grab_failed/
-    # handle_grab_duplicate each send).
+    # partial one (as handle_grab_event/2 sends for each grab outcome).
     test "merging accumulated grab state keeps it a SearchResult with readable flags" do
       result = search_result([])
 

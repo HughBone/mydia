@@ -13,7 +13,14 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
   alias Mydia.Indexers.Structs.SearchResultMetadata
   alias MydiaWeb.Live.Authorization
   alias MydiaWeb.Live.SearchResultRef
-  alias MydiaWeb.MediaLive.Show.{ExistingFiles, Helpers, TrackerLimitNote}
+
+  alias MydiaWeb.MediaLive.Show.{
+    ExistingFiles,
+    Helpers,
+    ManualAdd,
+    ManualAddEvents,
+    TrackerLimitNote
+  }
 
   import MydiaWeb.MediaLive.Show.SearchHelpers
   import MydiaWeb.MediaLive.Show.Helpers, only: [maybe_add_opt: 3]
@@ -71,6 +78,8 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
     # Trackers at their daily grab cap, refreshed with :manual_search_blocking;
     # see TrackerLimitNote.
     |> assign(:grab_caps, %{})
+    |> assign(:manual_add, %ManualAdd{})
+    |> ManualAddEvents.allow_upload()
   end
 
   def manual_search(_params, socket) do
@@ -331,6 +340,8 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
      )}
   end
 
+  defdelegate handle_manual_add(action, params, socket), to: ManualAddEvents, as: :handle_event
+
   def close_manual_search_modal(_params, socket) do
     {:noreply, reset_search_modal(socket)}
   end
@@ -484,6 +495,7 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
 
   defp reset_search_modal(socket) do
     socket
+    |> ManualAddEvents.reset()
     |> assign(:show_manual_search_modal, false)
     |> assign(:manual_search_query, "")
     |> assign(:manual_search_context, nil)
@@ -548,12 +560,42 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
   end
 
   # Grabs the result as the indexer returned it, so the Download keeps its
-  # protocol, guid and tracker terms. Only `metadata` is replaced, as before:
-  # a season search tags the grab as that season's pack.
+  # protocol, guid and tracker terms.
   defp grab_search_result(
          %SearchResult{download_url: download_url, title: title} = result,
          socket
        ) do
+    case grab_release(result, socket) do
+      {:ok, download} ->
+        {:noreply,
+         socket
+         |> assign(:download_error, nil)
+         |> assign(:grab_rows, Map.put(socket.assigns.grab_rows, download.id, download_url))
+         |> mark_result(download_url, %{
+           downloading: true,
+           downloaded: false,
+           grab_failed: nil,
+           duplicate: false
+         })
+         |> maybe_close_after_grab(title)}
+
+      {:error, _reason} ->
+        {:noreply,
+         assign(
+           socket,
+           :download_error,
+           gettext("Could not start download for \"%{title}\"", title: title)
+         )}
+    end
+  end
+
+  @doc """
+  Starts an async grab of `result` for the dialog's target (the media item,
+  an episode, or a season pack). Only `metadata` is replaced: a season search
+  tags the grab as that season's pack. `extra_opts` go to
+  `Downloads.grab_async/2` (e.g. `:torrent_file` for an uploaded torrent).
+  """
+  def grab_release(%SearchResult{} = result, socket, extra_opts \\ []) do
     media_item = socket.assigns.media_item
 
     {episode_id, metadata} =
@@ -576,41 +618,25 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
       [manual: true]
       |> maybe_add_opt(:media_item_id, media_item.id)
       |> maybe_add_opt(:episode_id, episode_id)
+      |> Keyword.merge(extra_opts)
 
-    case Downloads.grab_async(%{result | metadata: metadata}, opts) do
-      {:ok, download} ->
-        socket =
-          socket
-          |> assign(:download_error, nil)
-          |> assign(:grab_rows, Map.put(socket.assigns.grab_rows, download.id, download_url))
-          |> mark_result(download_url, %{
-            downloading: true,
-            downloaded: false,
-            grab_failed: nil,
-            duplicate: false
-          })
+    Downloads.grab_async(%{result | metadata: metadata}, opts)
+  end
 
-        socket =
-          if socket.assigns.close_after_grab do
-            socket
-            |> reset_search_modal()
-            |> put_flash(
-              :info,
-              gettext("Grabbing \"%{title}\" — progress will appear on this page", title: title)
-            )
-          else
-            socket
-          end
-
-        {:noreply, socket}
-
-      {:error, _changeset} ->
-        {:noreply,
-         assign(
-           socket,
-           :download_error,
-           gettext("Could not start download for \"%{title}\"", title: title)
-         )}
+  @doc """
+  Closes the dialog with a flash when the user asked for it to close after a
+  grab; otherwise returns the socket unchanged.
+  """
+  def maybe_close_after_grab(socket, title) do
+    if socket.assigns.close_after_grab do
+      socket
+      |> reset_search_modal()
+      |> put_flash(
+        :info,
+        gettext("Grabbing \"%{title}\" — progress will appear on this page", title: title)
+      )
+    else
+      socket
     end
   end
 
@@ -744,26 +770,19 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
   # Mydia.Downloads.Grabber). Row lookup is a no-op when the modal is closed.
 
   # Caps refresh first, so the re-streamed row shows a cap this grab reached.
-  def handle_grab_completed(%{download_id: id}, socket) do
+  def handle_grab_event({event, %{download_id: id} = payload}, socket) do
+    {status, row_state} = grab_outcome(event, payload)
+
     {:noreply,
      socket
      |> assign_manual_search_blocking()
-     |> mark_grab_row(id, %{downloading: false, downloaded: true})}
+     |> ManualAddEvents.track_outcome(id, status, row_state[:grab_failed])
+     |> mark_grab_row(id, Map.put(row_state, :downloading, false))}
   end
 
-  def handle_grab_failed(%{download_id: id, reason: reason}, socket) do
-    {:noreply,
-     socket
-     |> assign_manual_search_blocking()
-     |> mark_grab_row(id, %{downloading: false, grab_failed: reason})}
-  end
-
-  def handle_grab_duplicate(%{download_id: id}, socket) do
-    {:noreply,
-     socket
-     |> assign_manual_search_blocking()
-     |> mark_grab_row(id, %{downloading: false, duplicate: true})}
-  end
+  defp grab_outcome(:grab_completed, _payload), do: {:sent, %{downloaded: true}}
+  defp grab_outcome(:grab_failed, %{reason: reason}), do: {:failed, %{grab_failed: reason}}
+  defp grab_outcome(:grab_duplicate, _payload), do: {:duplicate, %{duplicate: true}}
 
   # A grab another page started has no row here.
   defp mark_grab_row(socket, download_id, extra) do

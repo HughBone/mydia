@@ -840,7 +840,7 @@ defmodule MydiaWeb.MediaLive.ManualSearchStreamingTest do
   end
 
   # Same shape as the test above, but for the failure path
-  # (SearchEvents.handle_grab_failed/2), which is what
+  # (SearchEvents.handle_grab_event/2), which is what
   # Downloads.Grabber broadcasts when a grab can't be completed. This is the
   # runtime path behind the :grab_failed field declared on SearchResult
   # (lib/mydia/indexers/search_result.ex): the row is read back with

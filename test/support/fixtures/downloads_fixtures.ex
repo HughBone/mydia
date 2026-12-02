@@ -5,6 +5,15 @@ defmodule Mydia.DownloadsFixtures do
 
   import Mydia.MediaFixtures
 
+  @doc "A minimal single-file `.torrent` metainfo body."
+  def torrent_file_fixture do
+    info =
+      "d6:lengthi1000e4:name8:test.mkv12:piece lengthi16384e6:pieces20:" <>
+        String.duplicate("a", 20) <> "e"
+
+    "d4:info" <> info <> "e"
+  end
+
   @doc """
   Generate a download.
   """

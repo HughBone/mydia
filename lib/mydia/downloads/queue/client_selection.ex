@@ -20,6 +20,7 @@ defmodule Mydia.Downloads.Queue.ClientSelection do
   alias Mydia.Media.MediaItem
   alias Mydia.Downloads.Queue.Duplicates
   alias Mydia.Downloads.TorrentFetch
+  alias Mydia.Downloads.TorrentHash
   require Logger
 
   # Returns an Oban changeset, or nil when there is nothing sensible to search
@@ -132,8 +133,7 @@ defmodule Mydia.Downloads.Queue.ClientSelection do
 
     # First, prepare the torrent/nzb input (download file if needed)
     # Pass the indexer name for authentication
-    with {:ok, torrent_input_result} <-
-           TorrentFetch.prepare_torrent_input(search_result.download_url, search_result.indexer),
+    with {:ok, torrent_input_result} <- prepare_input(search_result, opts),
          :ok <- TorrentFetch.refuse_banned_info_hash(torrent_input_result, search_result, opts) do
       # Extract detected type from the downloaded content
       detected_type =
@@ -194,6 +194,19 @@ defmodule Mydia.Downloads.Queue.ClientSelection do
           {:ok, client_config, client_id, final_download_type, selection}
         end
       end
+    end
+  end
+
+  # A `.torrent` file the operator uploaded (`:torrent_file`, see
+  # Mydia.Downloads.ManualRelease) is sent as is; there is nothing to fetch.
+  # It gets the same tracker enrichment a fetched file gets.
+  defp prepare_input(search_result, opts) do
+    case Keyword.get(opts, :torrent_file) do
+      body when is_binary(body) ->
+        {:ok, {:file, TorrentHash.ensure_torrent_trackers(body), :torrent}}
+
+      nil ->
+        TorrentFetch.prepare_torrent_input(search_result.download_url, search_result.indexer)
     end
   end
 

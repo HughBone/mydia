@@ -439,6 +439,9 @@ defmodule MydiaWeb.MediaLive.Show do
   def handle_event("download_from_search", params, socket),
     do: SearchEvents.download_from_search(params, socket)
 
+  def handle_event("manual_add_" <> action, params, socket),
+    do: SearchEvents.handle_manual_add(action, params, socket)
+
   def handle_event("retry_indexer", %{"id" => indexer_id}, socket),
     do: SearchEvents.handle_retry_indexer(indexer_id, socket)
 
@@ -792,14 +795,9 @@ defmodule MydiaWeb.MediaLive.Show do
     end
   end
 
-  def handle_info({:grab_completed, payload}, socket),
-    do: SearchEvents.handle_grab_completed(payload, socket)
-
-  def handle_info({:grab_failed, payload}, socket),
-    do: SearchEvents.handle_grab_failed(payload, socket)
-
-  def handle_info({:grab_duplicate, payload}, socket),
-    do: SearchEvents.handle_grab_duplicate(payload, socket)
+  def handle_info({grab, _payload} = event, socket)
+      when grab in [:grab_completed, :grab_failed, :grab_duplicate],
+      do: SearchEvents.handle_grab_event(event, socket)
 
   def handle_info({:indexer_search_started, search_id, pending}, socket) do
     if search_id == socket.assigns.search_id do

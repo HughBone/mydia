@@ -161,10 +161,8 @@ defmodule MydiaWeb.AdminLibraryPathsLive.Components do
           <.row_actions>
             <.row_action
               id={"edit-library-path-#{@library_path.id}"}
-              icon="hero-pencil"
-              title={gettext("Edit")}
-              disabled={@runtime?}
-              disabled_reason={@runtime? && gettext("Cannot edit environment-configured libraries")}
+              icon={if @runtime?, do: "hero-eye", else: "hero-pencil"}
+              title={if @runtime?, do: gettext("View settings"), else: gettext("Edit")}
               phx-click="edit_library_path"
               phx-value-id={@library_path.id}
             />

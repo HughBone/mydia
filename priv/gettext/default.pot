@@ -14,7 +14,7 @@ msgstr ""
 
 #: lib/mydia_web/components/admin_list_components.ex:235
 #: lib/mydia_web/components/core_components.ex:332
-#: lib/mydia_web/live/admin_library_paths_live/components.ex:215
+#: lib/mydia_web/live/admin_library_paths_live/components.ex:213
 #: lib/mydia_web/live/search_live/index.html.heex:259
 #, elixir-autogen, elixir-format
 msgid "Actions"
@@ -129,8 +129,8 @@ msgstr ""
 #: lib/mydia_web/components/core_components.ex:754
 #: lib/mydia_web/components/layouts.ex:202
 #: lib/mydia_web/components/layouts.ex:513
-#: lib/mydia_web/live/admin_library_paths_live/components.ex:282
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:86
+#: lib/mydia_web/live/admin_library_paths_live/components.ex:280
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:101
 #: lib/mydia_web/live/media_live/index.ex:138
 #, elixir-autogen, elixir-format
 msgid "Anime"
@@ -167,7 +167,7 @@ msgstr ""
 #: lib/mydia_web/live/admin_import_lists_live/modal_components.ex:282
 #: lib/mydia_web/live/admin_indexers_live/modal_components.ex:336
 #: lib/mydia_web/live/admin_indexers_live/tracker_terms_components.ex:208
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:285
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:300
 #: lib/mydia_web/live/admin_media_servers_live/account_mapping_components.ex:100
 #: lib/mydia_web/live/admin_media_servers_live/media_server_modal_components.ex:190
 #: lib/mydia_web/live/admin_path_mappings_live/components.ex:164
@@ -352,8 +352,8 @@ msgstr ""
 #: lib/mydia_web/live/admin_import_lists_live/components.ex:182
 #: lib/mydia_web/live/admin_import_lists_live/index.ex:611
 #: lib/mydia_web/live/admin_import_lists_live/modal_components.ex:125
-#: lib/mydia_web/live/admin_library_paths_live/components.ex:281
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:84
+#: lib/mydia_web/live/admin_library_paths_live/components.ex:279
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:99
 #: lib/mydia_web/live/admin_users_live/modal_components.ex:447
 #: lib/mydia_web/live/calendar_live/index.html.heex:28
 #: lib/mydia_web/live/dashboard_live/index.html.heex:30
@@ -461,7 +461,7 @@ msgstr ""
 #: lib/mydia_web/live/admin_import_lists_live/components.ex:182
 #: lib/mydia_web/live/admin_import_lists_live/index.ex:612
 #: lib/mydia_web/live/admin_import_lists_live/modal_components.ex:126
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:85
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:100
 #: lib/mydia_web/live/calendar_live/index.html.heex:26
 #: lib/mydia_web/live/dashboard_live/index.html.heex:38
 #: lib/mydia_web/live/discover_live/index.html.heex:53
@@ -822,7 +822,7 @@ msgstr ""
 #: lib/mydia_web/live/admin_download_clients_live/download_client_modal_components.ex:226
 #: lib/mydia_web/live/admin_import_lists_live/modal_components.ex:72
 #: lib/mydia_web/live/admin_indexers_live/modal_components.ex:88
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:59
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:74
 #: lib/mydia_web/live/admin_media_servers_live/media_server_modal_components.ex:75
 #: lib/mydia_web/live/admin_quality_profiles_live/profile_form_tabs.ex:26
 #: lib/mydia_web/live/admin_subtitle_providers_live/components.ex:188
@@ -1002,7 +1002,7 @@ msgstr ""
 
 #: lib/mydia_web/live/admin_custom_formats_live/components.ex:182
 #: lib/mydia_web/live/admin_download_clients_live/download_client_modal_components.ex:354
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:289
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:304
 #: lib/mydia_web/live/admin_media_servers_live/media_server_modal_components.ex:206
 #: lib/mydia_web/live/admin_path_mappings_live/components.ex:168
 #: lib/mydia_web/live/profile_live/index.html.heex:183
@@ -2903,6 +2903,7 @@ msgstr ""
 #: lib/mydia_web/components/admin_modal_components.ex:71
 #: lib/mydia_web/components/person_components.ex:91
 #: lib/mydia_web/live/admin_import_lists_live/items_components.ex:95
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:300
 #: lib/mydia_web/live/admin_quality_profiles_live/presets_components.ex:104
 #: lib/mydia_web/live/admin_requests_live/components.ex:276
 #: lib/mydia_web/live/components/trending_detail_modal.ex:118
@@ -3379,7 +3380,7 @@ msgstr ""
 #: lib/mydia_web/live/admin_download_clients_live/components.ex:131
 #: lib/mydia_web/live/admin_import_lists_live/components.ex:169
 #: lib/mydia_web/live/admin_indexers_live/components.ex:176
-#: lib/mydia_web/live/admin_library_paths_live/components.ex:174
+#: lib/mydia_web/live/admin_library_paths_live/components.ex:172
 #: lib/mydia_web/live/admin_media_servers_live/components.ex:162
 #: lib/mydia_web/live/admin_path_mappings_live/components.ex:74
 #: lib/mydia_web/live/admin_quality_profiles_live/components.ex:105
@@ -5617,7 +5618,7 @@ msgstr ""
 msgid "Parsed: %{title}"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:70
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:85
 #: lib/mydia_web/live/media_live/show/components.ex:187
 #, elixir-autogen, elixir-format
 msgid "Path"
@@ -7022,7 +7023,7 @@ msgstr ""
 msgid "Sent back from the duplicates page. Never imported automatically."
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/components.ex:280
+#: lib/mydia_web/live/admin_library_paths_live/components.ex:278
 #, elixir-autogen, elixir-format
 msgid "Series"
 msgstr ""
@@ -8947,7 +8948,7 @@ msgid "Monitor"
 msgstr ""
 
 #: lib/mydia_web/live/admin_library_paths_live/components.ex:150
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:29
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:43
 #: lib/mydia_web/live/media_live/index.html.heex:211
 #: lib/mydia_web/live/media_live/index.html.heex:1029
 #: lib/mydia_web/live/media_live/show/components.ex:960
@@ -9763,12 +9764,12 @@ msgstr ""
 msgid "%{type} does not support per-user mapping"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:407
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:422
 #, elixir-autogen, elixir-format
 msgid "(base)"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:397
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:412
 #, elixir-autogen, elixir-format
 msgid "(not set)"
 msgstr ""
@@ -9983,8 +9984,8 @@ msgstr ""
 msgid "Add Indexer"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:19
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:289
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:27
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:304
 #, elixir-autogen, elixir-format
 msgid "Add Library"
 msgstr ""
@@ -10317,17 +10318,17 @@ msgstr ""
 msgid "Authentication failed: %{errors}"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:149
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:164
 #, elixir-autogen, elixir-format
 msgid "Auto Import"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:175
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:190
 #, elixir-autogen, elixir-format
 msgid "Auto Organize"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:251
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:266
 #, elixir-autogen, elixir-format
 msgid "Auto Rename"
 msgstr ""
@@ -10367,7 +10368,7 @@ msgstr ""
 msgid "Automatic (recommended)"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:99
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:114
 #, elixir-autogen, elixir-format
 msgid "Automatic scanning"
 msgstr ""
@@ -10413,7 +10414,7 @@ msgstr ""
 msgid "Base URL and API Key are required to fetch indexers"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:397
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:412
 #, elixir-autogen, elixir-format
 msgid "Base: %{path}"
 msgstr ""
@@ -10525,7 +10526,7 @@ msgstr ""
 msgid "Cannot delete a built-in or runtime provider"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/components.ex:177
+#: lib/mydia_web/live/admin_library_paths_live/components.ex:175
 #, elixir-autogen, elixir-format
 msgid "Cannot delete environment-configured libraries"
 msgstr ""
@@ -10563,11 +10564,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_subtitle_providers_live.ex:75
 #, elixir-autogen, elixir-format
 msgid "Cannot edit a runtime-configured provider. Configure it in the database instead."
-msgstr ""
-
-#: lib/mydia_web/live/admin_library_paths_live/components.ex:167
-#, elixir-autogen, elixir-format
-msgid "Cannot edit environment-configured libraries"
 msgstr ""
 
 #: lib/mydia_web/live/admin_path_mappings_live/components.ex:66
@@ -10611,7 +10607,7 @@ msgstr ""
 msgid "Categories"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:315
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:330
 #, elixir-autogen, elixir-format
 msgid "Category Paths"
 msgstr ""
@@ -10774,7 +10770,7 @@ msgstr ""
 msgid "Configure a new download client"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:22
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:34
 #, elixir-autogen, elixir-format
 msgid "Configure a new media directory"
 msgstr ""
@@ -11039,7 +11035,7 @@ msgstr ""
 msgid "Custom URL (JSON)"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:106
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:121
 #, elixir-autogen, elixir-format
 msgid "Daily"
 msgstr ""
@@ -11076,12 +11072,12 @@ msgstr ""
 msgid "Default TTL is 30 days. Use \"Block Forever\" to make a block permanent, or \"Remove\" to lift it immediately."
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:200
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:215
 #, elixir-autogen, elixir-format
 msgid "Default library for movies"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:206
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:221
 #, elixir-autogen, elixir-format
 msgid "Default library for series"
 msgstr ""
@@ -11091,7 +11087,7 @@ msgstr ""
 msgid "Default quality profile updated"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:444
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:459
 #, elixir-autogen, elixir-format
 msgid "Defaults to the folder name"
 msgstr ""
@@ -11138,7 +11134,7 @@ msgstr ""
 msgid "Delete key"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/components.ex:181
+#: lib/mydia_web/live/admin_library_paths_live/components.ex:179
 #, elixir-autogen, elixir-format
 msgid "Delete library %{name}?"
 msgstr ""
@@ -11395,7 +11391,7 @@ msgstr ""
 msgid "Edit Indexer"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:19
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:29
 #, elixir-autogen, elixir-format
 msgid "Edit Library"
 msgstr ""
@@ -11467,7 +11463,7 @@ msgstr ""
 msgid "Enable %{name}?"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/components.ex:259
+#: lib/mydia_web/live/admin_library_paths_live/components.ex:257
 #, elixir-autogen, elixir-format
 msgid "Enable auto-organize to move files"
 msgstr ""
@@ -11541,12 +11537,12 @@ msgid "Event occurred"
 msgstr ""
 
 #: lib/mydia_web/live/admin_import_lists_live/modal_components.ex:28
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:105
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:120
 #, elixir-autogen, elixir-format
 msgid "Every 12 hours"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:102
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:117
 #, elixir-autogen, elixir-format
 msgid "Every 15 minutes"
 msgstr ""
@@ -11557,7 +11553,7 @@ msgid "Every 24 hours"
 msgstr ""
 
 #: lib/mydia_web/live/admin_import_lists_live/modal_components.ex:27
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:104
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:119
 #, elixir-autogen, elixir-format
 msgid "Every 6 hours"
 msgstr ""
@@ -11568,7 +11564,7 @@ msgid "Every file marked for trash is a redundant copy of one set to Keep, so ea
 msgstr ""
 
 #: lib/mydia_web/live/admin_import_lists_live/modal_components.ex:26
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:103
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:118
 #, elixir-autogen, elixir-format
 msgid "Every hour"
 msgstr ""
@@ -11783,12 +11779,12 @@ msgstr ""
 msgid "Failed to save quality profile: %{reason}"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/index.ex:323
+#: lib/mydia_web/live/admin_library_paths_live/index.ex:320
 #, elixir-autogen, elixir-format
 msgid "Failed to start reclassification"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/index.ex:307
+#: lib/mydia_web/live/admin_library_paths_live/index.ex:304
 #, elixir-autogen, elixir-format
 msgid "Failed to start reorganization"
 msgstr ""
@@ -11859,8 +11855,8 @@ msgstr ""
 msgid "Feed URL"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/components.ex:233
-#: lib/mydia_web/live/admin_library_paths_live/components.ex:255
+#: lib/mydia_web/live/admin_library_paths_live/components.ex:231
+#: lib/mydia_web/live/admin_library_paths_live/components.ex:253
 #, elixir-autogen, elixir-format
 msgid "File Organization"
 msgstr ""
@@ -12020,7 +12016,7 @@ msgstr ""
 msgid "Host"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:110
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:125
 #, elixir-autogen, elixir-format
 msgid "How often Mydia rescans this folder for files added outside of downloads."
 msgstr ""
@@ -12152,7 +12148,7 @@ msgstr ""
 msgid "Invalid authentication token"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/index.ex:241
+#: lib/mydia_web/live/admin_library_paths_live/index.ex:238
 #, elixir-autogen, elixir-format
 msgid "Invalid directory: %{reason}"
 msgstr ""
@@ -12193,7 +12189,7 @@ msgstr ""
 msgid "Jellyfin accounts"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:226
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:241
 #, elixir-autogen, elixir-format
 msgid "Jellyfin/Kodi metadata files"
 msgstr ""
@@ -12309,7 +12305,7 @@ msgstr ""
 msgid "Leave blank unless SFTP is chrooted differently from the torrent client"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:151
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:166
 #, elixir-autogen, elixir-format
 msgid "Let background scans import confident matches"
 msgstr ""
@@ -12345,32 +12341,27 @@ msgstr ""
 msgid "Library folders for movies and TV"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/index.ex:348
+#: lib/mydia_web/live/admin_library_paths_live/index.ex:345
 #, elixir-autogen, elixir-format
 msgid "Library path deleted successfully"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/index.ex:220
+#: lib/mydia_web/live/admin_library_paths_live/index.ex:217
 #, elixir-autogen, elixir-format
 msgid "Library path saved successfully"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/index.ex:260
+#: lib/mydia_web/live/admin_library_paths_live/index.ex:257
 #, elixir-autogen, elixir-format
 msgid "Library paths from environment variables cannot be deleted"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/index.ex:150
-#, elixir-autogen, elixir-format
-msgid "Library paths from environment variables cannot be edited here"
-msgstr ""
-
-#: lib/mydia_web/live/admin_library_paths_live/index.ex:304
+#: lib/mydia_web/live/admin_library_paths_live/index.ex:301
 #, elixir-autogen, elixir-format
 msgid "Library reorganization started..."
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/index.ex:231
+#: lib/mydia_web/live/admin_library_paths_live/index.ex:228
 #, elixir-autogen, elixir-format
 msgid "Library type cannot serve as default for that kind"
 msgstr ""
@@ -12457,7 +12448,7 @@ msgstr ""
 msgid "Manual Configuration"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:111
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:126
 #, elixir-autogen, elixir-format
 msgid "Manual re-scans always work regardless of this setting."
 msgstr ""
@@ -12526,7 +12517,7 @@ msgstr ""
 msgid "Media Type"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/index.ex:320
+#: lib/mydia_web/live/admin_library_paths_live/index.ex:317
 #, elixir-autogen, elixir-format
 msgid "Media reclassification started..."
 msgstr ""
@@ -12765,7 +12756,7 @@ msgstr ""
 msgid "No failures in the last 14 days."
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/index.ex:282
+#: lib/mydia_web/live/admin_library_paths_live/index.ex:279
 #, elixir-autogen, elixir-format
 msgid "No files need reorganization"
 msgstr ""
@@ -13033,7 +13024,7 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:101
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:116
 #, elixir-autogen, elixir-format
 msgid "Off (manual only)"
 msgstr ""
@@ -13089,7 +13080,7 @@ msgstr ""
 msgid "Optional. Routes downloads to the right client-side category by content type."
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:140
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:155
 #, elixir-autogen, elixir-format
 msgid "Options"
 msgstr ""
@@ -13144,7 +13135,7 @@ msgstr ""
 msgid "Path Mappings"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:394
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:409
 #, elixir-autogen, elixir-format
 msgid "Path Preview"
 msgstr ""
@@ -13211,7 +13202,7 @@ msgstr ""
 msgid "Please fix the errors below"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/index.ex:247
+#: lib/mydia_web/live/admin_library_paths_live/index.ex:244
 #, elixir-autogen, elixir-format
 msgid "Please fix the validation errors"
 msgstr ""
@@ -13288,12 +13279,12 @@ msgstr ""
 msgid "Prev"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/components.ex:241
+#: lib/mydia_web/live/admin_library_paths_live/components.ex:239
 #, elixir-autogen, elixir-format
 msgid "Preview Organization"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/index.ex:284
+#: lib/mydia_web/live/admin_library_paths_live/index.ex:281
 #, elixir-autogen, elixir-format
 msgid "Preview: %{moved} of %{count} file would be moved to category folders"
 msgid_plural "Preview: %{moved} of %{count} files would be moved to category folders"
@@ -13337,7 +13328,7 @@ msgstr ""
 msgid "Provider configuration is valid"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:126
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:141
 #, elixir-autogen, elixir-format
 msgid "Provider for TV show metadata. Existing shows keep their data until refreshed."
 msgstr ""
@@ -13407,7 +13398,7 @@ msgstr ""
 msgid "Quick Add"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/components.ex:228
+#: lib/mydia_web/live/admin_library_paths_live/components.ex:226
 #, elixir-autogen, elixir-format
 msgid "Re-classify All"
 msgstr ""
@@ -13467,7 +13458,7 @@ msgid_plural "Reclassification complete: No changes (%{count} items have overrid
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/live/admin_library_paths_live/components.ex:209
+#: lib/mydia_web/live/admin_library_paths_live/components.ex:207
 #, elixir-autogen, elixir-format
 msgid "Reclassifying..."
 msgstr ""
@@ -13567,7 +13558,7 @@ msgstr ""
 msgid "Removed from library"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:252
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:267
 #, elixir-autogen, elixir-format
 msgid "Rename files on import"
 msgstr ""
@@ -13589,12 +13580,12 @@ msgstr ""
 msgid "Reorganization complete: No files to reorganize"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/components.ex:250
+#: lib/mydia_web/live/admin_library_paths_live/components.ex:248
 #, elixir-autogen, elixir-format
 msgid "Reorganize Files"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/components.ex:204
+#: lib/mydia_web/live/admin_library_paths_live/components.ex:202
 #, elixir-autogen, elixir-format
 msgid "Reorganizing..."
 msgstr ""
@@ -14051,7 +14042,7 @@ msgstr ""
 msgid "Someone deleted this file by hand"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:177
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:192
 #, elixir-autogen, elixir-format
 msgid "Sort into category folders"
 msgstr ""
@@ -14276,7 +14267,7 @@ msgstr ""
 msgid "TMDB User List"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:122
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:137
 #, elixir-autogen, elixir-format
 msgid "TV Metadata Source"
 msgstr ""
@@ -14700,7 +14691,7 @@ msgstr ""
 msgid "Update its patterns. Scores are set per quality profile."
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:23
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:36
 #, elixir-autogen, elixir-format
 msgid "Update library settings"
 msgstr ""
@@ -14911,7 +14902,7 @@ msgstr ""
 msgid "Working..."
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:224
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:239
 #, elixir-autogen, elixir-format
 msgid "Write NFO Files"
 msgstr ""
@@ -14995,7 +14986,7 @@ msgstr ""
 msgid "at an unknown time"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/index.ex:429
+#: lib/mydia_web/live/admin_library_paths_live/index.ex:426
 #, elixir-autogen, elixir-format
 msgid "cannot read directory: %{reason}"
 msgstr ""
@@ -15005,12 +14996,12 @@ msgstr ""
 msgid "dev"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/index.ex:415
+#: lib/mydia_web/live/admin_library_paths_live/index.ex:412
 #, elixir-autogen, elixir-format
 msgid "directory does not exist"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/index.ex:426
+#: lib/mydia_web/live/admin_library_paths_live/index.ex:423
 #, elixir-autogen, elixir-format
 msgid "directory is not accessible (permission denied)"
 msgstr ""
@@ -15115,13 +15106,13 @@ msgstr ""
 msgid "owner"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/index.ex:409
-#: lib/mydia_web/live/admin_library_paths_live/index.ex:410
+#: lib/mydia_web/live/admin_library_paths_live/index.ex:406
+#: lib/mydia_web/live/admin_library_paths_live/index.ex:407
 #, elixir-autogen, elixir-format
 msgid "path cannot be blank"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/index.ex:418
+#: lib/mydia_web/live/admin_library_paths_live/index.ex:415
 #, elixir-autogen, elixir-format
 msgid "path is not a directory"
 msgstr ""
@@ -15136,7 +15127,7 @@ msgstr ""
 msgid "rejected"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:352
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:367
 #, elixir-autogen, elixir-format
 msgid "subfolder path"
 msgstr ""
@@ -15440,7 +15431,7 @@ msgctxt "job state filter"
 msgid "Retryable"
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:82
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:97
 #, elixir-autogen, elixir-format
 msgctxt "library type"
 msgid "Type"
@@ -16927,7 +16918,7 @@ msgstr ""
 msgid "This key also authenticates on the REST API as you. Treat it like your password."
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:75
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:90
 #, elixir-autogen, elixir-format
 msgid "A folder on this server."
 msgstr ""
@@ -16987,7 +16978,7 @@ msgstr ""
 msgid "This movie already has a file. Automatic search only looks for missing media; use Manual search to pick a replacement."
 msgstr ""
 
-#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:212
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:227
 #, elixir-autogen, elixir-format
 msgid "Default library for anime"
 msgstr ""
@@ -17112,4 +17103,19 @@ msgstr ""
 #: lib/mydia_web/live/admin_library_paths_live/components.ex:140
 #, elixir-autogen, elixir-format
 msgid "Searches only these indexers"
+msgstr ""
+
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:35
+#, elixir-autogen, elixir-format
+msgid "Configured by environment variables (read-only)"
+msgstr ""
+
+#: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:28
+#, elixir-autogen, elixir-format
+msgid "Library Settings"
+msgstr ""
+
+#: lib/mydia_web/live/admin_library_paths_live/components.ex:165
+#, elixir-autogen, elixir-format
+msgid "View settings"
 msgstr ""

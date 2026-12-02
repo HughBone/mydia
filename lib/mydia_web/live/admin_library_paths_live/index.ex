@@ -142,27 +142,24 @@ defmodule MydiaWeb.AdminLibraryPathsLive.Index do
   def handle_event("edit_library_path", %{"id" => id}, socket) do
     path = Settings.get_library_path!(id)
 
-    if runtime_library_path?(path) do
-      {:noreply,
-       put_flash(
-         socket,
-         :error,
-         gettext("Library paths from environment variables cannot be edited here")
-       )}
-    else
-      changeset = LibraryPath.changeset(path, %{})
+    mode = if runtime_library_path?(path), do: :view, else: :edit
 
-      {:noreply,
-       socket
-       |> assign(:show_library_path_modal, true)
-       |> assign(:library_path_form, to_form(changeset))
-       |> assign(:library_path_mode, :edit)
-       |> assign(:editing_library_path, path)
-       |> load_selectable_indexers()}
-    end
+    {:noreply,
+     socket
+     |> assign(:show_library_path_modal, true)
+     |> assign(:library_path_form, to_form(LibraryPath.changeset(path, %{})))
+     |> assign(:library_path_mode, mode)
+     |> assign(:editing_library_path, path)
+     |> load_selectable_indexers()}
   end
 
   @impl true
+  # Environment-configured libraries open read-only; ignore any form events.
+  def handle_event(event, _params, %{assigns: %{library_path_mode: :view}} = socket)
+      when event in ["validate_library_path", "save_library_path"] do
+    {:noreply, socket}
+  end
+
   def handle_event("validate_library_path", %{"library_path" => params}, socket) do
     path =
       case socket.assigns.library_path_mode do

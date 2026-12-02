@@ -15,12 +15,26 @@ defmodule MydiaWeb.AdminLibraryPathsLive.LibraryPathModalComponents do
     ~H"""
     <.admin_modal
       id="library-path-modal"
-      icon={if @library_path_mode == :new, do: "hero-folder-plus", else: "hero-pencil-square"}
-      title={if @library_path_mode == :new, do: gettext("Add Library"), else: gettext("Edit Library")}
+      icon={
+        case @library_path_mode do
+          :new -> "hero-folder-plus"
+          :view -> "hero-eye"
+          :edit -> "hero-pencil-square"
+        end
+      }
+      title={
+        case @library_path_mode do
+          :new -> gettext("Add Library")
+          :view -> gettext("Library Settings")
+          :edit -> gettext("Edit Library")
+        end
+      }
       subtitle={
-        if @library_path_mode == :new,
-          do: gettext("Configure a new media directory"),
-          else: gettext("Update library settings")
+        case @library_path_mode do
+          :new -> gettext("Configure a new media directory")
+          :view -> gettext("Configured by environment variables (read-only)")
+          :edit -> gettext("Update library settings")
+        end
       }
       on_close="close_library_path_modal"
     >
@@ -38,6 +52,7 @@ defmodule MydiaWeb.AdminLibraryPathsLive.LibraryPathModalComponents do
             form="library-path-form"
             name={@library_path_form[:monitored].name}
             value="true"
+            disabled={@library_path_mode == :view}
             checked={
               Phoenix.HTML.Form.normalize_value("checkbox", @library_path_form[:monitored].value)
             }
@@ -51,7 +66,7 @@ defmodule MydiaWeb.AdminLibraryPathsLive.LibraryPathModalComponents do
         phx-change="validate_library_path"
         phx-submit="save_library_path"
       >
-        <div class="space-y-5">
+        <fieldset id="library-path-fieldset" disabled={@library_path_mode == :view} class="space-y-5">
           <div>
             <.input
               field={@library_path_form[:name]}
@@ -278,13 +293,13 @@ defmodule MydiaWeb.AdminLibraryPathsLive.LibraryPathModalComponents do
             form={@library_path_form}
             selectable_indexers={@selectable_indexers}
           />
-        </div>
+        </fieldset>
 
         <.admin_modal_actions>
           <button type="button" class="btn btn-ghost" phx-click="close_library_path_modal">
-            {gettext("Cancel")}
+            {if @library_path_mode == :view, do: gettext("Close"), else: gettext("Cancel")}
           </button>
-          <button type="submit" class="btn btn-primary gap-2">
+          <button :if={@library_path_mode != :view} type="submit" class="btn btn-primary gap-2">
             <.icon name="hero-check" class="w-4 h-4" />
             {if @library_path_mode == :new, do: gettext("Add Library"), else: gettext("Save Changes")}
           </button>

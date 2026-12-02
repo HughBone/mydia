@@ -384,17 +384,23 @@ defmodule MydiaWeb.AdminLibraryPathsLiveTest do
       %{view: view}
     end
 
-    test "a runtime library path is locked", %{view: view} do
+    test "a runtime library path can be viewed but not deleted", %{view: view} do
       row = "[id='library-path-#{@runtime_id}']"
 
       assert has_element?(view, "#{row} .badge-primary", "ENV")
-      assert has_element?(view, "#{row} button[title=Edit][disabled]")
+      refute has_element?(view, "#{row} button[title='View settings'][disabled]")
       assert has_element?(view, "#{row} button[title=Delete][disabled]")
     end
 
-    test "edit and delete refuse a runtime library path on the server", %{view: view} do
+    test "a runtime library path opens read-only and refuses changes", %{view: view} do
       render_click(view, "edit_library_path", %{"id" => @runtime_id})
-      refute has_element?(view, "#library-path-modal")
+      assert has_element?(view, "#library-path-modal")
+      assert has_element?(view, "#library-path-fieldset[disabled]")
+      refute has_element?(view, "#library-path-form button[type=submit]")
+
+      render_submit(view, "save_library_path", %{"library_path" => %{"path" => "/elsewhere"}})
+      assert has_element?(view, "#library-path-modal")
+      refute has_element?(view, "[id='library-path-/elsewhere']")
 
       html = render_click(view, "delete_library_path", %{"id" => @runtime_id})
       assert html =~ "environment"

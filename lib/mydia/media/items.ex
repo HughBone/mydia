@@ -593,6 +593,8 @@ defmodule Mydia.Media.Items do
   # episodes. Mydia.Media.LibraryListing computes the same counts in SQL.
   defp episode_counts(episodes) do
     today = Date.utc_today()
+    # Specials (season 0) only count once they are on disk.
+    episodes = Enum.reject(episodes, &(&1.season_number == 0 and &1.media_files == []))
 
     %{
       total: length(episodes),

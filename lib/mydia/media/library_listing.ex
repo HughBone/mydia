@@ -39,6 +39,7 @@ defmodule Mydia.Media.LibraryListing do
 
   @no_episodes %{total: 0, expected: 0, downloaded: 0, downloading: 0}
   @no_series %{
+    episode_count: 0,
     all: @no_episodes,
     monitored: @no_episodes,
     last_air_date: nil,
@@ -226,7 +227,7 @@ defmodule Mydia.Media.LibraryListing do
       status: AvailabilityStatus.for_series(series.all, series.monitored, item.monitored),
       resolutions: files.resolutions,
       total_size: files.total_size,
-      episode_count: series.all.total,
+      episode_count: series.episode_count,
       last_air_date: series.last_air_date,
       next_air_date: series.next_air_date
     }
@@ -266,16 +267,27 @@ defmodule Mydia.Media.LibraryListing do
       select: {
         e.media_item_id,
         count(e.id),
-        filter(count(e.id), e.air_date <= ^today or not is_nil(f.episode_id)),
-        count(f.episode_id),
-        count(d.episode_id),
-        filter(count(e.id), e.monitored),
+        filter(count(e.id), e.season_number != 0 or not is_nil(f.episode_id)),
+        # Availability leaves out specials (season 0) not on disk, so a show
+        # is never missing episodes for specials nobody downloaded.
         filter(
           count(e.id),
-          e.monitored and (e.air_date <= ^today or not is_nil(f.episode_id))
+          (e.season_number != 0 or not is_nil(f.episode_id)) and
+            (e.air_date <= ^today or not is_nil(f.episode_id))
+        ),
+        count(f.episode_id),
+        filter(count(d.episode_id), e.season_number != 0 or not is_nil(f.episode_id)),
+        filter(count(e.id), e.monitored and (e.season_number != 0 or not is_nil(f.episode_id))),
+        filter(
+          count(e.id),
+          e.monitored and (e.season_number != 0 or not is_nil(f.episode_id)) and
+            (e.air_date <= ^today or not is_nil(f.episode_id))
         ),
         filter(count(f.episode_id), e.monitored),
-        filter(count(d.episode_id), e.monitored),
+        filter(
+          count(d.episode_id),
+          e.monitored and (e.season_number != 0 or not is_nil(f.episode_id))
+        ),
         # Explicit casts, as RecentlyAdded does for its timestamps: SQLite
         # returns an aggregate over a TEXT date column as a string otherwise.
         type(max(e.air_date), :date),
@@ -283,11 +295,12 @@ defmodule Mydia.Media.LibraryListing do
       }
     )
     |> Repo.all()
-    |> Map.new(fn {id, total, expected, downloaded, downloading, monitored_total,
+    |> Map.new(fn {id, episode_count, total, expected, downloaded, downloading, monitored_total,
                    monitored_expected, monitored_downloaded, monitored_downloading, last_air_date,
                    next_air_date} ->
       {id,
        %{
+         episode_count: episode_count,
          all: %{
            total: total,
            expected: expected,

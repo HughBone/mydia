@@ -156,6 +156,35 @@ defmodule Mydia.Media.LibraryListingTest do
       assert row.episode_count == 3
     end
 
+    test "specials (season 0) count only once they are on disk", %{user: user} do
+      show = media_item_fixture(%{type: "tv_show", title: "Hollow Reef"})
+
+      regular =
+        episode_fixture(%{media_item_id: show.id, season_number: 1, air_date: ~D[2020-01-01]})
+
+      owned =
+        episode_fixture(%{
+          media_item_id: show.id,
+          season_number: 0,
+          episode_number: 1,
+          air_date: ~D[2020-01-02]
+        })
+
+      episode_fixture(%{
+        media_item_id: show.id,
+        season_number: 0,
+        episode_number: 2,
+        air_date: ~D[2020-01-03]
+      })
+
+      media_file_fixture(%{episode_id: regular.id})
+      media_file_fixture(%{episode_id: owned.id})
+
+      row = assert_parity(show, user)
+      assert row.status.state == :downloaded
+      assert {row.status.downloaded, row.status.total} == {2, 2}
+    end
+
     test "an episode on disk before its air date counts as downloaded", %{user: user} do
       show = media_item_fixture(%{type: "tv_show", title: "Early Tidewater"})
       today = Date.utc_today()

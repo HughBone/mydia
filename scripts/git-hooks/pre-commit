@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+# Keep the Nix packaging in step with the lockfiles, so the flake always
+# builds when consumed from other Nix projects.
+#
+# When a commit stages mix.lock, assets/package-lock.json or a Cargo
+# manifest/lock, this regenerates what Nix derives from them
+# (scripts/regenerate-derived.sh: deps.nix, the fetchNpmDeps hash in
+# nix/packages/flake-module.nix, Cargo.lock files) and stages the result.
+# It also checks the hand-pinned fineVersion in nix/beam-deps.nix against
+# mix.lock, which no tool regenerates.
+#
+# Installed by scripts/setup-dev.sh (git config core.hooksPath scripts/git-hooks).
+# Bypass once with `git commit --no-verify`.
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+staged="$(git diff --cached --name-only --diff-filter=ACMR)"
+
+needs_regen=0
+while IFS= read -r f; do
+  case "$f" in
+    mix.lock | assets/package-lock.json | */Cargo.toml | */Cargo.lock | Cargo.toml | Cargo.lock)
+      needs_regen=1
+      ;;
+  esac
+done <<<"$staged"
+
+[ "$needs_regen" = 1 ] || exit 0
+
+# The regeneration reads the working tree, so it must match what is staged.
+for f in mix.lock assets/package-lock.json; do
+  if ! git diff --quiet -- "$f"; then
+    echo "pre-commit: $f has unstaged changes; stage or stash them first." >&2
+    exit 1
+  fi
+done
+
+# fineVersion is hand-pinned; compare it to mix.lock's `fine` entry.
+lock_fine="$(sed -n 's/^ *"fine": {:hex, :fine, "\([^"]*\)".*/\1/p' mix.lock)"
+nix_fine="$(sed -n 's/^ *fineVersion = "\([^"]*\)";.*/\1/p' nix/beam-deps.nix)"
+if [ -n "$lock_fine" ] && [ "$lock_fine" != "$nix_fine" ]; then
+  echo "pre-commit: mix.lock has fine $lock_fine but nix/beam-deps.nix pins fineVersion $nix_fine." >&2
+  echo "Update fineVersion and its sha256 (fetchHex) by hand, then commit again." >&2
+  exit 1
+fi
+
+if ! command -v nix >/dev/null 2>&1; then
+  echo "pre-commit: a lockfile is staged but nix is not on PATH, so deps.nix and" >&2
+  echo "the fetchNpmDeps hash cannot be regenerated. Install nix, or commit with" >&2
+  echo "--no-verify and run scripts/regenerate-derived.sh on a machine that has it." >&2
+  exit 1
+fi
+
+echo "pre-commit: lockfile staged; regenerating Nix-derived files..." >&2
+./scripts/regenerate-derived.sh
+
+git add deps.nix nix/packages/flake-module.nix
+git ls-files -- '*Cargo.lock' | xargs -r git add --

@@ -161,6 +161,10 @@ mix deps.get
 mix assets.setup
 (cd assets && npm install --no-audit --no-fund)
 
+step "Installing git hooks"
+# Pre-commit keeps deps.nix and the fetchNpmDeps hash in step with lockfiles.
+git config core.hooksPath scripts/git-hooks
+
 step "Done"
 echo "Toolchain: Elixir $(elixir --version | tail -1 | cut -d' ' -f2), OTP $(erl -noshell -eval 'io:format("~s", [erlang:system_info(otp_release)]), halt().'), $(rustc --version), Node $(node --version)"
 echo "Next: ./dev db.setup && ./dev up   (Phoenix on http://localhost:$PORT)"

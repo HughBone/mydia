@@ -390,7 +390,6 @@ in
           exec ${cfg.package}/bin/mydia start
         '';
 
-        ExecStop = "${cfg.package}/bin/mydia stop";
         Restart = "on-failure";
         RestartSec = 5;
         TimeoutStartSec = 60;

@@ -105,7 +105,6 @@ defmodule MydiaWeb.AdminUsersLive.Index do
             # Use manually entered password from validated data
             attrs = %{
               username: validated_data.username,
-              email: validated_data.email,
               password: validated_data.password,
               password_confirmation: validated_data.password_confirmation,
               role: validated_data.role || "guest"
@@ -119,7 +118,6 @@ defmodule MydiaWeb.AdminUsersLive.Index do
 
             attrs = %{
               username: validated_data.username,
-              email: validated_data.email,
               password: password,
               role: validated_data.role || "guest"
             }
@@ -474,7 +472,6 @@ defmodule MydiaWeb.AdminUsersLive.Index do
 
         Enum.filter(users, fn user ->
           String.contains?(String.downcase(user.username || ""), query) ||
-            String.contains?(String.downcase(user.email || ""), query) ||
             String.contains?(String.downcase(user.display_name || ""), query)
         end)
       else
@@ -501,7 +498,6 @@ defmodule MydiaWeb.AdminUsersLive.Index do
         "manual" ->
           %{
             username: :string,
-            email: :string,
             role: :string,
             password: :string,
             password_confirmation: :string
@@ -510,20 +506,19 @@ defmodule MydiaWeb.AdminUsersLive.Index do
         "auto" ->
           %{
             username: :string,
-            email: :string,
             role: :string
           }
       end
 
     # Passwords are deliberately not carried across a mode switch.
     data =
-      %{"username" => "", "email" => "", "role" => "guest"}
-      |> Map.merge(Map.take(params, ["username", "email", "role"]))
+      %{"username" => "", "role" => "guest"}
+      |> Map.merge(Map.take(params, ["username", "role"]))
 
     changeset =
       {%{}, types}
       |> Ecto.Changeset.cast(data, Map.keys(types))
-      |> Ecto.Changeset.validate_required([:username, :email])
+      |> Ecto.Changeset.validate_required([:username])
 
     assign(socket, :create_form, to_form(changeset, as: :create))
   end
@@ -583,7 +578,6 @@ defmodule MydiaWeb.AdminUsersLive.Index do
         "manual" ->
           %{
             username: :string,
-            email: :string,
             role: :string,
             password: :string,
             password_confirmation: :string
@@ -592,22 +586,20 @@ defmodule MydiaWeb.AdminUsersLive.Index do
         "auto" ->
           %{
             username: :string,
-            email: :string,
             role: :string
           }
       end
 
     required_fields =
       case password_mode do
-        "manual" -> [:username, :email, :password, :password_confirmation]
-        "auto" -> [:username, :email]
+        "manual" -> [:username, :password, :password_confirmation]
+        "auto" -> [:username]
       end
 
     changeset =
       {%{}, types}
       |> Ecto.Changeset.cast(params, Map.keys(types))
       |> Ecto.Changeset.validate_required(required_fields)
-      |> Ecto.Changeset.validate_format(:email, ~r/^[^\s]+@[^\s]+$/)
 
     # Add password validation if in manual mode
     changeset =

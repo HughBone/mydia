@@ -108,7 +108,7 @@ defmodule Mydia.MediaServer.Jellyfin.UsersTest do
       Mydia.Accounts.upsert_user_from_oidc(
         "sub-jellyfin-match",
         "https://issuer.example.test",
-        %{email: "robin@example.test", preferred_username: "tonix", role: "user"}
+        %{preferred_username: "tonix", role: "user"}
       )
 
     assert sso.username == "tonix"

@@ -14,7 +14,6 @@ defmodule Mydia.Accounts.User do
           id: binary(),
           username: String.t() | nil,
           username_source: String.t() | nil,
-          email: String.t() | nil,
           password_hash: String.t() | nil,
           password: String.t() | nil,
           password_confirmation: String.t() | nil,
@@ -40,7 +39,6 @@ defmodule Mydia.Accounts.User do
   schema "users" do
     field :username, :string
     field :username_source, :string
-    field :email, :string
     field :password_hash, :string
     field :password, :string, virtual: true
     field :password_confirmation, :string, virtual: true
@@ -72,19 +70,16 @@ defmodule Mydia.Accounts.User do
     user
     |> cast(attrs, [
       :username,
-      :email,
       :password,
       :password_confirmation,
       :role,
       :display_name,
       :avatar_url
     ])
-    |> validate_required([:username, :email, :role])
-    |> validate_format(:email, ~r/^[^\s]+@[^\s]+$/, message: "must be a valid email")
+    |> validate_required([:username, :role])
     |> validate_length(:username, min: 3, max: 50)
     |> validate_inclusion(:role, @role_values)
     |> unique_constraint(:username)
-    |> unique_constraint(:email)
     |> validate_password()
     |> hash_password()
   end
@@ -94,12 +89,10 @@ defmodule Mydia.Accounts.User do
   """
   def oidc_changeset(user, attrs) do
     user
-    |> cast(attrs, [:oidc_sub, :oidc_issuer, :email, :display_name, :avatar_url, :role])
+    |> cast(attrs, [:oidc_sub, :oidc_issuer, :display_name, :avatar_url, :role])
     |> validate_required([:oidc_sub, :oidc_issuer, :role])
-    |> validate_format(:email, ~r/^[^\s]+@[^\s]+$/, message: "must be a valid email")
     |> validate_inclusion(:role, @role_values)
     |> unique_constraint(:oidc_sub)
-    |> unique_constraint(:email)
   end
 
   @doc """
@@ -162,7 +155,7 @@ defmodule Mydia.Accounts.User do
 
   Narrow on purpose, like `role_changeset/2`. `oidc_changeset/2` would reject
   a local account with a blank username for having no `oidc_sub`, and
-  `changeset/2` would demand an email and re-run password validation, so
+  `changeset/2` would re-run password validation, so
   neither can be used to name an arbitrary account.
 
   The length bounds match `changeset/2` so a derived name is indistinguishable
@@ -184,7 +177,7 @@ defmodule Mydia.Accounts.User do
   engage only where the label would otherwise be blank. An OIDC-provisioned
   account has no username at all: `oidc_changeset/2` never casts the field.
 
-  Email and display name are optional too, since OIDC requires only
+  Display name is optional too, since OIDC requires only
   `oidc_sub`, so the last resort is an id prefix. It is ugly, but two
   otherwise-identical accounts have to be distinguishable in the
   account-mapping picker.
@@ -193,7 +186,7 @@ defmodule Mydia.Accounts.User do
   """
   @spec label(t()) :: String.t()
   def label(%__MODULE__{} = user) do
-    first_present(user, [user.username, user.display_name, user.email])
+    first_present(user, [user.username, user.display_name])
   end
 
   @doc """
@@ -203,7 +196,7 @@ defmodule Mydia.Accounts.User do
   """
   @spec display_label(t()) :: String.t()
   def display_label(%__MODULE__{} = user) do
-    first_present(user, [user.display_name, user.username, user.email])
+    first_present(user, [user.display_name, user.username])
   end
 
   defp first_present(user, candidates) do

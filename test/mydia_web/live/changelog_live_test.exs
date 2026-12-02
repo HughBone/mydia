@@ -12,7 +12,6 @@ defmodule MydiaWeb.ChangelogLiveTest do
 
     {:ok, user} =
       Accounts.create_user(%{
-        email: "clpage_#{unique_id}@example.com",
         username: "clpage_#{unique_id}",
         password_hash: "$2b$12$test",
         role: "admin"

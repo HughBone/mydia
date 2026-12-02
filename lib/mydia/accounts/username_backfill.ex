@@ -6,7 +6,7 @@ defmodule Mydia.Accounts.UsernameBackfill do
   cannot reach an account whose owner does not sign in again. This is the pass
   that reaches them.
 
-  Only the `:email` and `:sub` tiers are available here: `preferred_username`
+  Only the `:sub` tier is available here: `preferred_username`
   arrives in a login and nothing else. An account whose owner signs in later
   gets upgraded to the claim then.
 
@@ -59,7 +59,7 @@ defmodule Mydia.Accounts.UsernameBackfill do
   # while `User` is as new as the code: a full `SELECT` names columns a later
   # migration has not added yet, and on PostgreSQL the failed query aborts the
   # migrator's transaction.
-  @backfill_fields [:id, :username, :username_source, :email, :oidc_sub]
+  @backfill_fields [:id, :username, :username_source, :oidc_sub]
 
   defp nameless_users_query do
     User

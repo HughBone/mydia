@@ -52,13 +52,6 @@ defmodule MydiaWeb.AdminUsersLive.ModalComponents do
             placeholder="john_doe"
             required
           />
-          <.input
-            field={@create_form[:email]}
-            type="email"
-            label={gettext("Email")}
-            placeholder="john@example.com"
-            required
-          />
 
           <div class="form-control mt-4">
             <label class="label"><span class="label-text">{gettext("Role")}</span></label>

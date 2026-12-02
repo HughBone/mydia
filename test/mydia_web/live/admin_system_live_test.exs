@@ -13,7 +13,6 @@ defmodule MydiaWeb.AdminSystemLiveTest do
 
     {:ok, user} =
       Accounts.create_user(%{
-        email: "admin_#{unique_id}@example.com",
         username: "admin_#{unique_id}",
         password_hash: "$2b$12$test",
         role: "admin"
@@ -38,7 +37,6 @@ defmodule MydiaWeb.AdminSystemLiveTest do
     test "requires admin role", %{conn: conn, token: _token} do
       {:ok, regular_user} =
         Accounts.create_user(%{
-          email: "user@example.com",
           username: "user",
           password_hash: "$2b$12$test",
           role: "user"

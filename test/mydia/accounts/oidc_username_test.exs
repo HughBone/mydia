@@ -19,32 +19,25 @@ defmodule Mydia.Accounts.OidcUsernameTest do
   end
 
   test "a new SSO account is named from the IdP claim" do
-    user = upsert(%{email: "robin@example.test", preferred_username: "tonix", role: "user"})
+    user = upsert(%{preferred_username: "tonix", role: "user"})
 
     assert user.username == "tonix"
     assert user.username_source == "idp"
   end
 
-  test "a new SSO account with no claim is named from its email" do
-    user = upsert(%{email: "robin.vega@example.test", role: "user"})
-
-    assert user.username == "robin.vega"
-    assert user.username_source == "email"
-  end
-
-  test "a new SSO account with neither is named from its sub" do
+  test "a new SSO account with no claim is named from its sub" do
     user = upsert(%{role: "user"}, "abcdef1234567890")
 
     assert user.username == "oidc-abcdef12"
     assert user.username_source == "sub"
   end
 
-  test "a later login upgrades an email-derived name to the IdP claim" do
+  test "a later login upgrades a sub-derived name to the IdP claim" do
     sub = "sub-upgrade"
-    first = upsert(%{email: "robin@example.test", role: "user"}, sub)
-    assert first.username == "robin"
+    first = upsert(%{role: "user"}, sub)
+    assert first.username == "oidc-sub-upgr"
 
-    second = upsert(%{email: "robin@example.test", preferred_username: "tonix"}, sub)
+    second = upsert(%{preferred_username: "tonix"}, sub)
 
     assert second.username == "tonix"
     assert second.username_source == "idp"
@@ -52,10 +45,10 @@ defmodule Mydia.Accounts.OidcUsernameTest do
 
   test "a later login never downgrades the name" do
     sub = "sub-downgrade"
-    first = upsert(%{email: "robin@example.test", preferred_username: "tonix"}, sub)
+    first = upsert(%{preferred_username: "tonix"}, sub)
     assert first.username == "tonix"
 
-    second = upsert(%{email: "robin@example.test"}, sub)
+    second = upsert(%{display_name: "Robin"}, sub)
 
     assert second.username == "tonix"
     assert second.username_source == "idp"
@@ -64,7 +57,7 @@ defmodule Mydia.Accounts.OidcUsernameTest do
   test "a colliding claim suffixes rather than failing the sign-in" do
     user_fixture(%{username: "tonix"})
 
-    user = upsert(%{email: "robin@example.test", preferred_username: "tonix", role: "user"})
+    user = upsert(%{preferred_username: "tonix", role: "user"})
 
     assert user.username == "tonix-2"
     assert user.username_source == "idp"
@@ -73,7 +66,7 @@ defmodule Mydia.Accounts.OidcUsernameTest do
   test "an SSO login never lands on a case-variant of an existing local username" do
     local = user_fixture(%{username: "Tonix"})
 
-    sso = upsert(%{email: "robin@example.test", preferred_username: "tonix", role: "user"})
+    sso = upsert(%{preferred_username: "tonix", role: "user"})
 
     assert sso.username == "tonix-2"
     refute String.downcase(sso.username) == String.downcase(local.username)
@@ -81,7 +74,7 @@ defmodule Mydia.Accounts.OidcUsernameTest do
 
   test "a locally chosen name is never overwritten by a login" do
     sub = "sub-local"
-    first = upsert(%{email: "robin@example.test", role: "user"}, sub)
+    first = upsert(%{role: "user"}, sub)
 
     {:ok, renamed} =
       first
@@ -91,7 +84,7 @@ defmodule Mydia.Accounts.OidcUsernameTest do
 
     assert renamed.username_source == nil
 
-    second = upsert(%{email: "robin@example.test", preferred_username: "tonix"}, sub)
+    second = upsert(%{preferred_username: "tonix"}, sub)
 
     assert second.username == "chosen-by-hand"
   end

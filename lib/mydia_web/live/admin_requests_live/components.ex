@@ -240,9 +240,8 @@ defmodule MydiaWeb.AdminRequestsLive.Components do
   attr :sentence, :string, required: true, doc: "translated, with name_marker/0 for the name"
 
   # Renders a whole translated sentence with the user's display label in
-  # <strong> where the name binding went, and their email (when there is one)
-  # as a tooltip. Display label rather than email: SSO users may have none,
-  # which rendered "Requested by  on ...".
+  # <strong> where the name binding went. The display label never comes out
+  # blank, which once rendered "Requested by  on ...".
   #
   # Splits on every marker, so a translation that names the user twice shows
   # the name twice rather than a raw marker glyph. Only the first name carries
@@ -260,10 +259,7 @@ defmodule MydiaWeb.AdminRequestsLive.Components do
       )
 
     ~H"""
-    {@lead}<span :for={{segment, index} <- @rest}><strong
-      id={if(index == 0, do: @id)}
-      title={@user.email}
-    >{@name}</strong>{segment}</span>
+    {@lead}<span :for={{segment, index} <- @rest}><strong id={if(index == 0, do: @id)}>{@name}</strong>{segment}</span>
     """
   end
 

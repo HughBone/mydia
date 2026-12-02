@@ -7,20 +7,13 @@ defmodule Mydia.Accounts.UsernameSourceTest do
     test "prefers the IdP claim" do
       attrs = %{
         preferred_username: "tonix",
-        email: "robin@example.test",
         oidc_sub: "abcdef1234567890"
       }
 
       assert UsernameSource.derive(attrs) == {:idp, "tonix"}
     end
 
-    test "falls back to the email local part when there is no claim" do
-      attrs = %{email: "robin.vega@example.test", oidc_sub: "abcdef1234567890"}
-
-      assert UsernameSource.derive(attrs) == {:email, "robin.vega"}
-    end
-
-    test "falls back to a sub prefix when there is no email" do
+    test "falls back to a sub prefix when there is no claim" do
       assert UsernameSource.derive(%{oidc_sub: "abcdef1234567890"}) == {:sub, "oidc-abcdef12"}
     end
 
@@ -29,15 +22,15 @@ defmodule Mydia.Accounts.UsernameSourceTest do
     end
 
     test "skips a tier that slugs to fewer than three characters" do
-      attrs = %{preferred_username: "ab", email: "robin@example.test", oidc_sub: "s1"}
+      attrs = %{preferred_username: "ab", oidc_sub: "abcdef1234567890"}
 
-      assert UsernameSource.derive(attrs) == {:email, "robin"}
+      assert UsernameSource.derive(attrs) == {:sub, "oidc-abcdef12"}
     end
 
     test "reads a %User{} struct as readily as an attrs map" do
-      user = %Mydia.Accounts.User{email: "robin@example.test", oidc_sub: "abcdef1234567890"}
+      user = %Mydia.Accounts.User{oidc_sub: "abcdef1234567890"}
 
-      assert UsernameSource.derive(user) == {:email, "robin"}
+      assert UsernameSource.derive(user) == {:sub, "oidc-abcdef12"}
     end
   end
 
@@ -91,15 +84,18 @@ defmodule Mydia.Accounts.UsernameSourceTest do
     end
 
     test "moves up the tiers" do
-      assert UsernameSource.upgrade?("oidc-abcdef12", "sub", :email)
-      assert UsernameSource.upgrade?("robin", "email", :idp)
+      assert UsernameSource.upgrade?("oidc-abcdef12", "sub", :idp)
     end
 
     test "never moves down and never rewrites the same tier" do
-      refute UsernameSource.upgrade?("tonix", "idp", :email)
       refute UsernameSource.upgrade?("tonix", "idp", :sub)
       refute UsernameSource.upgrade?("tonix", "idp", :idp)
-      refute UsernameSource.upgrade?("robin", "email", :email)
+      refute UsernameSource.upgrade?("oidc-abcdef12", "sub", :sub)
+    end
+
+    test "upgrades a name stored from the retired email tier to the claim, never to the sub" do
+      assert UsernameSource.upgrade?("robin", "email", :idp)
+      refute UsernameSource.upgrade?("robin", "email", :sub)
     end
   end
 end

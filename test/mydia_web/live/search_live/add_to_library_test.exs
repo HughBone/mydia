@@ -25,7 +25,6 @@ defmodule MydiaWeb.SearchLive.AddToLibraryTest do
     # Create an admin user for testing
     user =
       create_admin_user(%{
-        email: "test@example.com",
         username: "testuser"
       })
 

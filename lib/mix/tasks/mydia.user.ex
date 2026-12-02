@@ -11,7 +11,7 @@ defmodule Mix.Tasks.Mydia.User do
 
   ### Add a user
 
-      mix mydia.user add <email> <username> [options]
+      mix mydia.user add <username> [options]
 
   Options:
     --password=PASSWORD  Set password (required for local auth users)
@@ -20,18 +20,18 @@ defmodule Mix.Tasks.Mydia.User do
 
   ### Delete a user
 
-      mix mydia.user delete <email_or_username>
+      mix mydia.user delete <username>
 
   ### Reset password
 
-      mix mydia.user reset-password <email_or_username> [options]
+      mix mydia.user reset-password <username> [options]
 
   Options:
     --password=PASSWORD  New password (will prompt if not provided)
 
   ### Reset two-factor authentication
 
-      mix mydia.user reset-2fa <email_or_username>
+      mix mydia.user reset-2fa <username>
 
   Turns off TOTP and deletes the user's recovery codes, for someone who lost
   their authenticator. They sign in with their password alone until they set
@@ -41,8 +41,8 @@ defmodule Mix.Tasks.Mydia.User do
 
       mix mydia.user list
       mix mydia.user list --role=admin
-      mix mydia.user add user@example.com myuser --password=secret123 --role=admin
-      mix mydia.user delete user@example.com
+      mix mydia.user add myuser --password=secret123 --role=admin
+      mix mydia.user delete myuser
       mix mydia.user reset-password admin --password=newpassword
       mix mydia.user reset-2fa admin
 
@@ -94,9 +94,7 @@ defmodule Mix.Tasks.Mydia.User do
         auth_type = Accounts.auth_method_label(user)
         display = user.display_name || user.username || "-"
 
-        Mix.shell().info(
-          "  #{user.email || "-"} | #{user.username || "-"} | #{user.role} | #{auth_type} | #{display}"
-        )
+        Mix.shell().info("  #{user.username || "-"} | #{user.role} | #{auth_type} | #{display}")
       end)
 
       Mix.shell().info(String.duplicate("-", 80))
@@ -113,7 +111,7 @@ defmodule Mix.Tasks.Mydia.User do
       )
 
     case positional do
-      [email, username] ->
+      [username] ->
         role = opts[:role] || "user"
 
         unless role in @valid_roles do
@@ -130,7 +128,6 @@ defmodule Mix.Tasks.Mydia.User do
         end
 
         attrs = %{
-          email: email,
           username: username,
           password: password,
           password_confirmation: password,
@@ -141,7 +138,6 @@ defmodule Mix.Tasks.Mydia.User do
         case Accounts.create_user(attrs) do
           {:ok, user} ->
             Mix.shell().info("✓ User created successfully")
-            Mix.shell().info("  Email:    #{user.email}")
             Mix.shell().info("  Username: #{user.username}")
             Mix.shell().info("  Role:     #{user.role}")
 
@@ -152,7 +148,7 @@ defmodule Mix.Tasks.Mydia.User do
         end
 
       _ ->
-        Mix.shell().error("Usage: mix mydia.user add <email> <username> [options]")
+        Mix.shell().error("Usage: mix mydia.user add <username> [options]")
         exit({:shutdown, 1})
     end
   end
@@ -165,7 +161,7 @@ defmodule Mix.Tasks.Mydia.User do
         user = find_user(identifier)
 
         if user do
-          display = user.email || user.username
+          display = Mydia.Accounts.User.label(user)
 
           case Accounts.delete_user(user) do
             {:ok, _} ->
@@ -182,7 +178,7 @@ defmodule Mix.Tasks.Mydia.User do
         end
 
       _ ->
-        Mix.shell().error("Usage: mix mydia.user delete <email_or_username>")
+        Mix.shell().error("Usage: mix mydia.user delete <username>")
         exit({:shutdown, 1})
     end
   end
@@ -212,7 +208,7 @@ defmodule Mix.Tasks.Mydia.User do
 
           case Accounts.update_password(user, password) do
             {:ok, _} ->
-              display = user.email || user.username
+              display = Mydia.Accounts.User.label(user)
               Mix.shell().info("✓ Password updated for: #{display}")
 
             {:error, changeset} ->
@@ -226,9 +222,7 @@ defmodule Mix.Tasks.Mydia.User do
         end
 
       _ ->
-        Mix.shell().error(
-          "Usage: mix mydia.user reset-password <email_or_username> [--password=pw]"
-        )
+        Mix.shell().error("Usage: mix mydia.user reset-password <username> [--password=pw]")
 
         exit({:shutdown, 1})
     end
@@ -245,7 +239,7 @@ defmodule Mix.Tasks.Mydia.User do
             exit({:shutdown, 1})
 
           user ->
-            display = user.email || user.username
+            display = Mydia.Accounts.User.label(user)
 
             if Accounts.second_factor_enabled?(user) do
               {:ok, _} = Accounts.admin_reset_second_factors(user)
@@ -256,7 +250,7 @@ defmodule Mix.Tasks.Mydia.User do
         end
 
       _ ->
-        Mix.shell().error("Usage: mix mydia.user reset-2fa <email_or_username>")
+        Mix.shell().error("Usage: mix mydia.user reset-2fa <username>")
         exit({:shutdown, 1})
     end
   end
@@ -264,8 +258,7 @@ defmodule Mix.Tasks.Mydia.User do
   defp find_user(identifier) do
     alias Mydia.Accounts
 
-    # Try email first, then username
-    Accounts.get_user_by_email(identifier) || Accounts.get_user_by_username(identifier)
+    Accounts.get_user_by_username(identifier)
   end
 
   defp prompt_password(prompt) do

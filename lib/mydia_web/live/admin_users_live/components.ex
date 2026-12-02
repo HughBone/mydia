@@ -45,7 +45,7 @@ defmodule MydiaWeb.AdminUsersLive.Components do
           type="text"
           name="search"
           value={@search_query}
-          placeholder={gettext("Search by username, email, or name...")}
+          placeholder={gettext("Search by username or name...")}
           aria-label={gettext("Search users")}
           class="input input-bordered w-full"
         />
@@ -154,7 +154,6 @@ defmodule MydiaWeb.AdminUsersLive.Components do
       </div>
       <div class="max-sm:min-w-0 max-sm:wrap-anywhere">
         <div class="font-bold" id={"user-name-#{@user.id}"}>{User.label(@user)}</div>
-        <div class="text-sm text-base-content/70">{@user.email}</div>
         <div
           :if={@user.display_name && @user.display_name != User.label(@user)}
           class="text-xs text-base-content/50"

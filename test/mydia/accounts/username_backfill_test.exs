@@ -11,18 +11,8 @@ defmodule Mydia.Accounts.UsernameBackfillTest do
   alias Mydia.Accounts.UsernameBackfill
   alias Mydia.Repo
 
-  test "names an account from its email" do
-    user = nameless_user_fixture(%{email: "robin.vega@example.test"})
-
-    assert UsernameBackfill.run() == :ok
-
-    reloaded = Repo.reload(user)
-    assert reloaded.username == "robin.vega"
-    assert reloaded.username_source == "email"
-  end
-
-  test "falls back to the sub when there is no email" do
-    user = nameless_user_fixture(%{email: nil, oidc_sub: "abcdef1234567890"})
+  test "names an account from its sub" do
+    user = nameless_user_fixture(%{oidc_sub: "abcdef1234567890"})
 
     assert UsernameBackfill.run() == :ok
 
@@ -32,11 +22,11 @@ defmodule Mydia.Accounts.UsernameBackfillTest do
   end
 
   test "suffixes past a name a local account already holds" do
-    _taken = user_fixture(%{username: "robin"})
-    user = nameless_user_fixture(%{email: "robin@example.test"})
+    _taken = user_fixture(%{username: "oidc-robinsub"})
+    user = nameless_user_fixture(%{oidc_sub: "robinsub"})
 
     assert UsernameBackfill.run() == :ok
-    assert Repo.reload(user).username == "robin-2"
+    assert Repo.reload(user).username == "oidc-robinsub-2"
   end
 
   test "leaves accounts that already have a name alone" do
@@ -50,21 +40,21 @@ defmodule Mydia.Accounts.UsernameBackfillTest do
   end
 
   test "skips a row it cannot name rather than failing" do
-    unnameable = nameless_user_fixture(%{email: nil, oidc_sub: nil})
-    nameable = nameless_user_fixture(%{email: "robin@example.test"})
+    unnameable = nameless_user_fixture(%{oidc_sub: nil})
+    nameable = nameless_user_fixture(%{oidc_sub: "robinsub"})
 
     assert UsernameBackfill.run() == :ok
     assert Repo.reload(unnameable).username == nil
-    assert Repo.reload(nameable).username == "robin"
+    assert Repo.reload(nameable).username == "oidc-robinsub"
   end
 
   test "is safe to run twice" do
-    user = nameless_user_fixture(%{email: "robin@example.test"})
+    user = nameless_user_fixture(%{oidc_sub: "robinsub"})
 
     assert UsernameBackfill.run() == :ok
     assert UsernameBackfill.run() == :ok
 
-    assert Repo.reload(user).username == "robin"
+    assert Repo.reload(user).username == "oidc-robinsub"
   end
 
   test "still names accounts when users lacks columns added by later migrations" do
@@ -73,13 +63,13 @@ defmodule Mydia.Accounts.UsernameBackfillTest do
     # there selected those columns, and on PostgreSQL the failed read aborted
     # the migrator's transaction. Dropping one such column inside the sandbox
     # recreates that table; the transaction rolls the drop back.
-    _user = nameless_user_fixture(%{email: "robin.vega@example.test"})
+    _user = nameless_user_fixture(%{oidc_sub: "robinsub"})
     Repo.query!("ALTER TABLE users DROP COLUMN totp_last_used_at")
 
     assert UsernameBackfill.run() == :ok
 
     # Schemaless, since the User schema can no longer be read from this table.
-    named = from(u in "users", where: u.username == "robin.vega", select: count())
+    named = from(u in "users", where: u.username == "oidc-robinsub", select: count())
     assert Repo.one(named) == 1
   end
 

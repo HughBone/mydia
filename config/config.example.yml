@@ -75,7 +75,7 @@ auth:
   # oidc_redirect_uri: "https://mydia.example.com/auth/oidc/callback"
 
   # OIDC scopes to request
-  oidc_scopes: "openid profile email"
+  oidc_scopes: "openid profile"
 
   # JWT token time-to-live in days
   jwt_ttl_days: 30

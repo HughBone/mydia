@@ -11,11 +11,11 @@ defmodule Mix.Tasks.Mydia.DeleteAdminTest do
   end
 
   test "labels an admin with a password and linked SSO as Local + SSO" do
-    admin = user_fixture(%{role: "admin", email: "quill-admin@example.test"})
+    admin = user_fixture(%{role: "admin", username: "quill-admin"})
     {:ok, _} = Mydia.Accounts.link_oidc_identity(admin, "sub-admin", "oidc")
 
-    Mix.Tasks.Mydia.DeleteAdmin.run(["--email=quill-admin@example.test"])
+    Mix.Tasks.Mydia.DeleteAdmin.run(["--username=quill-admin"])
 
-    assert_received {:mix_shell, :info, ["  - quill-admin@example.test (Local + SSO)"]}
+    assert_received {:mix_shell, :info, ["  - quill-admin (Local + SSO)"]}
   end
 end

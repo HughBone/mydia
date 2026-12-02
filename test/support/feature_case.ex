@@ -267,7 +267,6 @@ defmodule MydiaWeb.FeatureCase do
   """
   def create_admin_user(attrs \\ %{}) do
     default_attrs = %{
-      email: "admin-#{System.unique_integer([:positive])}@example.com",
       username: "admin#{System.unique_integer([:positive])}",
       password: "password123",
       role: "admin"
@@ -286,7 +285,6 @@ defmodule MydiaWeb.FeatureCase do
   """
   def create_test_user(attrs \\ %{}) do
     default_attrs = %{
-      email: "test-#{System.unique_integer([:positive])}@example.com",
       username: "testuser#{System.unique_integer([:positive])}",
       password: "password123",
       role: "user"
@@ -305,7 +303,6 @@ defmodule MydiaWeb.FeatureCase do
   """
   def create_guest_user(attrs \\ %{}) do
     default_attrs = %{
-      email: "guest-#{System.unique_integer([:positive])}@example.com",
       username: "guest#{System.unique_integer([:positive])}",
       password: "password123",
       role: "guest"

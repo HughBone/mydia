@@ -393,7 +393,7 @@ defmodule MydiaWeb.ProfileLiveTest do
       {:ok, view, _html} = live(conn, ~p"/profile")
 
       refute has_element?(view, "#sidebar-user-menu img")
-      initials = String.upcase(String.slice(user.username || user.email, 0..1))
+      initials = String.upcase(String.slice(user.username, 0..1))
       assert has_element?(view, "#sidebar-user-menu span", initials)
     end
   end

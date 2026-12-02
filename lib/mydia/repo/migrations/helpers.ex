@@ -85,10 +85,10 @@ defmodule Mydia.Repo.Migrations.Helpers do
   ## Examples
 
       # Make column nullable
-      modify_column_null(:users, :email, true)
+      modify_column_null(:users, :display_name, true)
 
       # Make column NOT NULL
-      modify_column_null(:users, :email, false)
+      modify_column_null(:users, :display_name, false)
 
   ## Note for SQLite
 

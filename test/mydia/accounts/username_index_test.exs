@@ -18,7 +18,7 @@ defmodule Mydia.Accounts.UsernameIndexTest do
       # Every OIDC-provisioned account is this shape: oidc_changeset/2 never
       # casts :username and the column is nullable. One such account used to
       # take the whole seed job down with String.downcase(nil).
-      sso = user(username: nil, email: "sso@example.test")
+      sso = user(username: nil)
       tonix = user(username: "tonix")
 
       assert UsernameIndex.build([sso, tonix]) == %{"tonix" => tonix}

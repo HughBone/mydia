@@ -19,7 +19,6 @@ if Mix.env() in [:dev, :test] do
       {:ok, _user} =
         Accounts.create_user(%{
           username: "admin",
-          email: "admin@localhost",
           password: "adminpass",
           role: "admin",
           display_name: "Administrator"
@@ -37,7 +36,6 @@ if Mix.env() in [:dev, :test] do
       {:ok, _user} =
         Accounts.create_user(%{
           username: "testuser",
-          email: "testuser@example.com",
           password: "testpass",
           role: "user",
           display_name: "Test User"

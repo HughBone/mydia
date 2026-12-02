@@ -48,8 +48,7 @@ defmodule MydiaWeb.Features.AdminMobileScrollTest do
     )
 
     insert(:user,
-      username: "alexandria.longusername",
-      email: "alexandria.longusername@example.test"
+      username: "alexandria.longusername"
     )
 
     Repo.insert!(%Mydia.Downloads.ReleaseBlacklist{

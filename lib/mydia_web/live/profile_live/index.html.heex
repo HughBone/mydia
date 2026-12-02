@@ -29,10 +29,7 @@
                     />
                   <% else %>
                     <span class="text-3xl">
-                      {String.first(
-                        @current_user.display_name || @current_user.username ||
-                          @current_user.email || "U"
-                      )
+                      {String.first(@current_user.display_name || @current_user.username || "U")
                       |> String.upcase()}
                     </span>
                   <% end %>
@@ -46,12 +43,6 @@
                   {gettext("Username")}
                 </span>
                 <p class="font-medium">{@current_user.username || "-"}</p>
-              </div>
-              <div>
-                <span class="text-xs text-base-content/50 uppercase tracking-wide">
-                  {gettext("Email")}
-                </span>
-                <p class="font-medium">{@current_user.email || "-"}</p>
               </div>
               <div>
                 <span class="text-xs text-base-content/50 uppercase tracking-wide">

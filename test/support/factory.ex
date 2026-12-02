@@ -36,7 +36,6 @@ defmodule Mydia.Factory do
 
   def user_factory do
     %User{
-      email: sequence(:email, &"user#{&1}@example.com"),
       username: sequence(:username, &"user#{&1}"),
       password_hash: "password"
     }

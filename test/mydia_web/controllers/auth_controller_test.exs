@@ -86,33 +86,13 @@ defmodule MydiaWeb.AuthControllerLinkTest do
     Application.put_env(:mydia, :runtime_config, %{config | auth: struct(config.auth, fields)})
   end
 
-  # Shaped like UeberauthOidcc's own extra/1: the ID token's claims always,
-  # the userinfo response only when the strategy fetched one.
-  defp id_token_auth(sub, email, verified) do
+  defp auth(sub) do
     %Ueberauth.Auth{
       uid: sub,
       provider: :oidc,
-      info: %Ueberauth.Auth.Info{email: email, name: "Fictional Person"},
+      info: %Ueberauth.Auth.Info{name: "Fictional Person"},
       extra: %Ueberauth.Auth.Extra{
-        raw_info: %UeberauthOidcc.RawInfo{
-          opts: %{},
-          claims: %{"sub" => sub, "email" => email, "email_verified" => verified},
-          userinfo: nil
-        }
-      }
-    }
-  end
-
-  defp auth(sub, email, verified \\ true) do
-    %Ueberauth.Auth{
-      uid: sub,
-      provider: :oidc,
-      info: %Ueberauth.Auth.Info{email: email, name: "Fictional Person"},
-      extra: %Ueberauth.Auth.Extra{
-        raw_info: %UeberauthOidcc.RawInfo{
-          claims: %{"sub" => sub},
-          userinfo: %{"email" => email, "email_verified" => verified}
-        }
+        raw_info: %UeberauthOidcc.RawInfo{claims: %{"sub" => sub}, userinfo: %{}}
       }
     }
   end
@@ -179,7 +159,7 @@ defmodule MydiaWeb.AuthControllerLinkTest do
     test "links the signed-in user and keeps the session", %{conn: conn} do
       user = create_test_user()
       conn = conn |> log_in_user(user) |> post(~p"/auth/oidc/link")
-      conn = conn |> recycle() |> callback(auth("sub-1", "idp@example.test"))
+      conn = conn |> recycle() |> callback(auth("sub-1"))
 
       assert redirected_to(conn) == "/profile"
       assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "linked"
@@ -192,7 +172,7 @@ defmodule MydiaWeb.AuthControllerLinkTest do
       {:ok, _} = Accounts.link_oidc_identity(create_test_user(), "sub-1", "oidc")
       user = create_test_user()
       conn = conn |> log_in_user(user) |> post(~p"/auth/oidc/link")
-      conn = conn |> recycle() |> callback(auth("sub-1", "idp@example.test"))
+      conn = conn |> recycle() |> callback(auth("sub-1"))
 
       assert redirected_to(conn) == "/profile"
       assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "another"
@@ -207,7 +187,7 @@ defmodule MydiaWeb.AuthControllerLinkTest do
         conn
         |> log_in_user(user)
         |> put_session(:oidc_link_intent, %{"user_id" => user.id, "issued_at" => stale})
-        |> callback(auth("sub-1", "idp@example.test"))
+        |> callback(auth("sub-1"))
 
       assert redirected_to(conn) == "/profile"
       assert Accounts.get_user!(user.id).oidc_sub == nil
@@ -225,7 +205,7 @@ defmodule MydiaWeb.AuthControllerLinkTest do
           "user_id" => owner.id,
           "issued_at" => System.system_time(:second)
         })
-        |> callback(auth("sub-1", "idp@example.test"))
+        |> callback(auth("sub-1"))
 
       assert redirected_to(conn) == "/profile"
       assert Accounts.get_user!(owner.id).oidc_sub == nil
@@ -242,7 +222,7 @@ defmodule MydiaWeb.AuthControllerLinkTest do
           "user_id" => owner.id,
           "issued_at" => System.system_time(:second)
         })
-        |> callback(auth("sub-1", "idp@example.test"))
+        |> callback(auth("sub-1"))
 
       assert redirected_to(conn) == "/profile"
       assert Accounts.get_user!(owner.id).oidc_sub == nil
@@ -255,7 +235,7 @@ defmodule MydiaWeb.AuthControllerLinkTest do
         conn
         |> log_in_user(user)
         |> put_session(:oidc_link_intent, %{"user_id" => user.id, "issued_at" => "soon"})
-        |> callback(auth("sub-1", "idp@example.test"))
+        |> callback(auth("sub-1"))
 
       assert redirected_to(conn) == "/profile"
       assert Accounts.get_user!(user.id).oidc_sub == nil
@@ -282,92 +262,31 @@ defmodule MydiaWeb.AuthControllerLinkTest do
   end
 
   describe "callback without a link intent" do
-    test "an email collision explains how to link", %{conn: conn} do
-      create_test_user(%{email: "pat@example.test"})
-
-      conn =
-        conn
-        |> init_test_session(%{})
-        |> callback(auth("sub-1", "pat@example.test", false))
-
-      assert redirected_to(conn) == "/auth/login"
-      assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "link SSO from your profile"
-    end
-
     test "a new identity signs in as before", %{conn: conn} do
       create_test_user()
 
       conn =
         conn
         |> init_test_session(%{})
-        |> callback(auth("sub-new", "fresh@example.test"))
+        |> callback(auth("sub-new"))
 
       assert redirected_to(conn) == "/"
       assert Accounts.get_user_by_oidc("sub-new", "oidc")
     end
   end
 
-  describe "callback auto-linking by email" do
-    setup do
-      put_auth(oidc_link_by_email: true)
-      local = create_test_user(%{email: "rowan@example.test", role: "readonly"})
-      %{local: local}
-    end
+  describe "callback for an identity no account carries" do
+    test "creates a new account rather than attaching to a local one", %{conn: conn} do
+      local = create_test_user(%{role: "readonly", display_name: "Fictional Person"})
 
-    test "a verified email signs in as the local account and links it", %{
-      conn: conn,
-      local: local
-    } do
       conn =
         conn
         |> init_test_session(%{})
-        |> callback(id_token_auth("sub-auto", "Rowan@example.test", true))
+        |> callback(auth("sub-auto"))
 
       assert redirected_to(conn) == "/"
-      assert Accounts.get_user_by_oidc("sub-auto", "oidc").id == local.id
-
-      {:ok, claims} = Guardian.decode_and_verify(get_session(conn, :guardian_default_token))
-      assert claims["sub"] == local.id
-      assert Accounts.get_user!(local.id).role == "readonly"
-    end
-
-    test "the string \"true\" is not a verified email", %{conn: conn, local: local} do
-      conn =
-        conn
-        |> init_test_session(%{})
-        |> callback(id_token_auth("sub-auto", "rowan@example.test", "true"))
-
-      assert redirected_to(conn) == "/auth/login"
-      assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "link SSO from your profile"
-      assert Accounts.get_user_by_oidc("sub-auto", "oidc") == nil
-      assert Accounts.get_user!(local.id).oidc_sub == nil
-      refute get_session(conn, :guardian_default_token)
-    end
-
-    test "a verified ID-token email does not vouch for a different userinfo email", %{
-      conn: conn,
-      local: local
-    } do
-      auth = %Ueberauth.Auth{
-        uid: "sub-auto",
-        provider: :oidc,
-        info: %Ueberauth.Auth.Info{email: "rowan@example.test", name: "Fictional Person"},
-        extra: %Ueberauth.Auth.Extra{
-          raw_info: %UeberauthOidcc.RawInfo{
-            opts: %{},
-            claims: %{
-              "sub" => "sub-auto",
-              "email" => "someone-else@example.test",
-              "email_verified" => true
-            },
-            userinfo: %{"email" => "rowan@example.test"}
-          }
-        }
-      }
-
-      conn = conn |> init_test_session(%{}) |> callback(auth)
-
-      assert redirected_to(conn) == "/auth/login"
+      assert %{id: id} = Accounts.get_user_by_oidc("sub-auto", "oidc")
+      assert id != local.id
       assert Accounts.get_user!(local.id).oidc_sub == nil
     end
   end

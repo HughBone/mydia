@@ -217,7 +217,7 @@ in
 
       scopes = mkOption {
         type = types.listOf types.str;
-        default = [ "openid" "profile" "email" ];
+        default = [ "openid" "profile" ];
         description = "OIDC scopes to request";
       };
     };

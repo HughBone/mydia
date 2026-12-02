@@ -183,9 +183,6 @@ defmodule MydiaWeb.SidebarComponents do
         >
           <div class="px-3 py-2">
             <div class="text-sm font-semibold truncate">{display_name(@current_user)}</div>
-            <div :if={@current_user.email} class="text-xs text-base-content/60 truncate">
-              {@current_user.email}
-            </div>
           </div>
 
           <ul class="menu w-full p-0">

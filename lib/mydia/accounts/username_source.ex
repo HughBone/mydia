@@ -12,7 +12,6 @@ defmodule Mydia.Accounts.UsernameSource do
     * `:idp` - the provider's `preferred_username` claim, which is what the
       operator sees in their IdP and the closest thing to a name the person
       chose.
-    * `:email` - the local part of the email address.
     * `:sub` - `oidc-` plus a prefix of the subject identifier. Ugly, and it
       cannot match a media-server profile by accident, which is the point: it
       exists so that every account has some name rather than none.
@@ -23,7 +22,7 @@ defmodule Mydia.Accounts.UsernameSource do
   may look like.
   """
 
-  @type tier :: :idp | :email | :sub
+  @type tier :: :idp | :sub
 
   @min_length 3
   @max_length 50
@@ -45,7 +44,6 @@ defmodule Mydia.Accounts.UsernameSource do
   def derive(attrs) do
     [
       {:idp, Map.get(attrs, :preferred_username)},
-      {:email, local_part(Map.get(attrs, :email))},
       {:sub, sub_slug(Map.get(attrs, :oidc_sub))}
     ]
     |> Enum.find_value(:none, fn {tier, candidate} ->
@@ -90,9 +88,9 @@ defmodule Mydia.Accounts.UsernameSource do
   end
 
   defp rank(:idp), do: 3
-  defp rank(:email), do: 2
   defp rank(:sub), do: 1
   defp rank("idp"), do: 3
+  # Accounts named before the email tier was removed still store "email".
   defp rank("email"), do: 2
   defp rank("sub"), do: 1
   defp rank(_other), do: 0
@@ -100,10 +98,6 @@ defmodule Mydia.Accounts.UsernameSource do
   defp blank?(nil), do: true
   defp blank?(value) when is_binary(value), do: String.trim(value) == ""
   defp blank?(_value), do: false
-
-  defp local_part(nil), do: nil
-  defp local_part(email) when is_binary(email), do: email |> String.split("@") |> List.first()
-  defp local_part(_email), do: nil
 
   defp sub_slug(nil), do: nil
   defp sub_slug(sub) when is_binary(sub), do: "oidc-" <> String.slice(sub, 0, 8)

@@ -279,14 +279,13 @@ defmodule MydiaWeb.AdminRequestsLiveTest do
       request
     end
 
-    test "shows the requester's display name, with the email as a tooltip", %{conn: conn} do
+    test "shows the requester's display name", %{conn: conn} do
       user = create_test_user(%{role: "guest", display_name: "Wren Halloway"})
       request = request_by(user, "The Lanternkeeper's Ledger")
 
       {:ok, view, _html} = live(conn, ~p"/admin/requests")
 
       assert has_element?(view, "strong#request-#{request.id}-requester", "Wren Halloway")
-      assert has_element?(view, ~s(strong#request-#{request.id}-requester[title="#{user.email}"]))
     end
 
     test "falls back to the username when there is no display name", %{conn: conn} do
@@ -298,20 +297,18 @@ defmodule MydiaWeb.AdminRequestsLiveTest do
       assert has_element?(view, "strong#request-#{request.id}-requester", user.username)
     end
 
-    test "names an SSO requester who has no email", %{conn: conn} do
+    test "names an SSO requester by display name", %{conn: conn} do
       {:ok, user} =
-        Mydia.Accounts.upsert_user_from_oidc("sub-no-email", "https://sso.example.test", %{
+        Mydia.Accounts.upsert_user_from_oidc("sub-osric", "https://sso.example.test", %{
           display_name: "Osric Vane",
           role: "guest"
         })
 
-      assert user.email == nil
       request = request_by(user, "Glasshouse Nocturne")
 
       {:ok, view, _html} = live(conn, ~p"/admin/requests")
 
       assert has_element?(view, "strong#request-#{request.id}-requester", "Osric Vane")
-      refute has_element?(view, "strong#request-#{request.id}-requester[title]")
     end
 
     test "names the admin who approved", %{conn: conn, request: request} do

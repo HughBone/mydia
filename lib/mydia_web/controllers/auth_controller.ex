@@ -185,32 +185,6 @@ defmodule MydiaWeb.AuthController do
         |> put_flash(:info, gettext("Successfully authenticated!"))
         |> redirect(to: "/")
 
-      {:error, :email_taken} ->
-        sign_in_failed(
-          conn,
-          gettext(
-            "An account with this email already exists. Sign in with your password, then link SSO from your profile."
-          )
-        )
-
-      # Races in the email auto-link branch, which matched an unlinked local
-      # account and then lost it before the write. :identity_taken: another
-      # request put this identity on a different account first.
-      {:error, :identity_taken} ->
-        sign_in_failed(
-          conn,
-          gettext("This SSO account is already linked to another Mydia account.")
-        )
-
-      # :already_linked: another sign-in linked the matched account between
-      # the lookup and the conditional write. A retry either finds this
-      # identity on it and signs in, or explains the email collision.
-      {:error, :already_linked} ->
-        sign_in_failed(
-          conn,
-          gettext("This account was linked to SSO by another sign-in. Please try again.")
-        )
-
       {:error, reason} ->
         Logger.error("OIDC authentication failed: #{inspect(reason)}")
 
@@ -268,10 +242,6 @@ defmodule MydiaWeb.AuthController do
     |> clear_session()
     |> put_flash(:info, gettext("You have been logged out"))
     |> redirect(to: "/")
-  end
-
-  defp sign_in_failed(conn, message) do
-    conn |> put_flash(:error, message) |> redirect(to: "/auth/login")
   end
 
   defp pop_link_intent(conn) do
@@ -332,29 +302,6 @@ defmodule MydiaWeb.AuthController do
     end
   end
 
-  # Only the boolean `true` counts. Some IdPs send the string "true"; treating
-  # that as verified would be guessing, and this claim gates account linking.
-  # The flag is read from whichever claim set supplied `auth.info.email`:
-  # UeberauthOidcc takes the email from userinfo when that response carries
-  # one, and from the ID token otherwise. Mixing the two would let a verified
-  # ID-token address vouch for a different, unverified userinfo address.
-  defp email_verified?(auth) do
-    raw_info =
-      case auth.extra do
-        %{raw_info: raw_info} when is_map(raw_info) -> raw_info
-        _other -> %{}
-      end
-
-    userinfo = map_or_empty(Map.get(raw_info, :userinfo))
-    claims = map_or_empty(Map.get(raw_info, :claims))
-    source = if Map.has_key?(userinfo, "email"), do: userinfo, else: claims
-
-    Map.get(source, "email_verified") == true
-  end
-
-  defp map_or_empty(value) when is_map(value), do: value
-  defp map_or_empty(_value), do: %{}
-
   # Process OIDC authentication and create/update user
   defp process_oidc_auth(auth) do
     # Extract OIDC claims
@@ -363,12 +310,10 @@ defmodule MydiaWeb.AuthController do
 
     # Extract user information from OIDC claims
     attrs = %{
-      email: auth.info.email,
-      display_name: auth.info.name || auth.info.email,
+      display_name: auth.info.name,
       avatar_url: auth.info.image,
       role: determine_role(auth),
-      preferred_username: preferred_username(auth),
-      email_verified: email_verified?(auth)
+      preferred_username: preferred_username(auth)
     }
 
     # Create or update user from OIDC

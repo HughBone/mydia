@@ -11,7 +11,6 @@ defmodule Mydia.Accounts.DefaultAdmin do
   alias Mydia.Repo
 
   @default_username "admin"
-  @default_email "admin@mydia.local"
   @password_length 24
 
   @doc """
@@ -44,23 +43,21 @@ defmodule Mydia.Accounts.DefaultAdmin do
 
   defp create_default_admin do
     username = get_admin_username()
-    email = get_admin_email()
 
     case System.get_env("ADMIN_PASSWORD_HASH") do
       nil ->
-        create_admin_with_random_password(username, email)
+        create_admin_with_random_password(username)
 
       password_hash when is_binary(password_hash) ->
-        create_admin_with_hash(username, email, password_hash)
+        create_admin_with_hash(username, password_hash)
     end
   end
 
-  defp create_admin_with_random_password(username, email) do
+  defp create_admin_with_random_password(username) do
     password = generate_secure_password()
 
     attrs = %{
       username: username,
-      email: email,
       password: password,
       role: "admin",
       display_name: "Administrator"
@@ -77,25 +74,17 @@ defmodule Mydia.Accounts.DefaultAdmin do
     end
   end
 
-  defp create_admin_with_hash(username, email, password_hash) do
+  defp create_admin_with_hash(username, password_hash) do
     # Create a changeset that directly sets the password_hash without hashing
     changeset =
       %User{}
-      |> Ecto.Changeset.cast(%{username: username, email: email, role: "admin"}, [
-        :username,
-        :email,
-        :role
-      ])
-      |> Ecto.Changeset.validate_required([:username, :email, :role])
-      |> Ecto.Changeset.validate_format(:email, ~r/^[^\s]+@[^\s]+$/,
-        message: "must be a valid email"
-      )
+      |> Ecto.Changeset.cast(%{username: username, role: "admin"}, [:username, :role])
+      |> Ecto.Changeset.validate_required([:username, :role])
       |> Ecto.Changeset.validate_length(:username, min: 3, max: 50)
       |> Ecto.Changeset.validate_inclusion(:role, User.valid_roles())
       |> Ecto.Changeset.put_change(:password_hash, password_hash)
       |> Ecto.Changeset.put_change(:display_name, "Administrator")
       |> Ecto.Changeset.unique_constraint(:username)
-      |> Ecto.Changeset.unique_constraint(:email)
 
     case Repo.insert(changeset) do
       {:ok, user} ->
@@ -117,10 +106,6 @@ defmodule Mydia.Accounts.DefaultAdmin do
 
   defp get_admin_username do
     System.get_env("ADMIN_USERNAME", @default_username)
-  end
-
-  defp get_admin_email do
-    System.get_env("ADMIN_EMAIL", @default_email)
   end
 
   defp log_admin_created_with_password(username, password) do

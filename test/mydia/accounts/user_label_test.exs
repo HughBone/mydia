@@ -9,7 +9,7 @@ defmodule Mydia.Accounts.UserLabelTest do
   test "prefers the username" do
     # Username first, so a local account keeps reading exactly as it does
     # today and the fallbacks only engage for accounts that render blank.
-    label = User.label(user(username: "tonix", display_name: "Tonix R", email: "t@example.test"))
+    label = User.label(user(username: "tonix", display_name: "Tonix R"))
 
     assert label == "tonix"
   end
@@ -18,23 +18,16 @@ defmodule Mydia.Accounts.UserLabelTest do
     assert User.label(user(username: nil, display_name: "Tonix R")) == "Tonix R"
   end
 
-  test "falls back to the email when there is no username or display name" do
-    assert User.label(user(username: nil, display_name: nil, email: "t@example.test")) ==
-             "t@example.test"
-  end
-
   test "falls back to an id prefix when the account has nothing else" do
-    # OIDC only requires oidc_sub, so display_name and email are both
-    # optional. Two such accounts must still be distinguishable in the
-    # picker.
-    assert User.label(user(username: nil, display_name: nil, email: nil)) == "user 9f4c2a10"
+    # OIDC only requires oidc_sub, so display_name is optional. Two such
+    # accounts must still be distinguishable in the picker.
+    assert User.label(user(username: nil, display_name: nil)) == "user 9f4c2a10"
   end
 
   test "treats a blank field as absent" do
     assert User.label(user(username: "  ", display_name: "Tonix R")) == "Tonix R"
 
-    assert User.label(user(username: nil, display_name: "", email: "t@example.test")) ==
-             "t@example.test"
+    assert User.label(user(username: nil, display_name: "")) == "user 9f4c2a10"
   end
 
   test "labels an unsaved struct without an id" do
@@ -43,7 +36,7 @@ defmodule Mydia.Accounts.UserLabelTest do
 
   describe "display_label/1" do
     test "prefers the display name over the username" do
-      user = user(username: "tonix", display_name: "Tonix R", email: "t@example.test")
+      user = user(username: "tonix", display_name: "Tonix R")
 
       assert User.display_label(user) == "Tonix R"
     end
@@ -56,12 +49,8 @@ defmodule Mydia.Accounts.UserLabelTest do
       assert User.display_label(user(username: "tonix", display_name: "   ")) == "tonix"
     end
 
-    test "falls back to the email, then to an id prefix" do
-      assert User.display_label(user(username: nil, display_name: nil, email: "t@example.test")) ==
-               "t@example.test"
-
-      assert User.display_label(user(username: nil, display_name: nil, email: nil)) ==
-               "user 9f4c2a10"
+    test "falls back to an id prefix" do
+      assert User.display_label(user(username: nil, display_name: nil)) == "user 9f4c2a10"
     end
 
     test "trims the value it returns" do

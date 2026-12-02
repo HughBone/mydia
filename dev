@@ -142,9 +142,9 @@ ${YELLOW}Development Commands:${NC}
 
 ${YELLOW}User Management:${NC}
   user list [--role=R] List all users (optionally filter by role)
-  user add <email> <username> [opts]
+  user add <username> [opts]
                        Add a new user (--password, --role, --display-name)
-  user delete <id>     Delete a user by email or username
+  user delete <id>     Delete a user by username
   user reset-password <id> [--password=P]
                        Reset a user's password
 

@@ -363,7 +363,7 @@ if oidc_issuer && oidc_client_id && oidc_client_secret do
            issuer: :default_issuer,
            client_id: oidc_client_id,
            client_secret: oidc_client_secret,
-           scopes: ["openid", "profile", "email"],
+           scopes: ["openid", "profile"],
            callback_path: "/auth/oidc/callback",
            userinfo: true,
            uid_field: "sub",

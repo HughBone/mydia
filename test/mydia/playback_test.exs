@@ -400,7 +400,6 @@ defmodule Mydia.PlaybackTest do
 
   defp create_user do
     Accounts.create_user(%{
-      email: "user#{System.unique_integer([:positive])}@example.com",
       username: "user#{System.unique_integer([:positive])}",
       password: "password123",
       role: "user"

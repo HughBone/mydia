@@ -85,16 +85,6 @@ defmodule Mydia.Accounts do
   end
 
   @doc """
-  Gets a user by email.
-  """
-  def get_user_by_email(email, opts \\ []) do
-    User
-    |> where([u], u.email == ^email)
-    |> maybe_preload(opts[:preload])
-    |> Repo.one()
-  end
-
-  @doc """
   Gets a user by OIDC subject and issuer.
   """
   def get_user_by_oidc(oidc_sub, oidc_issuer, opts \\ []) do

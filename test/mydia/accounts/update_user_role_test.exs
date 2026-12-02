@@ -13,7 +13,6 @@ defmodule Mydia.Accounts.UpdateUserRoleTest do
         |> User.oidc_changeset(%{
           oidc_sub: "oidc-sub-role",
           oidc_issuer: "google",
-          email: "oidc_role@example.com",
           display_name: "OIDC User",
           role: "user"
         })
@@ -30,7 +29,6 @@ defmodule Mydia.Accounts.UpdateUserRoleTest do
       {:ok, user} =
         Accounts.create_user(%{
           username: "localuser",
-          email: "local@example.com",
           password: "password123",
           role: "user"
         })
@@ -43,7 +41,6 @@ defmodule Mydia.Accounts.UpdateUserRoleTest do
       {:ok, user} =
         Accounts.create_user(%{
           username: "localuser2",
-          email: "local2@example.com",
           password: "password123",
           role: "user"
         })

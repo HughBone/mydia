@@ -14,7 +14,6 @@ defmodule MydiaWeb.AuthHelpers do
   """
   def create_test_user(attrs \\ %{}) do
     default_attrs = %{
-      email: "test-#{System.unique_integer([:positive])}@example.com",
       username: "testuser#{System.unique_integer([:positive])}",
       password: "password123",
       role: "user"

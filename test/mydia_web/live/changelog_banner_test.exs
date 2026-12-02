@@ -17,7 +17,6 @@ defmodule MydiaWeb.ChangelogBannerTest do
 
     {:ok, user} =
       Accounts.create_user(%{
-        email: "banner_#{unique_id}@example.com",
         username: "banner_#{unique_id}",
         password_hash: "$2b$12$test",
         role: "admin"

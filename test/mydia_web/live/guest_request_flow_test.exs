@@ -196,7 +196,7 @@ defmodule MydiaWeb.GuestRequestFlowTest do
 
       html = render(approved_view)
       assert html =~ "request-#{request.id}"
-      assert html =~ admin.email
+      assert html =~ Mydia.Accounts.User.display_label(admin)
     end
   end
 

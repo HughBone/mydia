@@ -19,19 +19,10 @@ defmodule Mydia.Accounts.OidcIdentity do
   """
   def upsert(oidc_sub, oidc_issuer, attrs) do
     case Accounts.get_user_by_oidc(oidc_sub, oidc_issuer) do
-      nil -> link_or_insert(email_link_target(attrs), oidc_sub, oidc_issuer, attrs)
+      nil -> insert_oidc_user(oidc_sub, oidc_issuer, attrs)
       user -> update_from_oidc_claims(user, attrs)
     end
   end
-
-  defp link_or_insert(%User{} = local, oidc_sub, oidc_issuer, attrs) do
-    with {:ok, linked} <- link(local, oidc_sub, oidc_issuer) do
-      update_from_oidc_claims(linked, attrs)
-    end
-  end
-
-  defp link_or_insert(nil, oidc_sub, oidc_issuer, attrs),
-    do: insert_oidc_user(oidc_sub, oidc_issuer, attrs)
 
   @doc """
   Attaches an OIDC identity to an existing account.
@@ -155,80 +146,24 @@ defmodule Mydia.Accounts.OidcIdentity do
   # Existing user: refresh claims but preserve role. Role is only changed by
   # an admin, never by an OIDC login.
   defp update_from_oidc_claims(user, attrs) do
-    attrs = attrs |> Map.delete(:role) |> Map.delete(:email_verified)
-
-    case user |> User.oidc_changeset(attrs) |> Repo.update() do
-      {:error, %Ecto.Changeset{errors: [email: _] = errors}} = error ->
-        if email_taken_error?(errors), do: refresh_keeping_email(user, attrs), else: error
-
-      result ->
-        result
-    end
-  end
-
-  # The IdP now reports an email another account owns. The identity is still
-  # the one this account linked, so the sign-in goes ahead on the local email.
-  defp refresh_keeping_email(user, attrs) do
-    Logger.info(
-      "Kept the local email of user #{user.id}: the SSO email belongs to another account"
-    )
-
     user
-    |> User.oidc_changeset(Map.delete(attrs, :email))
+    |> User.oidc_changeset(Map.delete(attrs, :role))
     |> Repo.update()
   end
 
-  # The single unlinked local account whose email matches, when the operator
-  # opted in and the IdP vouches for the address. Anything ambiguous is nil.
-  defp email_link_target(%{email: email, email_verified: true}) when is_binary(email) do
-    if Mydia.Config.get().auth.oidc_link_by_email do
-      lowered = String.downcase(email)
-
-      User
-      |> where([u], fragment("lower(?)", u.email) == ^lowered)
-      |> Repo.all()
-      |> case do
-        [%User{oidc_sub: nil} = user] -> user
-        _ -> nil
-      end
-    end
-  end
-
-  defp email_link_target(_attrs), do: nil
-
   defp insert_oidc_user(oidc_sub, oidc_issuer, attrs) do
-    attrs_with_oidc =
-      attrs
-      |> Map.delete(:email_verified)
-      |> Map.merge(%{oidc_sub: oidc_sub, oidc_issuer: oidc_issuer})
+    attrs_with_oidc = Map.merge(attrs, %{oidc_sub: oidc_sub, oidc_issuer: oidc_issuer})
 
     final_attrs =
       if Accounts.admin_exists?() do
         attrs_with_oidc
       else
-        Logger.info(
-          "Auto-promoting first OIDC user to admin (email: #{attrs[:email] || "unknown"})"
-        )
-
+        Logger.info("Auto-promoting first OIDC user to admin (issuer: #{oidc_issuer})")
         Map.put(attrs_with_oidc, :role, "admin")
       end
 
     %User{}
     |> User.oidc_changeset(final_attrs)
     |> Repo.insert()
-    |> case do
-      {:error, %Ecto.Changeset{errors: errors} = changeset} ->
-        if email_taken_error?(errors), do: {:error, :email_taken}, else: {:error, changeset}
-
-      ok ->
-        ok
-    end
-  end
-
-  defp email_taken_error?(errors) do
-    case Keyword.get(errors, :email) do
-      {_msg, opts} -> Keyword.get(opts, :constraint) == :unique
-      _ -> false
-    end
   end
 end

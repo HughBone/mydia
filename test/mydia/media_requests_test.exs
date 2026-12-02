@@ -1337,7 +1337,6 @@ defmodule Mydia.MediaRequestsTest do
     unique_id = System.unique_integer([:positive])
 
     default_attrs = %{
-      email: "test#{unique_id}@example.com",
       username: "testuser#{unique_id}",
       role: "guest",
       password: "password123"

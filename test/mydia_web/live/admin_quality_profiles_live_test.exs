@@ -9,7 +9,6 @@ defmodule MydiaWeb.AdminQualityProfilesLiveTest do
 
     {:ok, user} =
       Accounts.create_user(%{
-        email: "admin_#{unique_id}@example.com",
         username: "admin_#{unique_id}",
         password_hash: "$2b$12$test",
         role: "admin"

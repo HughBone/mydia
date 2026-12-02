@@ -120,7 +120,6 @@ defmodule MydiaWeb.AdminUsersLiveTest do
       |> form("#create-user-form",
         create: %{
           username: "casey",
-          email: "casey@example.com",
           role: "guest",
           password: "abcd",
           password_confirmation: "abcd"
@@ -145,7 +144,6 @@ defmodule MydiaWeb.AdminUsersLiveTest do
       |> form("#create-user-form",
         create: %{
           username: "casey",
-          email: "casey@example.com",
           role: "guest",
           password: "correcthorse",
           password_confirmation: "correcthorse"
@@ -163,7 +161,7 @@ defmodule MydiaWeb.AdminUsersLiveTest do
 
       view
       |> form("#create-user-form",
-        create: %{username: "casey", email: "casey@example.com", role: "guest"}
+        create: %{username: "casey", role: "guest"}
       )
       |> render_submit()
 
@@ -178,7 +176,7 @@ defmodule MydiaWeb.AdminUsersLiveTest do
 
       view
       |> form("#create-user-form",
-        create: %{username: "casey", email: "casey@example.com", role: "user"}
+        create: %{username: "casey", role: "user"}
       )
       |> render_change()
 
@@ -187,11 +185,6 @@ defmodule MydiaWeb.AdminUsersLiveTest do
       assert has_element?(
                view,
                ~s{#create-user-form input[name="create[username]"][value="casey"]}
-             )
-
-      assert has_element?(
-               view,
-               ~s{#create-user-form input[name="create[email]"][value="casey@example.com"]}
              )
 
       assert has_element?(

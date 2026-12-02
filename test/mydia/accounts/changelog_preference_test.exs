@@ -8,7 +8,6 @@ defmodule Mydia.Accounts.ChangelogPreferenceTest do
 
     {:ok, user} =
       Accounts.create_user(%{
-        email: "changelog_#{unique_id}@example.com",
         username: "changelog_#{unique_id}",
         password_hash: "$2b$12$test",
         role: "user"

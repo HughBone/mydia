@@ -8,7 +8,7 @@ defmodule Mix.Tasks.Mydia.DeleteAdmin do
   ## Examples
 
       mix mydia.delete_admin              # Delete all admin users
-      mix mydia.delete_admin --email=user@example.com  # Delete specific admin by email
+      mix mydia.delete_admin --username=admin  # Delete specific admin by username
 
   """
   use Mix.Task
@@ -23,17 +23,16 @@ defmodule Mix.Tasks.Mydia.DeleteAdmin do
     alias Mydia.Accounts
 
     # Parse options
-    {opts, _} = OptionParser.parse!(args, strict: [email: :string])
+    {opts, _} = OptionParser.parse!(args, strict: [username: :string])
 
     admin_users =
-      case opts[:email] do
+      case opts[:username] do
         nil ->
           # Delete all admin users
           Accounts.list_users(role: "admin")
 
-        email ->
-          # Delete specific admin by email
-          case Accounts.get_user_by_email(email) do
+        username ->
+          case Accounts.get_user_by_username(username) do
             nil ->
               []
 
@@ -41,7 +40,7 @@ defmodule Mix.Tasks.Mydia.DeleteAdmin do
               if user.role == "admin" do
                 [user]
               else
-                Mix.shell().error("✗ User #{email} is not an admin (role: #{user.role})")
+                Mix.shell().error("✗ User #{username} is not an admin (role: #{user.role})")
                 exit({:shutdown, 1})
               end
           end
@@ -56,14 +55,14 @@ defmodule Mix.Tasks.Mydia.DeleteAdmin do
         Mix.shell().info("Found #{length(users)} admin user(s):")
 
         Enum.each(users, fn user ->
-          display_name = user.email || user.username || "ID: #{user.id}"
+          display_name = Mydia.Accounts.User.label(user)
           Mix.shell().info("  - #{display_name} (#{Accounts.auth_method_label(user)})")
         end)
 
         # Delete all admin users
         results =
           Enum.map(users, fn user ->
-            display_name = user.email || user.username || "ID: #{user.id}"
+            display_name = Mydia.Accounts.User.label(user)
 
             case Accounts.delete_user(user) do
               {:ok, _user} ->

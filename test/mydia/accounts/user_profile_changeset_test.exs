@@ -6,7 +6,6 @@ defmodule Mydia.Accounts.UserProfileChangesetTest do
   @user %User{
     id: "01914902-86ee-7359-b570-5cb65860d5c0",
     username: "testuser",
-    email: "test@example.com",
     role: "user"
   }
 

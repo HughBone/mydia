@@ -8,15 +8,15 @@ defmodule Mydia.Accounts.ClaimUsernameTest do
 
   describe "username_changeset/2" do
     test "writes a username and its source onto an account with neither" do
-      changeset = User.username_changeset(%User{}, %{username: "robin", username_source: "email"})
+      changeset = User.username_changeset(%User{}, %{username: "robin", username_source: "idp"})
 
       assert changeset.valid?
       assert Ecto.Changeset.get_change(changeset, :username) == "robin"
-      assert Ecto.Changeset.get_change(changeset, :username_source) == "email"
+      assert Ecto.Changeset.get_change(changeset, :username_source) == "idp"
     end
 
     test "requires a username" do
-      changeset = User.username_changeset(%User{}, %{username_source: "email"})
+      changeset = User.username_changeset(%User{}, %{username_source: "idp"})
 
       refute changeset.valid?
       assert %{username: ["can't be blank"]} = errors_on(changeset)
@@ -50,9 +50,9 @@ defmodule Mydia.Accounts.ClaimUsernameTest do
       _taken = user_fixture(%{username: "robin"})
       user = user_fixture(%{username: "someone-else"})
 
-      assert {:ok, claimed} = Accounts.claim_username(user, {:email, "robin"})
+      assert {:ok, claimed} = Accounts.claim_username(user, {:idp, "robin"})
       assert claimed.username == "robin-2"
-      assert claimed.username_source == "email"
+      assert claimed.username_source == "idp"
     end
 
     test "walks forward over a run of taken suffixes" do
@@ -61,7 +61,7 @@ defmodule Mydia.Accounts.ClaimUsernameTest do
       _taken_3 = user_fixture(%{username: "robin-3"})
       user = user_fixture(%{username: "someone-else"})
 
-      assert {:ok, claimed} = Accounts.claim_username(user, {:email, "robin"})
+      assert {:ok, claimed} = Accounts.claim_username(user, {:idp, "robin"})
       assert claimed.username == "robin-4"
     end
 

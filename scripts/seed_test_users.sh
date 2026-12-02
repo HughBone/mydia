@@ -21,7 +21,6 @@ case Mydia.Accounts.get_user_by_username("admin") do
   nil ->
     Mydia.Accounts.create_user(%{
       username: "admin",
-      email: "admin@localhost",
       password: "adminpass",
       role: "admin",
       display_name: "Administrator"
@@ -40,7 +39,6 @@ case Mydia.Accounts.get_user_by_username("testuser") do
   nil ->
     Mydia.Accounts.create_user(%{
       username: "testuser",
-      email: "testuser@example.com",
       password: "testpass",
       role: "user",
       display_name: "Test User"

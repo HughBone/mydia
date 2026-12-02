@@ -13,7 +13,6 @@ defmodule MydiaWeb.Live.Helpers.MediaRequestHelpersTest do
     {:ok, user} =
       Accounts.create_user(%{
         username: "guest#{id}",
-        email: "guest#{id}@example.com",
         password: "passwordpassword",
         role: "guest"
       })

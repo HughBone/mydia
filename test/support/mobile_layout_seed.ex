@@ -143,8 +143,7 @@ defmodule MydiaWeb.MobileLayoutSeed do
   # admin mobile tests already use.
   defp seed_admin_rows do
     AccountsFixtures.user_fixture(%{
-      username: "alexandria.longusername",
-      email: "alexandria.longusername@example.test"
+      username: "alexandria.longusername"
     })
 
     Repo.insert!(%Mydia.Downloads.ReleaseBlacklist{

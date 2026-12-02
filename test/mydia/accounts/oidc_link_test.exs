@@ -26,8 +26,8 @@ defmodule Mydia.Accounts.OidcLinkTest do
     Application.put_env(:mydia, :runtime_config, %{config | auth: struct(config.auth, fields)})
   end
 
-  defp sso_attrs(email, extra \\ %{}) do
-    Map.merge(%{email: email, display_name: "Fictional Person", role: "user"}, extra)
+  defp sso_attrs(extra \\ %{}) do
+    Map.merge(%{display_name: "Fictional Person", role: "user"}, extra)
   end
 
   describe "link_oidc_identity/3" do
@@ -107,104 +107,32 @@ defmodule Mydia.Accounts.OidcLinkTest do
   end
 
   describe "upsert_user_from_oidc/3 claim refresh" do
-    # The IdP now reports an email another local account already uses. The
-    # identity is still valid, so the sign-in goes through on the old email.
-    test "keeps the local email when the IdP email belongs to another account" do
-      user = oidc_user_fixture(%{email: "sso-own@example.test"})
-      user_fixture(%{email: "taken@example.test"})
+    test "refreshes the display name and keeps the role" do
+      admin_user_fixture()
+      user = oidc_user_fixture(%{role: "readonly"})
 
       assert {:ok, signed_in} =
                Accounts.upsert_user_from_oidc(
                  user.oidc_sub,
                  user.oidc_issuer,
-                 sso_attrs("taken@example.test", %{display_name: "Renamed Person"})
+                 sso_attrs(%{display_name: "Renamed Person", role: "admin"})
                )
 
       assert signed_in.id == user.id
-      assert signed_in.email == "sso-own@example.test"
       assert signed_in.display_name == "Renamed Person"
-      assert Repo.get!(User, user.id).email == "sso-own@example.test"
+      assert signed_in.role == "readonly"
     end
   end
 
-  describe "upsert_user_from_oidc/3 email auto-link" do
-    test "links the matching local account when enabled and verified" do
-      put_auth(oidc_link_by_email: true)
-      local = user_fixture(%{email: "Pat@Example.test", role: "readonly"})
+  describe "upsert_user_from_oidc/3 for a new identity" do
+    test "creates a new account and never attaches to a local one" do
+      local = user_fixture(%{role: "readonly"})
 
-      assert {:ok, user} =
-               Accounts.upsert_user_from_oidc(
-                 "sub-9",
-                 @issuer,
-                 sso_attrs("pat@example.test", %{email_verified: true, role: "admin"})
-               )
+      assert {:ok, %User{oidc_sub: "sub-9"} = user} =
+               Accounts.upsert_user_from_oidc("sub-9", @issuer, sso_attrs())
 
-      assert user.id == local.id
-      assert user.oidc_sub == "sub-9"
-      assert user.role == "readonly"
-      assert user.password_hash
-    end
-
-    test "does not link when the flag is off" do
-      user_fixture(%{email: "pat@example.test"})
-
-      assert {:error, :email_taken} =
-               Accounts.upsert_user_from_oidc(
-                 "sub-9",
-                 @issuer,
-                 sso_attrs("pat@example.test", %{email_verified: true})
-               )
-    end
-
-    test "does not link when the email is unverified" do
-      put_auth(oidc_link_by_email: true)
-      user_fixture(%{email: "pat@example.test"})
-
-      assert {:error, :email_taken} =
-               Accounts.upsert_user_from_oidc("sub-9", @issuer, sso_attrs("pat@example.test"))
-    end
-
-    test "does not link a target that already has another identity" do
-      put_auth(oidc_link_by_email: true)
-
-      {:ok, _} =
-        Accounts.link_oidc_identity(user_fixture(%{email: "pat@example.test"}), "sub-1", @issuer)
-
-      assert {:error, :email_taken} =
-               Accounts.upsert_user_from_oidc(
-                 "sub-9",
-                 @issuer,
-                 sso_attrs("pat@example.test", %{email_verified: true})
-               )
-    end
-
-    test "does not link when two accounts differ only by email case" do
-      put_auth(oidc_link_by_email: true)
-      a = user_fixture(%{email: "Pat@example.test"})
-      b = user_fixture(%{email: "pat@example.test"})
-
-      assert {:error, :email_taken} =
-               Accounts.upsert_user_from_oidc(
-                 "sub-9",
-                 @issuer,
-                 sso_attrs("pat@example.test", %{email_verified: true})
-               )
-
-      assert Accounts.get_user_by_oidc("sub-9", @issuer) == nil
-      assert Repo.get!(User, a.id).oidc_sub == nil
-      assert Repo.get!(User, b.id).oidc_sub == nil
-    end
-
-    test "creates a new account when no email matches" do
-      put_auth(oidc_link_by_email: true)
-      user_fixture()
-
-      assert {:ok, %User{oidc_sub: "sub-9"}} =
-               Accounts.upsert_user_from_oidc(
-                 "sub-9",
-                 @issuer,
-                 sso_attrs("someone-new@example.test", %{email_verified: true})
-               )
+      assert user.id != local.id
+      assert Repo.get!(User, local.id).oidc_sub == nil
     end
   end
 end

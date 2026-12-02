@@ -11,14 +11,12 @@ defmodule Mydia.Accounts.OidcAutoPromotionTest do
     test "returns false when only non-admin users exist" do
       Accounts.create_user(%{
         username: "user1",
-        email: "user1@example.com",
         password: "password123",
         role: "user"
       })
 
       Accounts.create_user(%{
         username: "guest1",
-        email: "guest1@example.com",
         password: "password123",
         role: "guest"
       })
@@ -29,7 +27,6 @@ defmodule Mydia.Accounts.OidcAutoPromotionTest do
     test "returns true when at least one admin user exists" do
       Accounts.create_user(%{
         username: "admin",
-        email: "admin@example.com",
         password: "password123",
         role: "admin"
       })
@@ -40,14 +37,12 @@ defmodule Mydia.Accounts.OidcAutoPromotionTest do
     test "returns true when admin exists among other users" do
       Accounts.create_user(%{
         username: "user1",
-        email: "user1@example.com",
         password: "password123",
         role: "user"
       })
 
       Accounts.create_user(%{
         username: "admin",
-        email: "admin@example.com",
         password: "password123",
         role: "admin"
       })
@@ -61,13 +56,11 @@ defmodule Mydia.Accounts.OidcAutoPromotionTest do
     test "promotes first OIDC user to admin when no admin exists" do
       {:ok, user} =
         Accounts.upsert_user_from_oidc("oidc-sub-123", "google", %{
-          email: "first@example.com",
           display_name: "First User",
           role: "user"
         })
 
       assert user.role == "admin"
-      assert user.email == "first@example.com"
       assert user.oidc_sub == "oidc-sub-123"
       assert user.oidc_issuer == "google"
     end
@@ -76,7 +69,6 @@ defmodule Mydia.Accounts.OidcAutoPromotionTest do
       # Create an admin user first
       Accounts.create_user(%{
         username: "existing_admin",
-        email: "admin@example.com",
         password: "password123",
         role: "admin"
       })
@@ -84,7 +76,6 @@ defmodule Mydia.Accounts.OidcAutoPromotionTest do
       # New OIDC user should get role from claims, not auto-promoted
       {:ok, user} =
         Accounts.upsert_user_from_oidc("oidc-sub-456", "google", %{
-          email: "second@example.com",
           display_name: "Second User",
           role: "user"
         })
@@ -98,7 +89,6 @@ defmodule Mydia.Accounts.OidcAutoPromotionTest do
       # Create first OIDC user (will be promoted to admin)
       {:ok, _first_user} =
         Accounts.upsert_user_from_oidc("oidc-sub-first", "google", %{
-          email: "first@example.com",
           display_name: "First User",
           role: "user"
         })
@@ -106,7 +96,6 @@ defmodule Mydia.Accounts.OidcAutoPromotionTest do
       # Second OIDC user should get their role from claims
       {:ok, second_user} =
         Accounts.upsert_user_from_oidc("oidc-sub-second", "google", %{
-          email: "second@example.com",
           display_name: "Second User",
           role: "readonly"
         })
@@ -120,7 +109,6 @@ defmodule Mydia.Accounts.OidcAutoPromotionTest do
       # First login - user gets promoted to admin
       {:ok, user} =
         Accounts.upsert_user_from_oidc("oidc-sub-999", "google", %{
-          email: "user@example.com",
           display_name: "User",
           role: "user"
         })
@@ -130,7 +118,6 @@ defmodule Mydia.Accounts.OidcAutoPromotionTest do
       # Subsequent login with different role - should update from OIDC claims, not auto-promote
       {:ok, returned_user} =
         Accounts.upsert_user_from_oidc("oidc-sub-999", "google", %{
-          email: "user@example.com",
           display_name: "User Updated",
           role: "guest"
         })
@@ -143,7 +130,6 @@ defmodule Mydia.Accounts.OidcAutoPromotionTest do
     test "respects OIDC admin role even when auto-promotion would apply" do
       {:ok, user} =
         Accounts.upsert_user_from_oidc("oidc-sub-admin", "google", %{
-          email: "oidc_admin@example.com",
           display_name: "OIDC Admin",
           role: "admin"
         })
@@ -158,7 +144,6 @@ defmodule Mydia.Accounts.OidcAutoPromotionTest do
       # First login
       {:ok, user} =
         Accounts.upsert_user_from_oidc("oidc-sub-update", "google", %{
-          email: "user@example.com",
           display_name: "Original Name",
           avatar_url: "https://example.com/avatar1.jpg",
           role: "user"
@@ -169,7 +154,6 @@ defmodule Mydia.Accounts.OidcAutoPromotionTest do
       # Second login with updated info
       {:ok, updated_user} =
         Accounts.upsert_user_from_oidc("oidc-sub-update", "google", %{
-          email: "user@example.com",
           display_name: "Updated Name",
           avatar_url: "https://example.com/avatar2.jpg",
           role: "readonly"

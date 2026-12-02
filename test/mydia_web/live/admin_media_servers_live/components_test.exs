@@ -358,7 +358,7 @@ defmodule MydiaWeb.AdminMediaServersLive.ComponentsTest do
       # An OIDC-provisioned account has no username, so the option used to
       # render with an empty label and the operator could not tell which
       # account they were picking.
-      sso = %User{id: "u-sso", username: nil, display_name: "Robin Vega", email: "r@example.test"}
+      sso = %User{id: "u-sso", username: nil, display_name: "Robin Vega"}
 
       html = render_mapping(accounts: [account("1", "Camille")], users: users() ++ [sso])
 

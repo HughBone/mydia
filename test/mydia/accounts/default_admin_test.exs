@@ -35,7 +35,6 @@ defmodule Mydia.Accounts.DefaultAdminTest do
       assert admin
       assert admin.role == "admin"
       assert admin.username == "admin"
-      assert admin.email == "admin@mydia.local"
 
       # Verify the password works
       assert Accounts.verify_password(admin, password)
@@ -70,27 +69,24 @@ defmodule Mydia.Accounts.DefaultAdminTest do
       end
     end
 
-    test "respects custom ADMIN_USERNAME and ADMIN_EMAIL env vars" do
+    test "respects a custom ADMIN_USERNAME env var" do
       # Ensure no admin users exist
       Repo.delete_all(from(u in Mydia.Accounts.User, where: u.role == "admin"))
 
-      # Set custom username and email
+      # Set a custom username
       System.put_env("ADMIN_USERNAME", "superadmin")
-      System.put_env("ADMIN_EMAIL", "superadmin@example.com")
 
       try do
-        # Should create a new admin with custom username and email
+        # Should create a new admin with the custom username
         assert {:ok, username, _password} = DefaultAdmin.ensure_admin_exists()
 
         # Verify the custom values were used
         assert username == "superadmin"
 
-        admin = Accounts.get_user_by_username(username)
-        assert admin.email == "superadmin@example.com"
+        assert Accounts.get_user_by_username(username)
       after
         # Clean up the environment variables
         System.delete_env("ADMIN_USERNAME")
-        System.delete_env("ADMIN_EMAIL")
       end
     end
 

@@ -27,7 +27,7 @@ defmodule Mydia.QueryHelpers.FilterableTest do
     use Mydia.QueryHelpers.Filterable,
       filters: [
         role: :eq,
-        email: :eq
+        username: :eq
       ]
 
     import Ecto.Query, warn: false
@@ -144,11 +144,11 @@ defmodule Mydia.QueryHelpers.FilterableTest do
 
   describe "multiple filters combined" do
     test "applies multiple filters" do
-      admin = user_fixture(%{role: "admin", email: "admin@mydia.test"})
-      _user = user_fixture(%{email: "user@mydia.test"})
-      _other_admin = user_fixture(%{role: "admin", email: "other@different.org"})
+      admin = user_fixture(%{role: "admin", username: "admin-one"})
+      _user = user_fixture(%{username: "plain-user"})
+      _other_admin = user_fixture(%{role: "admin", username: "admin-two"})
 
-      results = SimpleFilters.list(role: "admin", email: "admin@mydia.test")
+      results = SimpleFilters.list(role: "admin", username: "admin-one")
       assert length(results) == 1
       assert hd(results).id == admin.id
     end

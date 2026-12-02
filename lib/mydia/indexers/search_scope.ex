@@ -21,8 +21,11 @@ defmodule Mydia.Indexers.SearchScope do
 
   alias Mydia.Indexers
   alias Mydia.Indexers.Adapter
+  alias Mydia.Indexers.FeedFanout
   alias Mydia.Indexers.IndexerNames
   alias Mydia.Indexers.Structs.SelectableIndexer
+  alias Mydia.Library.TargetResolver
+  alias Mydia.Media.MediaItem
   alias Mydia.Settings
   alias Mydia.Settings.LibraryPaths
 
@@ -38,19 +41,33 @@ defmodule Mydia.Indexers.SearchScope do
 
   @doc """
   The `search_all/2` options that keep a search to the indexers chosen for
-  the library holding `media_item` (its `library_path_id`). `[]`, meaning
-  every enabled indexer, when it has no library or the library chose none.
+  the library holding `media_item`. `[]`, meaning every enabled indexer, when
+  it has no library or the library chose none.
+
+  A media item without an explicit library resolves to the one its download
+  would import into (`Mydia.Library.TargetResolver`: its files' library, the
+  default for its kind, ...), so it searches that library's indexers rather
+  than every indexer.
   """
   @spec library_opts(map() | nil) :: keyword()
-  def library_opts(%{library_path_id: library_path_id}) do
+  def library_opts(%MediaItem{library_path_id: nil} = media_item) do
+    case TargetResolver.resolve(media_item) do
+      {:ok, %{id: id}, _reason} -> scope_opts(id)
+      {:error, _reason} -> []
+    end
+  end
+
+  def library_opts(%{library_path_id: library_path_id}), do: scope_opts(library_path_id)
+
+  def library_opts(_media_item), do: []
+
+  defp scope_opts(library_path_id) do
     {selection, names} = LibraryPaths.library_indexer_scope(library_path_id)
 
     Enum.reject([indexer_selection: selection, indexer_names: names], fn {_key, value} ->
       value in [%{}, []]
     end)
   end
-
-  def library_opts(_media_item), do: []
 
   @doc """
   The enabled indexers a library can be limited to, with the indexers behind
@@ -78,8 +95,9 @@ defmodule Mydia.Indexers.SearchScope do
 
   defp only_ids(configs, nil), do: configs
 
+  # A per-feed row id (a retried Jackett indexer) keeps its connection.
   defp only_ids(configs, ids) do
-    id_set = MapSet.new(ids)
+    id_set = MapSet.new(ids, &FeedFanout.config_id/1)
     Enum.filter(configs, &MapSet.member?(id_set, &1.id))
   end
 

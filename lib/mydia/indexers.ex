@@ -24,6 +24,7 @@ defmodule Mydia.Indexers do
 
   require Logger
   alias Mydia.Indexers.Adapter
+  alias Mydia.Indexers.FeedFanout
   alias Mydia.Indexers.SearchResult
   alias Mydia.Indexers.{ResultDedup, SearchGate, TrackerLimits, TrackerSightings}
   alias Mydia.Indexers.SearchStats
@@ -186,22 +187,22 @@ defmodule Mydia.Indexers do
     else
       start_time = System.monotonic_time(:millisecond)
       total = length(all_indexers)
+      # A manual search shows each indexer behind a Jackett connection as its
+      # own row, reported as it answers.
+      units = FeedFanout.plan(all_indexers, opts)
+      fanout = %{ref: make_ref(), notify: self(), on_indexer_result: on_indexer_result}
 
-      on_start.(
-        Enum.map(all_indexers, fn config ->
-          %IndexerProgress{
-            indexer: indexer_display_name(config),
-            indexer_id: Map.get(config, :id),
-            status: :pending,
-            total: total
-          }
-        end)
-      )
+      on_start.(FeedFanout.pending(units, total))
 
       {all_results, indexer_errors, _completed} =
-        all_indexers
+        units
         |> Task.async_stream(
-          fn config -> search_with_metrics(config, query, opts) end,
+          fn unit ->
+            unit_opts =
+              FeedFanout.search_opts(unit, opts, on_indexer_result, fanout.notify, fanout.ref)
+
+            {unit, search_with_metrics(unit.config, query, unit_opts)}
+          end,
           timeout: search_deadline_ms(opts),
           max_concurrency: get_search_concurrency(total, opts),
           on_timeout: :kill_task,
@@ -209,10 +210,10 @@ defmodule Mydia.Indexers do
           ordered: false
         )
         |> Enum.reduce({[], [], 0}, fn
-          {:ok, {metrics, results}}, {acc_results, acc_errors, completed} ->
+          {:ok, {unit, {metrics, results}}}, {acc_results, acc_errors, completed} ->
             completed = completed + 1
 
-            on_indexer_result.(%IndexerProgress{
+            report_unit(unit, fanout, %IndexerProgress{
               indexer: metrics.indexer,
               indexer_id: metrics.indexer_id,
               status: if(metrics.success, do: :ok, else: :error),
@@ -237,10 +238,11 @@ defmodule Mydia.Indexers do
               {acc_results, [error | acc_errors], completed}
             end
 
-          # zip_input_on_exit: true puts the input config in the exit tuple.
+          # zip_input_on_exit: true puts the input unit in the exit tuple.
           # Without it Task.async_stream never says which element died, which is
           # why this branch used to report "unknown".
-          {:exit, {config, reason}}, {acc_results, acc_errors, completed} ->
+          {:exit, {%FeedFanout{config: config} = unit, reason}},
+          {acc_results, acc_errors, completed} ->
             completed = completed + 1
             name = indexer_display_name(config)
             message = format_exit_reason(reason)
@@ -256,7 +258,7 @@ defmodule Mydia.Indexers do
 
             Logger.error("Indexer search failed for #{name}: #{inspect(reason)}")
 
-            on_indexer_result.(%IndexerProgress{
+            report_unit(unit, fanout, %IndexerProgress{
               indexer: name,
               indexer_id: Map.get(config, :id),
               status: if(reason == :timeout, do: :timeout, else: :error),
@@ -295,6 +297,22 @@ defmodule Mydia.Indexers do
 
   @doc "See `Mydia.Indexers.SearchGate.deferred_by_rate_limits?/1`."
   defdelegate deferred_by_rate_limits?(result), to: SearchGate
+
+  # A whole config reports its own row. A config split into feeds already
+  # reported each feed as it answered; any it never reached (a refused gate, a
+  # crash, the deadline) settle with the config's outcome.
+  defp report_unit(%FeedFanout{feeds: nil}, fanout, progress),
+    do: fanout.on_indexer_result.(progress)
+
+  defp report_unit(unit, fanout, progress) do
+    FeedFanout.settle_rest(
+      unit,
+      progress.status,
+      progress.error,
+      fanout.ref,
+      fanout.on_indexer_result
+    )
+  end
 
   defp exit_error_type(:timeout), do: :deadline
   defp exit_error_type(_reason), do: :crashed

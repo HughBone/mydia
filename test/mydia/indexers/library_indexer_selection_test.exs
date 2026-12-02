@@ -1,6 +1,7 @@
 defmodule Mydia.Indexers.LibraryIndexerSelectionTest do
   use Mydia.DataCase, async: false
 
+  import Mydia.MediaFixtures
   import Mydia.SettingsFixtures
 
   alias Mydia.Indexers
@@ -63,6 +64,19 @@ defmodule Mydia.Indexers.LibraryIndexerSelectionTest do
 
       assert SearchScope.library_opts(%{library_path_id: library.id}) ==
                [indexer_selection: %{"a" => ["1"]}]
+    end
+
+    test "a media item with no library uses the one its downloads import into" do
+      library_path_fixture(%{
+        type: "series",
+        default_for_series: true,
+        indexer_names: ["1337x", "EZTV"]
+      })
+
+      show = media_item_fixture(%{type: "tv_show", title: "Some Show"})
+      assert is_nil(show.library_path_id)
+
+      assert SearchScope.library_opts(show) == [indexer_names: ["1337x", "EZTV"]]
     end
   end
 
@@ -277,6 +291,81 @@ defmodule Mydia.Indexers.LibraryIndexerSelectionTest do
     test "no names searches all of Jackett" do
       {:ok, _} = Indexers.search_all("Movie", [])
       assert_received {:jackett_searched, "all"}
+    end
+
+    test "a manual search reports each Jackett indexer as its own row" do
+      test_pid = self()
+
+      {:ok, _} =
+        Indexers.search_all("Movie",
+          interactive: true,
+          indexer_names: ["nyaa.si", "1337x"],
+          on_start: &send(test_pid, {:started, &1}),
+          on_indexer_result: &send(test_pid, {:settled, &1})
+        )
+
+      assert_received {:started, pending}
+      assert pending |> Enum.map(& &1.indexer) |> Enum.sort() == ["1337x", "Nyaa.si"]
+      assert Enum.all?(pending, &(&1.status == :pending))
+
+      settled = for _ <- 1..2, do: assert_receive({:settled, progress}) && progress
+      refute_received {:settled, _}
+
+      assert settled |> Enum.map(&{&1.indexer, &1.status, &1.result_count}) |> Enum.sort() ==
+               [{"1337x", :ok, 1}, {"Nyaa.si", :ok, 1}]
+
+      assert MapSet.new(settled, & &1.indexer_id) == MapSet.new(pending, & &1.indexer_id)
+      refute_received {:jackett_searched, "all"}
+    end
+
+    test "a manual search with no names lists every Jackett indexer" do
+      test_pid = self()
+
+      {:ok, %{results: results}} =
+        Indexers.search_all("Movie",
+          interactive: true,
+          on_start: &send(test_pid, {:started, &1})
+        )
+
+      assert_received {:started, pending}
+      assert pending |> Enum.map(& &1.indexer) |> Enum.sort() == ["1337x", "Nyaa.si"]
+      assert length(results) == 2
+      refute_received {:jackett_searched, "all"}
+    end
+
+    test "retrying one Jackett indexer's row searches only that feed" do
+      test_pid = self()
+
+      {:ok, _} =
+        Indexers.search_all("Movie",
+          interactive: true,
+          on_start: &send(test_pid, {:started, &1})
+        )
+
+      assert_received {:started, pending}
+      nyaa = Enum.find(pending, &(&1.indexer == "Nyaa.si"))
+      flush_searches()
+
+      {:ok, %{results: [result]}} =
+        Indexers.search_all("Movie",
+          interactive: true,
+          indexer_ids: [nyaa.indexer_id],
+          on_start: &send(test_pid, {:started, &1})
+        )
+
+      assert result.indexer == "Nyaa.si"
+      assert_received {:started, [%{indexer_id: id}]}
+      assert id == nyaa.indexer_id
+      assert_received {:jackett_searched, "nyaasi"}
+      refute_received {:jackett_searched, _}
+    end
+
+    defp flush_searches do
+      receive do
+        {:jackett_searched, _} -> flush_searches()
+      after
+        0 -> :ok
+      end
     end
 
     test "names Jackett lacks search nothing there" do

@@ -378,3 +378,17 @@ their names.
 item to `Indexers.background_search_opts/1`, and the media page's manual search
 uses `SearchScope.library_opts/1`; the global search page has no library and
 searches everything.
+
+A media item with no `library_path_id` (left to import-time resolution) is
+scoped by the library `Library.TargetResolver` picks for it, the same one its
+download would import into. Scoping by the explicit id alone searched every
+indexer for such items, which is how a TV library limited to general trackers
+still showed Nyaa results.
+
+A manual search (`interactive: true`) splits each Jackett connection into the
+indexers it covers (`Indexers.FeedFanout`): one progress row per tracker,
+whose releases show as it answers, instead of one "Jackett" row that waits for
+the slowest tracker behind `all`. The connection is still one task through the
+gate (one rate-limit slot, one stats row). Row ids are
+`<config id>::feed::<jackett id>`, and retrying one searches that feed alone.
+Background searches keep `all`.

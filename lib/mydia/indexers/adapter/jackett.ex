@@ -29,6 +29,11 @@ defmodule Mydia.Indexers.Adapter.Jackett do
   instead of "all". Names resolve against Jackett's configured indexers
   (`t=indexers`) by title or id, case-insensitively.
 
+  A manual search also searches each indexer's own feed, resolved up front
+  by `Mydia.Indexers.FeedFanout` and passed as `:jackett_feeds`, so each one
+  reports through `:on_feed_result` as it answers: "all" answers only once
+  its slowest tracker has.
+
   ## Example Usage
 
       config = %{
@@ -92,35 +97,63 @@ defmodule Mydia.Indexers.Adapter.Jackett do
 
   @impl true
   def search(config, query, opts \\ []) do
-    names = opts[:indexer_names]
+    cond do
+      feeds = opts[:jackett_feeds] ->
+        search_feeds(feeds, config, query, opts)
 
-    if IndexerNames.whole?(config, names) do
-      search_feed(config, "all", config.name, query, opts)
-    else
-      with {:ok, indexers} <- list_indexers(config) do
-        indexers
-        |> Enum.filter(&IndexerNames.listed?(names, [&1.id, &1.title]))
-        |> search_feeds(config, query, opts)
-      end
+      IndexerNames.whole?(config, opts[:indexer_names]) ->
+        search_feed(config, "all", config.name, query, opts)
+
+      true ->
+        with {:ok, feeds} <- feeds(config, opts[:indexer_names]) do
+          search_feeds(feeds, config, query, opts)
+        end
     end
   end
 
-  # The matched indexers' feeds, concurrently. Results from those that answer
-  # are kept; only when every one fails is the search an error.
+  @doc """
+  The configured indexers (`%{id: id, title: title}`) a search with
+  `indexer_names` covers: those with a listed name, or every one when the
+  names are unset or name the connection itself.
+  """
+  @spec feeds(map(), [String.t()] | nil) :: {:ok, [map()]} | {:error, Error.t()}
+  def feeds(config, names) do
+    with {:ok, indexers} <- list_indexers(config) do
+      if IndexerNames.whole?(config, names),
+        do: {:ok, indexers},
+        else: {:ok, Enum.filter(indexers, &IndexerNames.listed?(names, [&1.id, &1.title]))}
+    end
+  end
+
+  # The given indexers' own feeds, concurrently. Results from those that answer
+  # are kept; only when every one fails is the search an error. Each outcome
+  # goes to `opts[:on_feed_result]` (if set) as it arrives, so a manual search
+  # can show one tracker's releases without waiting for the slowest.
   defp search_feeds([], _config, _query, _opts), do: {:ok, []}
 
-  defp search_feeds(indexers, config, query, opts) do
-    indexers
-    |> Task.async_stream(&search_feed(config, &1.id, &1.title, query, opts),
+  defp search_feeds(feeds, config, query, opts) do
+    on_feed_result = opts[:on_feed_result] || fn _feed, _result, _duration_ms -> :ok end
+
+    feeds
+    |> Task.async_stream(&timed_feed_search(&1, config, query, opts),
       timeout: :infinity,
       ordered: false
     )
-    |> Enum.map(fn {:ok, result} -> result end)
+    |> Enum.map(fn {:ok, {feed, result, duration_ms}} ->
+      on_feed_result.(feed, result, duration_ms)
+      result
+    end)
     |> Enum.split_with(&match?({:ok, _}, &1))
     |> case do
       {[], [error | _]} -> error
       {oks, _errors} -> {:ok, Enum.flat_map(oks, fn {:ok, results} -> results end)}
     end
+  end
+
+  defp timed_feed_search(feed, config, query, opts) do
+    start = System.monotonic_time(:millisecond)
+    result = search_feed(config, feed.id, feed.title, query, opts)
+    {feed, result, System.monotonic_time(:millisecond) - start}
   end
 
   @doc """

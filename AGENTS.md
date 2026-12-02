@@ -59,7 +59,7 @@ Mydia gets TVDB/TMDB metadata through **metadata-relay**, an external proxy serv
 
 - **Always** use the metadata-relay endpoints instead of direct TVDB/TMDB API calls
 - **Never** embed TVDB or TMDB API keys directly in the mydia application
-- Configure the metadata-relay base URL via application configuration
+- Read the metadata-relay base URL with `Mydia.Metadata.metadata_relay_url/0` (it resolves the application configuration)
 - Handle metadata-relay service failures gracefully with appropriate error messages
 
 ## Project guidelines
@@ -72,6 +72,8 @@ Mydia gets TVDB/TMDB metadata through **metadata-relay**, an external proxy serv
 - Debrid provider modules live under `lib/mydia/downloads/client/debrid/providers/` and are exercised with Bypass tests under `test/mydia/downloads/client/debrid/providers/`.
 - TorBox is documented as bypass-only in `Mydia.Downloads.Client.Debrid.Providers.TorBox`: treat live-account failures as provider/client integration issues until proven otherwise.
 - Req multipart file fields must use the `{body, opts}` shape, for example `file: {bin, filename: "release.torrent", content_type: "application/x-bittorrent"}`. `Req.Utils.encode_form_part/2` only has clauses for `{name, {value, opts}}` and `{name, value}`, so a three-element `{name, value, opts}` tuple raises `FunctionClauseError` on *every* upload, not just malformed ones. Field names that are not valid keyword keys (`:"files[]"`) still need the explicit two-tuple form `{:"files[]", {bin, opts}}`.
+- Remove After Import is always on (there is no per-client toggle): after a successful import, `Mydia.Downloads.ClientRemoval` removes the download from its client with `delete_files: false`, so files on disk and the library are never touched. Seeding guards (tracker seeding goals, and waiting for qBittorrent/Transmission/rTorrent to pause) still apply. The `remove_completed` column on download client configs is unused.
+- An adapter's `remove_torrent/3` must return `{:error, _}` for any reply it does not recognise, never raise: it runs inside the import job, and a crash there fails the import.
 - TorBox no-seed states such as `"stalled (no seeds)"` are provider-side stalls, not immediate terminal failures. Keep them active so `DownloadMonitor`/`StallDetector` can observe them over the configured grace window before escalation.
 
 ### DRY Patterns (Don't Repeat Yourself)
@@ -120,7 +122,7 @@ Mydia gets TVDB/TMDB metadata through **metadata-relay**, an external proxy serv
 **Centralize business logic in context modules:**
 
 - **Never** duplicate query logic across LiveViews or controllers
-- **Always** put queries and business logic in context modules (e.g., `Mydia.Media`, `Mydia.Libraries`)
+- **Always** put queries and business logic in context modules (e.g., `Mydia.Media`, `Mydia.Library`)
 - Create reusable query functions: `list_shows/1`, `get_show!/1`, `list_shows_with_seasons/1`
 
 **Leverage existing components - check before creating:**
@@ -144,18 +146,17 @@ Mydia gets TVDB/TMDB metadata through **metadata-relay**, an external proxy serv
       """
     end
 
-**Use module attributes for repeated values:**
+**Use module attributes for repeated constant values**, and read runtime
+configuration through its accessor rather than hard-coding it:
 
-    # BAD: magic strings scattered throughout
+    # BAD: magic string scattered throughout
     def fetch_metadata(show) do
-      Req.get("https://api.metadata-relay.example.com/shows/#{show.id}")
+      Req.get("https://relay.mydia.dev/shows/#{show.id}")
     end
 
-    # GOOD: module attribute
-    @metadata_relay_url Application.compile_env(:mydia, :metadata_relay_url)
-
+    # GOOD: the configured relay URL, resolved at runtime
     def fetch_metadata(show) do
-      Req.get("#{@metadata_relay_url}/shows/#{show.id}")
+      Req.get("#{Mydia.Metadata.metadata_relay_url()}/shows/#{show.id}")
     end
 
 ### Development environment
@@ -185,7 +186,7 @@ works.
 - **Process lifecycle**: `./dev up [-d]`, `./dev down`, `./dev restart`, `./dev logs [-f]`, `./dev ps`, `./dev killall` (all worktrees)
 - **Shells**: `./dev shell` (or `./dev shell -- <cmd>`), `./dev iex`, `./dev bash`
 - **Mix commands**: `./dev mix <args>` (e.g., `./dev mix test`, `./dev mix ecto.migrate`)
-- **Common shortcuts**: `./dev test`, `./dev format`, `./dev deps.get`, `./dev ecto.migrate`
+- **Common shortcuts**: `./dev test`, `./dev feature-test`, `./dev format`, `./dev dialyzer`, `./dev deps.get`, `./dev db.setup`, `./dev ecto.migrate`, `./dev ecto.reset`, `./dev user <command>`
 
 Run `./dev` without arguments to see all commands and this worktree's port.
 `./dev up -d` runs `mix phx.server` in the background, with its pid and log in
@@ -230,7 +231,7 @@ The things that trip people up:
 
 ### User management
 
-- **Development**: `./dev mix mydia.user <command>` (list, add, delete, reset-password)
+- **Development**: `./dev user <command>` or `./dev mix mydia.user <command>` (list, add, delete, reset-password)
 - **Release**: `MYDIA_BIN=_build/prod/rel/mydia/bin/mydia scripts/mydia-cli.sh user <command>` (wraps the mix task via release eval)
 - **Default dev credentials**: username `admin`, password `adminadmin`
 
@@ -246,6 +247,7 @@ Uncommitted changes from other agents or sessions are normal. Focus on your task
 - Make your changes directly to files as needed
 - Stage your files: `git add <your-files>`
 - Commit your work when ready
+- Commit directly on the current branch, including `main`. Do not create a new branch before committing unless the user explicitly asks for one
 - If you need to unstage specific files: `git restore --staged <file>`
 
 **When compilation errors occur:**
@@ -353,14 +355,14 @@ Read the relevant one before working in that area:
 
 ### Phoenix v1.8 guidelines
 
-- **Always** begin your LiveView templates with `<Layouts.app flash={@flash} ...>` which wraps all inner content
-- The `MyAppWeb.Layouts` module is aliased in the `my_app_web.ex` file, so you can use it without needing to alias it again
+- **Always** begin your LiveView templates with `<Layouts.app {assigns}>`, which wraps all inner content and passes `flash`, `current_scope` and the rest through
+- The `MydiaWeb.Layouts` module is aliased in `mydia_web.ex`, so you can use it without aliasing it again
 - Anytime you run into errors with no `current_scope` assign:
-  - You failed to follow the Authenticated Routes guidelines, or you failed to pass `current_scope` to `<Layouts.app>`
-  - **Always** fix the `current_scope` error by moving your routes to the proper `live_session` and ensure you pass `current_scope` as needed
+  - The route is outside the right `live_session` (`:authenticated` or `:admin` in `router.ex`), or the template didn't pass assigns to `<Layouts.app>`
+  - **Always** fix it by moving the route into the proper `live_session` and passing `current_scope` through
 - Phoenix v1.8 moved the `<.flash_group>` component to the `Layouts` module. You are **forbidden** from calling `<.flash_group>` outside of the `layouts.ex` module
-- Out of the box, `core_components.ex` imports an `<.icon name="hero-x-mark" class="w-5 h-5"/>` component for for hero icons. **Always** use the `<.icon>` component for icons, **never** use `Heroicons` modules or similar
-- **Always** use the imported `<.input>` component for form inputs from `core_components.ex` when available. `<.input>` is imported and using it will will save steps and prevent errors
+- Out of the box, `core_components.ex` imports an `<.icon name="hero-x-mark" class="w-5 h-5"/>` component for hero icons. **Always** use the `<.icon>` component for icons, **never** use `Heroicons` modules or similar
+- **Always** use the imported `<.input>` component for form inputs from `core_components.ex` when available. `<.input>` is imported and using it will save steps and prevent errors
 - If you override the default input classes (`<.input class="myclass px-2 py-1 rounded-lg">)`) class with your own values, no default classes are inherited, so your
   custom classes must fully style the input
 
@@ -372,9 +374,9 @@ Read the relevant one before working in that area:
       @import "tailwindcss" source(none);
       @source "../css";
       @source "../js";
-      @source "../../lib/my_app_web";
+      @source "../../lib/mydia_web";
 
-- **Always use and maintain this import syntax** in the app.css file for projects generated with `phx.new`
+- **Always use and maintain this import syntax** in `assets/css/app.css`. `assets/tailwind.config.js` is a leftover that app.css does not load; do not add settings there
 - **Never** use `@apply` when writing raw css
 - **Use DaisyUI 5.x components** for consistent, accessible UI elements:
   - DaisyUI provides semantic component classes (btn, card, modal, etc.)
@@ -392,7 +394,7 @@ Read the relevant one before working in that area:
   - Buttons: `btn`, `btn-primary`, `btn-secondary`, `btn-ghost`, `btn-sm`, etc.
   - Cards: `card`, `card-body`, `card-title`, `card-actions`
   - Modals: `modal`, `modal-box`, `modal-action`, `modal-backdrop`
-  - Forms: `input`, `input-bordered`, `select`, `checkbox`, `radio`, `textarea`
+  - Forms: `input`, `select`, `checkbox`, `radio`, `textarea`
   - Navigation: `menu`, `drawer`, `navbar`, `tabs`, `breadcrumbs`
   - Feedback: `alert`, `badge`, `progress`, `loading`, `toast`
   - Layout: `divider`, `collapse`, `dropdown`
@@ -401,9 +403,9 @@ Read the relevant one before working in that area:
 - **Use DaisyUI's size and color modifiers** consistently:
   - Sizes: `btn-xs`, `btn-sm`, `btn-md`, `btn-lg`
   - Colors: `btn-primary`, `btn-secondary`, `btn-accent`, `btn-info`, `btn-success`, `btn-warning`, `btn-error`
-  - States: `btn-disabled`, `btn-loading`, `btn-ghost`, `btn-outline`
+  - States: `btn-disabled`, `btn-ghost`, `btn-outline` (for a loading button, put a `<span class="loading loading-spinner">` inside it)
 - **Leverage DaisyUI themes** for dark/light mode support:
-  - Configure custom theme in tailwind config if needed
+  - Themes are daisyUI `@plugin` entries in `assets/css/app.css` (`mydiaTheme.ts`, the Catppuccin themes); add or change themes there
   - Use semantic color names (`primary`, `secondary`, `accent`, `base-100`, etc.)
 - **Reference DaisyUI documentation** for complete component APIs and variants
 - **Prefer real form inputs styled as components** where daisyUI supports it. A
@@ -467,7 +469,7 @@ Components follow a three-tier system:
 - Elixir's standard library has everything necessary for date and time manipulation. Familiarize yourself with the common `Time`, `Date`, `DateTime`, and `Calendar` interfaces by accessing their documentation as necessary. **Never** install additional dependencies unless asked or for date/time parsing (which you can use the `date_time_parser` package)
 - Don't use `String.to_atom/1` on user input (memory leak risk)
 - Predicate function names should not start with `is_` and should end in a question mark. Names like `is_thing` should be reserved for guards
-- Elixir's builtin OTP primitives like `DynamicSupervisor` and `Registry`, require names in the child spec, such as `{DynamicSupervisor, name: MyApp.MyDynamicSup}`, then you can use `DynamicSupervisor.start_child(MyApp.MyDynamicSup, child_spec)`
+- Elixir's builtin OTP primitives like `DynamicSupervisor` and `Registry`, require names in the child spec, such as `{DynamicSupervisor, name: Mydia.MyDynamicSup}`, then you can use `DynamicSupervisor.start_child(Mydia.MyDynamicSup, child_spec)`
 - Use `Task.async_stream(collection, callback, options)` for concurrent enumeration with back-pressure. The majority of times you will want to pass `timeout: :infinity` as option
 - **Always** use Structs instead of plain maps for proper type safety and compile-time guarantees. Structs provide:
 
@@ -520,13 +522,13 @@ Components follow a three-tier system:
 
 - You **never** need to create your own `alias` for route definitions! The `scope` provides the alias, ie:
 
-      scope "/admin", AppWeb.Admin do
+      scope "/admin", MydiaWeb.Admin do
         pipe_through :browser
 
         live "/users", UserLive, :index
       end
 
-  the UserLive route would point to the `AppWeb.Admin.UserLive` module
+  the UserLive route would point to the `MydiaWeb.Admin.UserLive` module
 
 - `Phoenix.View` no longer is needed or included with Phoenix, don't use it
 <!-- phoenix:phoenix-end -->
@@ -561,7 +563,7 @@ Components follow a three-tier system:
 - **Always** use the imported `Phoenix.Component.form/1` and `Phoenix.Component.inputs_for/1` function to build forms. **Never** use `Phoenix.HTML.form_for` or `Phoenix.HTML.inputs_for` as they are outdated
 - When building forms **always** use the already imported `Phoenix.Component.to_form/2` (`assign(socket, form: to_form(...))` and `<.form for={@form} id="msg-form">`), then access those forms in the template via `@form[:field]`
 - **Always** add unique DOM IDs to key elements (like forms, buttons, etc) when writing templates, these IDs can later be used in tests (`<.form for={@form} id="product-form">`)
-- For "app wide" template imports, you can import/alias into the `my_app_web.ex`'s `html_helpers` block, so they will be available to all LiveViews, LiveComponent's, and all modules that do `use MyAppWeb, :html` (replace "my_app" by the actual app name)
+- For "app wide" template imports, you can import/alias into the `html_helpers` block of `lib/mydia_web.ex`, so they will be available to all LiveViews, LiveComponents, and all modules that do `use MydiaWeb, :html`
 
 - Elixir supports `if/else` but **does NOT support `if/else if` or `if/elsif`. **Never use `else if` or `elseif` in Elixir**, **always\*\* use `cond` or `case` for multiple conditionals.
 
@@ -640,7 +642,7 @@ Components follow a three-tier system:
 
 - **Never** use the deprecated `live_redirect` and `live_patch` functions, instead **always** use the `<.link navigate={href}>` and `<.link patch={href}>` in templates, and `push_navigate` and `push_patch` functions LiveViews
 - **Avoid LiveComponent's** unless you have a strong, specific need for them
-- LiveViews should be named like `AppWeb.WeatherLive`, with a `Live` suffix. When you go to add LiveView routes to the router, the default `:browser` scope is **already aliased** with the `AppWeb` module, so you can just do `live "/weather", WeatherLive`
+- LiveViews should be named like `MydiaWeb.WeatherLive`, with a `Live` suffix. When you go to add LiveView routes to the router, the default `:browser` scope is **already aliased** with the `MydiaWeb` module, so you can just do `live "/weather", WeatherLive`
 - Remember anytime you use `phx-hook="MyHook"` and that js hook manages its own DOM, you **must** also set the `phx-update="ignore"` attribute
 - **Prefer** file-based hooks in `assets/js/` for hooks longer than a few lines. Colocated JS (`<script :type={ColocatedJS}>`) is available for template-local hooks.
 
@@ -736,14 +738,14 @@ You can also specify a name to nest the params:
 
 When using changesets, the underlying data, form params, and errors are retrieved from it. The `:as` option is automatically computed too. E.g. if you have a user schema:
 
-    defmodule MyApp.Users.User do
+    defmodule Mydia.Accounts.User do
       use Ecto.Schema
       ...
     end
 
 And then you create a changeset that you pass to `to_form`:
 
-    %MyApp.Users.User{}
+    %Mydia.Accounts.User{}
     |> Ecto.Changeset.change()
     |> to_form()
 

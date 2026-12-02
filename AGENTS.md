@@ -220,6 +220,13 @@ The things that trip people up:
 - A release only runs on the OS/architecture it was built on.
 - `nix build .#default` is the optional Nix equivalent (adds `ffmpeg`/`sqlite` to `PATH`);
   `nix/module.nix` is the NixOS module.
+- **Any change to `assets/package-lock.json` must update the `fetchNpmDeps`
+  hash in `nix/packages/flake-module.nix` in the same commit.** A stale hash
+  fails the Nix build (`hash mismatch in fixed-output derivation ...npm-deps.drv`)
+  and breaks the NixOS upgrade on the host that deploys this fork. Fix: paste
+  the `got:` hash from the error, then confirm with `nix build .#default`.
+  Likewise, `mix.lock` changes need `deps.nix` regenerated (mix2nix), and
+  the hand-pinned sources in `nix/beam-deps.nix` (e.g. `fineVersion`) kept in step.
 
 ### User management
 

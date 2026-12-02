@@ -45,8 +45,7 @@ defmodule MydiaWeb.AdminNav do
     :status,
     :settings,
     :users,
-    :api_keys,
-    :plugins
+    :api_keys
   ]
 
   @doc "The hubs, in sidebar order."
@@ -79,7 +78,6 @@ defmodule MydiaWeb.AdminNav do
   def page_label(:settings), do: gettext("Settings")
   def page_label(:users), do: gettext("Users")
   def page_label(:api_keys), do: gettext("API Keys")
-  def page_label(:plugins), do: gettext("Plugins")
 
   @doc "The translated one-line description of a page, given its `Page` or its key."
   @spec page_description(Page.t() | atom()) :: String.t()
@@ -111,7 +109,6 @@ defmodule MydiaWeb.AdminNav do
   def page_description(:settings), do: gettext("Runtime server settings")
   def page_description(:users), do: gettext("Accounts, roles and sign-in")
   def page_description(:api_keys), do: gettext("Keys for the library API and automation")
-  def page_description(:plugins), do: gettext("Sandboxed extensions and their capabilities")
 
   @doc """
   Where the sidebar link for `hub` goes: the hub's first page. Every hub has
@@ -229,12 +226,6 @@ defmodule MydiaWeb.AdminNav do
         hub: :system,
         icon: "hero-key",
         path: ~p"/admin/api-keys"
-      },
-      %Page{
-        key: :plugins,
-        hub: :system,
-        icon: "hero-puzzle-piece",
-        path: ~p"/admin/plugins"
       }
     ]
   end

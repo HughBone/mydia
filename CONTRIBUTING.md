@@ -7,7 +7,7 @@ gate to run before committing. It runs `compile`, `deps.unlock --unused`,
 `format --check-formatted`, `credo --strict`, `gettext.extract
 --check-up-to-date`, `mydia.ratchet` and `test --warnings-as-errors`. The
 git pre-commit hook (`.githooks/pre-commit`, enabled by `scripts/setup-dev.sh`)
-adds `mix format`, `cargo fmt`/`clippy` for the Rust crates and plugins, and a
+adds `mix format`, `cargo fmt`/`clippy` for the Rust crates, and a
 few file guards.
 
 The quality gates are: the compiler's
@@ -16,15 +16,13 @@ set-theoretic type checker (`mix compile --warnings-as-errors`), Credo
 (`mix mydia.ratchet`), compile warnings in test files
 (`mix test --warnings-as-errors`), LiveViewTest warnings
 (`config :phoenix_live_view, :test_warnings, :raise` in `config/test.exs`),
-`cargo fmt` and `cargo clippy -D warnings` for every native crate and wasm
-plugin, and an advisory dead-code report (`mix_unused`). A second, more precise
+`cargo fmt` and `cargo clippy -D warnings` for every native crate, and an advisory dead-code report (`mix_unused`). A second, more precise
 dead-code detector, `mix mydia.dead_code`, is available for manual use; see
 "A note on `mix mydia.dead_code`" below.
 
-Run the Rust gates with `scripts/check-rust.sh` (native crates) and
-`scripts/check-plugins.sh` (wasm plugins); `--fix` rewrites formatting.
-Clippy findings need a code fix. Both scripts find crates by directory
-(`native/*`, `plugins/*`, `plugins-extra/*`), so a new crate is
+Run the Rust gate with `scripts/check-rust.sh`; `--fix` rewrites formatting.
+Clippy findings need a code fix. The script finds crates by directory
+(`native/*`), so a new crate is
 gated without editing a list; the pre-commit hook calls them. All
 first-party crates share one lint set, described in
 [`native/README.md`](native/README.md#rust-rules).

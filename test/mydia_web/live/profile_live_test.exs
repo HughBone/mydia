@@ -19,13 +19,6 @@ defmodule MydiaWeb.ProfileLiveTest do
     assert has_element?(view, "#profile-form")
   end
 
-  test "links out to the dedicated Integrations page", %{conn: conn} do
-    {:ok, view, _html} = live(conn, ~p"/profile")
-
-    # Integrations moved to /integrations; the profile page only points to it.
-    assert has_element?(view, "#integrations-link[href='/integrations']")
-  end
-
   test "the mode picker defaults to System", %{conn: conn} do
     {:ok, view, _html} = live(conn, ~p"/profile")
 

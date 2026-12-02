@@ -1,6 +1,6 @@
 defmodule Mydia.Settings.MediaServerConfig do
   @moduledoc """
-  Schema for native media server configurations (Jellyfin). Plex is a plugin.
+  Schema for native media server configurations (Jellyfin).
   """
   use Ecto.Schema
   import Ecto.Changeset

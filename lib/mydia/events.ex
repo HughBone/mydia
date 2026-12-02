@@ -1904,8 +1904,7 @@ defmodule Mydia.Events do
   `content_id` is the keyword tuple used throughout `Mydia.Playback`
   (`[media_item_id: id]` or `[episode_id: id]`); the user rides in the event
   envelope as `actor_id`. `meta` is a string-key map carrying playback context
-  including `"origin"` (`"player"`, `"sync:<provider>"`, or `"plugin:<slug>"`),
-  which the plugin dispatcher reads to suppress echo delivery (R14).
+  including `"origin"` (`"player"` or `"sync:<provider>"`).
 
   Emission is throttled by the caller (`Mydia.Playback`, R19); this function
   always emits.

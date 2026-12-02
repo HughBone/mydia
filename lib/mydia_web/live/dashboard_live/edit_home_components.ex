@@ -126,7 +126,6 @@ defmodule MydiaWeb.DashboardLive.EditHomeComponents do
   defp widget_label(%{key: :system_health}), do: gettext("System health")
   defp widget_label(%{key: :quick_actions}), do: gettext("Quick actions")
   defp widget_label(%{key: :recently_added}), do: gettext("Recently added")
-  defp widget_label(%{key: :shelves}), do: gettext("Picked for you")
   defp widget_label(%{key: :recently_added_movies}), do: gettext("Recently added movies")
   defp widget_label(%{key: :recently_added_tv}), do: gettext("Recently added TV shows")
   defp widget_label(%{key: :trending_movies}), do: gettext("Trending movies")
@@ -146,9 +145,6 @@ defmodule MydiaWeb.DashboardLive.EditHomeComponents do
 
   defp widget_description(%{key: :recently_added}),
     do: gettext("Recently added movies and TV shows")
-
-  defp widget_description(%{key: :shelves}),
-    do: gettext("Suggestions from your plugins, such as the Assistant")
 
   defp widget_description(%{key: :recently_added_movies}),
     do: gettext("Recently added movies only")

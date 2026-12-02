@@ -12,7 +12,6 @@ defmodule Mydia.Settings.ServiceConfigs do
     MediaServerConfig,
     MediaServerUserLink,
     PathMappingConfig,
-    PluginConfig,
     SubtitleProviderConfig
   }
 
@@ -571,77 +570,6 @@ defmodule Mydia.Settings.ServiceConfigs do
     if length(account_ids) == length(Enum.uniq(account_ids)),
       do: :ok,
       else: {:error, :duplicate_remote_account}
-  end
-
-  ## Plugin Configs
-
-  def list_plugin_configs(opts \\ []) do
-    PluginConfig
-    |> maybe_preload(opts[:preload])
-    |> order_by([p], desc: p.enabled, asc: p.priority, asc: p.name)
-    |> Repo.all()
-  end
-
-  def get_plugin_config!(id, opts \\ [])
-
-  def get_plugin_config!(id, opts) when is_binary(id) do
-    case Ecto.UUID.cast(id) do
-      {:ok, uuid} ->
-        PluginConfig
-        |> maybe_preload(opts[:preload])
-        |> Repo.get!(uuid)
-
-      :error ->
-        raise "Invalid plugin ID: #{id}"
-    end
-  end
-
-  @doc "Fetches a plugin config by slug (DB rows only), or nil."
-  def get_plugin_config_by_slug(slug) when is_binary(slug) do
-    Repo.get_by(PluginConfig, slug: slug)
-  end
-
-  @doc """
-  Returns the raw DB plugin-config rows (no runtime/env merge).
-
-  Unlike `list_plugin_configs/1`, this carries the persisted artifact and
-  manifest, so it is what boot-time activation (`Mydia.Plugins.register_plugins/0`)
-  iterates.
-  """
-  def get_db_plugin_configs do
-    PluginConfig
-    |> order_by([p], asc: p.priority, asc: p.name)
-    |> Repo.all()
-  end
-
-  def create_plugin_config(attrs) do
-    %PluginConfig{}
-    |> PluginConfig.changeset(attrs)
-    |> Repo.insert()
-  end
-
-  def update_plugin_config(%PluginConfig{} = config, attrs) do
-    config
-    |> PluginConfig.changeset(attrs)
-    |> Repo.update()
-  end
-
-  @doc """
-  Inserts or updates a plugin config keyed by slug (DB rows only).
-  """
-  def upsert_plugin_config(%{slug: slug} = attrs) when is_binary(slug) do
-    case get_plugin_config_by_slug(slug) do
-      nil -> create_plugin_config(attrs)
-      existing -> update_plugin_config(existing, attrs)
-    end
-  end
-
-  def delete_plugin_config(%PluginConfig{} = config) do
-    Repo.delete(config)
-  end
-
-  def change_plugin_config(%PluginConfig{} = config, attrs \\ %{}) do
-    PluginConfig.changeset(config, attrs)
   end
 
   ## Path Mapping Configs

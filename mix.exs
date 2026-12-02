@@ -88,16 +88,7 @@ defmodule Mydia.MixProject do
   # because that is the order under which it actually emits its analysis in
   # this version (appending it after Mix.compilers/0 yields no report).
   defp compilers do
-    # `:plugins` builds the bundled WASM guests under plugins/*/ into
-    # priv/plugins/ during mix compile (see Mix.Tasks.Compile.Plugins). It is
-    # APPENDED, not prepended: the compiler task module lives in lib/ and is only
-    # loadable after the `:elixir` compiler has run, so a fresh build can't find
-    # `compile.plugins` if it runs first. Appending also still places the build
-    # inside `mix compile`, so the artifact exists before `mix release` bundles
-    # priv/. Unlike `:unused` (which must wrap elixir, hence prepended) `:plugins`
-    # is independent. It runs on every compile in every env, including the
-    # test-env --warnings-as-errors compile.
-    base = [:phoenix_live_view] ++ Mix.compilers() ++ [:plugins]
+    base = [:phoenix_live_view] ++ Mix.compilers()
 
     if System.get_env("UNUSED_CHECK") == "true" and Mix.env() in [:dev, :test] do
       [:unused | base]
@@ -220,10 +211,6 @@ defmodule Mydia.MixProject do
       {:finch, "~> 0.22"},
       {:req, "~> 0.6"},
 
-      # WASM plugin runtime (wasmtime via Rustler NIF) + pooling
-      {:wasmex, "~> 0.14"},
-      {:nimble_pool, "~> 1.1"},
-
       # Utilities
       {:timex, "~> 3.7"},
       {:yaml_elixir, "~> 2.9"},
@@ -312,9 +299,7 @@ defmodule Mydia.MixProject do
   # Dependencies built from locally patched source, as {app, version, patch}.
   # A version bump stops at the pin rather than silently dropping the fix:
   # whoever bumps rebases the patch or retires it.
-  @dep_patches [
-    {:wasmex, "0.15.1", "patches/wasmex/component-precompile-and-deserialize.patch"}
-  ]
+  @dep_patches []
 
   # Runs after every `mix deps.get`, so dev, CI and the Docker image all build
   # the same patched source, and is safe to repeat. The Dockerfile's

@@ -2,8 +2,7 @@ defmodule Mydia.Integrations do
   @moduledoc """
   Context for managing external service integrations linked to a user.
 
-  Provider-specific integrations now ship as plugins; see `Mydia.Plugins.Connections`.
-  This context retains the generic `user_integrations` CRUD for future built-in providers.
+  This context holds the generic `user_integrations` CRUD for future built-in providers.
   """
 
   import Ecto.Query, warn: false

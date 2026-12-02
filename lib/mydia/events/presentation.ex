@@ -29,14 +29,7 @@ defmodule Mydia.Events.Presentation do
           feed?: boolean()
         }
 
-  # A `color` of nil means "derive from severity at render time". Only
-  # plugin.http_request uses it, because its severity varies per outcome. It
-  # still needs an entry here because every recorded type must be registered
-  # (see `Event.changeset/2`), but nothing renders it through this module
-  # today: the admin plugins logs modal's Network tab (`net_row/1` in
-  # `MydiaWeb.AdminPluginsLive.Components`) renders its own columns straight
-  # from `event.metadata` and derives its row class from `event.severity`
-  # directly, without calling `for_event/1`.
+  # A `color` of nil means "derive from severity at render time".
   #
   # Entries are plain maps, not %__MODULE__{} structs, because Elixir cannot
   # construct a struct literal of the module currently being compiled inside
@@ -266,21 +259,6 @@ defmodule Mydia.Events.Presentation do
       icon: "hero-arrow-path",
       color: "text-success",
       title: "Search backoff cleared"
-    },
-
-    # plugin.*
-    %{
-      type: "plugin.http_request",
-      icon: "hero-globe-alt",
-      color: nil,
-      title: "Plugin request",
-      feed?: false
-    },
-    %{
-      type: "plugin.update_available",
-      icon: "hero-arrow-up-circle",
-      color: "text-info",
-      title: "Plugin update available"
     },
 
     # playback.*
@@ -578,29 +556,6 @@ defmodule Mydia.Events.Presentation do
 
     "#{search_subject(metadata)} (#{backoff_resource_type(metadata)}), " <>
       "backoff cleared after #{count} failed #{suffix}"
-  end
-
-  def detail(%Event{type: "plugin.http_request", metadata: metadata}) do
-    slug = metadata["slug"] || "unknown"
-    method = metadata["method"] || "GET"
-    host = metadata["host"] || "unknown host"
-
-    call = "#{slug}: #{method} #{host}"
-
-    case Enum.reject(
-           [metadata["status"], metadata["duration_ms"] && "#{metadata["duration_ms"]}ms"],
-           &is_nil/1
-         ) do
-      [] -> call
-      parts -> "#{call} (#{Enum.join(parts, ", ")})"
-    end
-  end
-
-  def detail(%Event{type: "plugin.update_available", metadata: metadata}) do
-    slug = metadata["slug"] || "unknown"
-    current = metadata["current_version"] || "unknown"
-    latest = metadata["latest_version"] || "unknown"
-    "#{slug} #{current} to #{latest}"
   end
 
   @playback_types ~w(playback.started playback.progressed playback.paused playback.finished playback.unwatched)

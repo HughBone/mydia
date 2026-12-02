@@ -104,12 +104,6 @@ if fine_pin and fine_lock and fine_pin.group(1) != fine_lock.group(1):
     print(f"fine version mismatch: nix/packages/flake-module.nix ({fine_pin.group(1)}) != mix.lock ({fine_lock.group(1)})")
     status = 1
 
-wasmex_pin = re.search(r'wasmexVersion\s*=\s*"([^"]+)"', nix_text)
-wasmex_lock = re.search(r'"wasmex":\s*\{:hex,\s*:wasmex,\s*"([^"]+)"', mix_lock)
-if wasmex_pin and wasmex_lock and wasmex_pin.group(1) != wasmex_lock.group(1):
-    print(f"wasmex version mismatch: nix/packages/flake-module.nix ({wasmex_pin.group(1)}) != mix.lock ({wasmex_lock.group(1)})")
-    status = 1
-
 tailwind_pin = re.search(r'tailwindVersion\s*=\s*"([^"]+)"', nix_text)
 tailwind_pkg = re.search(r'"tailwindcss":\s*"[\^~=]*([^"]+)"', pkg_json)
 if tailwind_pin and tailwind_pkg and tailwind_pin.group(1) != tailwind_pkg.group(1):

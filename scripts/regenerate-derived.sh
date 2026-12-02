@@ -13,7 +13,7 @@
 #                  (npmDeps), in nix/packages/flake-module.nix
 #
 # The hand-pinned Nix hashes for fine,
-# wasmex, tailwind, heroicons and lexbor are not regenerated here; bump those
+# tailwind, heroicons and lexbor are not regenerated here; bump those
 # by hand.
 #
 # No tool here executes dependency code: mix2nix reads mix.lock, `cargo

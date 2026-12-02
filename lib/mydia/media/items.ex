@@ -83,99 +83,6 @@ defmodule Mydia.Media.Items do
   end
 
   @doc """
-  Returns one keyset page of media items for the plugin `data-list` host
-  function (U5), ordered by `(updated_at, id)`.
-
-  ## Options
-    * `:limit` - page size (default 200)
-    * `:updated_since` - only items updated at/after this `DateTime`
-    * `:after` - `{updated_at, id}` of the last row of the previous page
-  """
-  @spec list_items_page(Scope.t(), keyword()) :: [MediaItem.t()]
-  def list_items_page(%Scope{} = scope, opts \\ []) do
-    limit = Keyword.get(opts, :limit, 200)
-    since = Keyword.get(opts, :updated_since)
-    after_cursor = Keyword.get(opts, :after)
-
-    query =
-      MediaItem
-      |> Restrictions.apply(scope)
-      |> then(&from(m in &1, order_by: [asc: m.updated_at, asc: m.id], limit: ^limit))
-
-    query = if since, do: from(m in query, where: m.updated_at >= ^since), else: query
-
-    query =
-      case after_cursor do
-        {ts, id} ->
-          from m in query, where: m.updated_at > ^ts or (m.updated_at == ^ts and m.id > ^id)
-
-        _ ->
-          query
-      end
-
-    Repo.all(query)
-  end
-
-  @doc """
-  Pages media items with an ownership flag, for the plugin `library_item`
-  namespace.
-
-  Options and cursor semantics are exactly `list_items_page/1`'s — this
-  delegates to it rather than restating the keyset, so the two namespaces can
-  never drift. Ownership is resolved in a second pass over the returned page:
-  a movie is owned when it has an untrashed `media_files` row, a show when any
-  of its episodes does.
-
-  Two extra queries per page, both plain `IN` filters, so the whole thing stays
-  portable across SQLite and PostgreSQL.
-  """
-  @spec list_library_items_page(Scope.t(), keyword()) :: [map()]
-  def list_library_items_page(%Scope{} = scope, opts \\ []) do
-    items = list_items_page(scope, opts)
-    owned = owned_media_item_ids(Enum.map(items, & &1.id))
-
-    Enum.map(items, fn item ->
-      %{
-        id: item.id,
-        type: item.type,
-        title: item.title,
-        year: item.year,
-        tmdb_id: item.tmdb_id,
-        tvdb_id: item.tvdb_id,
-        imdb_id: item.imdb_id,
-        updated_at: item.updated_at,
-        owned: MapSet.member?(owned, item.id)
-      }
-    end)
-  end
-
-  defp owned_media_item_ids([]), do: MapSet.new()
-
-  defp owned_media_item_ids(ids) do
-    # is_nil(extra_kind) so a folder holding only bonus content does not
-    # make the movie look downloaded.
-    direct =
-      Repo.all(
-        from(f in Mydia.Library.MediaFile,
-          where: is_nil(f.trashed_at) and is_nil(f.extra_kind) and f.media_item_id in ^ids,
-          select: f.media_item_id
-        )
-      )
-
-    via_episodes =
-      Repo.all(
-        from(f in Mydia.Library.MediaFile,
-          join: e in Mydia.Media.Episode,
-          on: e.id == f.episode_id,
-          where: is_nil(f.trashed_at) and is_nil(f.extra_kind) and e.media_item_id in ^ids,
-          select: e.media_item_id
-        )
-      )
-
-    MapSet.new(direct ++ via_episodes)
-  end
-
-  @doc """
   Finds a media item by external IDs using cascading lookup: IMDB → TVDB → TMDB.
 
   Accepts a map with atom keys: `%{imdb: id, tvdb: id, tmdb: id}`.
@@ -190,7 +97,7 @@ defmodule Mydia.Media.Items do
     * `:type` - `"movie"` or `"tv_show"`. When set, a row of a different type is
       not a match and the cascade continues to the next id. Callers that address
       a movie or a show specifically should pass it. Callers that legitimately
-      accept either, such as `Mydia.Plugins.Matcher.match_item/1`, should not.
+      accept either should not.
 
   Returns nil if no match is found.
   """
@@ -426,9 +333,6 @@ defmodule Mydia.Media.Items do
       actor_type = Keyword.get(opts, :actor_type, :system)
       actor_id = Keyword.get(opts, :actor_id, "media_context")
 
-      # The media_item.added event flows through the plugin dispatcher
-      # (Mydia.Plugins.Dispatcher), which replaced the Luerl after_media_added
-      # hook (U11). No explicit hook call is needed here.
       Events.media_item_added(media_item, actor_type, actor_id)
 
       # Auto-approve any pending media requests matching this item

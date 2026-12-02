@@ -10,11 +10,8 @@ import tomllib
 SKIP_DIRS = {"target", ".git", "node_modules", "build", ".claude", "deps", "_build"}
 
 # Every first-party crate carries its own copy of the canonical `[lints]` table.
-GLOBS = ["native/*/Cargo.toml", "plugins/*/Cargo.toml", "plugins-extra/*/Cargo.toml"]
-EXCLUDE = {
-    # A doc example for the plugin SDK, never linted by check-rust.sh.
-    "native/mydia_plugin_sdk/examples/minimal/Cargo.toml",
-}
+GLOBS = ["native/*/Cargo.toml"]
+EXCLUDE = set()
 
 
 def walk(root):

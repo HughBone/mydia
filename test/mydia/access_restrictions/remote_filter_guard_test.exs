@@ -52,7 +52,7 @@ defmodule Mydia.AccessRestrictions.RemoteFilterGuardTest do
 
   test "user-facing catalog callers go through RemoteFilter" do
     offenders =
-      (Path.wildcard("lib/mydia_web/**/*.ex") ++ Path.wildcard("lib/mydia/plugins/**/*.ex"))
+      Path.wildcard("lib/mydia_web/**/*.ex")
       |> Enum.reject(&MapSet.member?(@allowed, &1))
       |> Enum.filter(&offender?(File.read!(&1)))
 

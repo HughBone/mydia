@@ -36,10 +36,6 @@ defmodule Mydia.RelayGuard do
   # RFC 5737 reserves these three /24s for documentation. They are guaranteed
   # non-routable, so a request to a literal address in one of them can never
   # reach a real service — the connection black-holes or is refused locally.
-  # `Mydia.Plugins.Net.Gate.pin_url/2` rewrites a granted hostname to its
-  # resolved IP before building the request, so a test that resolves into one
-  # of these ranges (see `gate_test.exs`'s connect-timeout test) reaches this
-  # guard as the bare IP, never the hostname.
   @reserved_ipv4_prefixes [{192, 0, 2}, {198, 51, 100}, {203, 0, 113}]
 
   @doc """

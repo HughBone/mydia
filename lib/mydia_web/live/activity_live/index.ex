@@ -54,12 +54,6 @@ defmodule MydiaWeb.ActivityLive.Index do
       idle_class: "btn-ghost"
     },
     %{
-      value: "plugin",
-      icon: "hero-puzzle-piece",
-      active_class: "btn-primary",
-      idle_class: "btn-ghost"
-    },
-    %{
       value: "errors",
       icon: "hero-exclamation-triangle",
       active_class: "btn-error",
@@ -181,7 +175,6 @@ defmodule MydiaWeb.ActivityLive.Index do
   defp chip_label("search"), do: pgettext("search", "Search")
   defp chip_label("system"), do: gettext("System")
   defp chip_label("playback"), do: gettext("Playback")
-  defp chip_label("plugin"), do: gettext("Plugins")
   defp chip_label("errors"), do: gettext("Errors")
 
   defp category_label("media"), do: pgettext("event category", "media")
@@ -189,7 +182,6 @@ defmodule MydiaWeb.ActivityLive.Index do
   defp category_label("search"), do: pgettext("event category", "search")
   defp category_label("system"), do: pgettext("event category", "system")
   defp category_label("playback"), do: pgettext("event category", "playback")
-  defp category_label("plugin"), do: pgettext("event category", "plugin")
   defp category_label(other), do: other
 
   # The badge is only rendered for non-info severities.

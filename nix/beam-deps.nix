@@ -1,10 +1,7 @@
 # Mix dependency sources and their native build inputs for nix/packages (the
 # release, through mixRelease's mixNixDeps): the patched sources and the
 # vendored crates.
-#
-# `rustToolchain` is the caller's: the package builds Wasmex on its own
-# toolchain, the CI checks on the CI one.
-{ pkgs, beamPackages, rustToolchain }:
+{ pkgs, beamPackages }:
 
 let
   # Fine package (needed for lazy_html). Keep in lockstep with mix.lock's
@@ -35,37 +32,6 @@ let
   crateRegistries = {
     "https://github.com/rust-lang/crates.io-index" = "https://static.crates.io/crates";
   };
-
-  # Wasmex is built from source, with patches/wasmex applied: the patch adds
-  # the precompile-to-file and deserialize-file calls the opt-in Cardigann
-  # engine needs, and lives in the Rust half of the NIF, so Wasmex's
-  # precompiled NIF cannot be used. The crates come from nix/wasmex-Cargo.lock,
-  # a copy of the lock the patched crate resolves (the patch adds a direct
-  # `libc` dependency, which the published lock lacks). Regenerate it when
-  # wasmex is bumped: copy deps/wasmex/native/wasmex/Cargo.lock after
-  # `mix deps.patch` and a build.
-  wasmexCargoLock = ./wasmex-Cargo.lock;
-  wasmexCargoDeps = pkgs.rustPlatform.importCargoLock {
-    lockFile = wasmexCargoLock;
-    extraRegistries = crateRegistries;
-  };
-
-  # Run from the wasmex source root: vendors its crates (the sandbox has no
-  # network) and installs the lock the patched crate resolves. WASMEX_BUILD
-  # makes RustlerPrecompiled compile the NIF instead of downloading one.
-  wasmexPrepare = ''
-    export WASMEX_BUILD=1
-    mkdir -p native/wasmex/.cargo
-    cat > native/wasmex/.cargo/config.toml <<CARGO_EOF
-    [source.crates-io]
-    replace-with = "vendored-sources"
-
-    [source.vendored-sources]
-    directory = "${wasmexCargoDeps}"
-    CARGO_EOF
-    cp ${wasmexCargoLock} native/wasmex/Cargo.lock
-    chmod u+w native/wasmex/Cargo.lock
-  '';
 
   # Heroicons (git dependency, not an Elixir package, so mix2nix skips it).
   heroicons = pkgs.fetchFromGitHub {
@@ -139,28 +105,9 @@ let
         '';
       };
 
-      # wasmex: patched and built from source (see wasmexCargoDeps), with its
-      # crates vendored because the sandbox has no network.
-      wasmex = prev.wasmex.override {
-        patches = [ ../patches/wasmex/component-precompile-and-deserialize.patch ];
-        # Rustler decodes `cargo metadata` with Jason while compiling
-        # Wasmex.Native (the precompiled path never does). Jason is only
-        # Rustler's own dependency, and the offline `mix compile
-        # --no-deps-check` does not resolve a dependency's dependencies, so
-        # Jason would be missing from the code path. Name it directly.
-        postPatch = ''
-          substituteInPlace mix.exs \
-            --replace-fail '{:rustler, "~> 0.38"},' '{:rustler, "~> 0.38"}, {:jason, "~> 1.0"},'
-        '';
-        nativeBuildInputs = [ rustToolchain ];
-        preBuild = ''
-          export HOME=/tmp
-        '' + wasmexPrepare;
-      };
     };
   };
 in
 {
-  inherit fineVersion fineSrc crateRegistries wasmexCargoLock wasmexCargoDeps
-    wasmexPrepare heroicons lexbor lexborPrepare mixNixDeps;
+  inherit fineVersion fineSrc crateRegistries heroicons lexbor lexborPrepare mixNixDeps;
 }

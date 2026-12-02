@@ -42,9 +42,7 @@ defmodule Mydia.Config.Loader do
          env_config <- maybe_load_env(sources),
          merged <- merge_all_configs(yaml_config, db_config, env_config),
          normalized <- normalize_legacy_indexer_types(merged),
-         translated <- translate_legacy_plex_media_servers(normalized),
-         cleaned <-
-           translated |> drop_removed_plugin_installs() |> drop_removed_extra_source_urls() do
+         cleaned <- drop_plex_media_servers(normalized) do
       validate(cleaned)
     end
   end
@@ -158,11 +156,6 @@ defmodule Mydia.Config.Loader do
           normalized_key == :connection_settings and is_map(value) ->
             stringify_keys(value)
 
-          # Each entry's `settings` is a free-form map keyed by the plugin's own
-          # setting names, so its keys stay exactly as written, as strings.
-          normalized_key == :plugin_settings and is_list(value) ->
-            Enum.map(value, &normalize_plugin_settings_entry/1)
-
           is_map(value) ->
             normalize_yaml_keys(value)
 
@@ -177,25 +170,6 @@ defmodule Mydia.Config.Loader do
     end)
     |> Enum.into(%{})
   end
-
-  defp normalize_plugin_settings_entry(entry) when is_map(entry) do
-    {settings, rest} =
-      Enum.split_with(entry, fn {key, _} ->
-        key |> to_string() |> String.downcase() == "settings"
-      end)
-
-    normalized = normalize_yaml_keys(Map.new(rest))
-
-    case settings do
-      [{_, %{} = map} | _] ->
-        Map.put(normalized, :settings, Map.new(map, fn {k, v} -> {to_string(k), v} end))
-
-      _ ->
-        normalized
-    end
-  end
-
-  defp normalize_plugin_settings_entry(entry), do: entry
 
   defp normalize_yaml_value(value) when is_map(value), do: normalize_yaml_keys(value)
   defp normalize_yaml_value(value), do: value
@@ -257,22 +231,10 @@ defmodule Mydia.Config.Loader do
       indexers: load_indexers_env(),
       media_servers: load_media_servers_env(),
       library_paths: load_library_paths_env(),
-      plugin_settings: load_plugin_settings_env(),
-      plugin_instances: load_plugin_instances_env(),
-      plugin_sources: load_plugin_sources_env(),
-      plugins: load_plugins_runtime_env(),
       path_mappings: load_path_mappings_env(),
       tracker_rules: Mydia.Config.Env.TrackerRulesEnv.load()
     }
     |> remove_empty_maps()
-  end
-
-  # Runtime keys for the plugin platform (the singular :plugins embed), distinct
-  # from the PLUGIN_<N>_* settings handled by load_plugin_settings_env/0. Only the filesystem
-  # override directory is env-configurable today.
-  defp load_plugins_runtime_env do
-    %{}
-    |> put_if_present(:override_dir, System.get_env("PLUGINS_OVERRIDE_DIR"))
   end
 
   defp load_server_env do
@@ -427,114 +389,24 @@ defmodule Mydia.Config.Loader do
     |> Enum.reject(&(&1 == %{}))
   end
 
-  # PLUGIN_<SLUG>_<N>_<KEY> declares plugin instances. The slug starts with a
-  # letter, which keeps it apart from the numeric PLUGIN_<N>_* install form.
-  # NAME and ENABLED are instance fields; every other key is a settings key,
-  # lower-cased (PLUGIN_PLEX_0_URL -> "url").
-  @plugin_instance_env ~r/^PLUGIN_([A-Z][A-Z0-9_]*?)_(\d+)_([A-Z][A-Z0-9_]*)$/
-
-  # PLUGINS_SOURCE_<N>_URL / PLUGINS_SOURCE_<N>_PUBLIC_KEY declare signed plugin
-  # catalogs. Plural PLUGINS_ like PLUGINS_OVERRIDE_DIR: the singular form would
-  # match the PLUGIN_<SLUG>_<N>_<KEY> instance pattern as slug "source".
-  @plugin_source_env ~r/^PLUGINS_SOURCE_(\d+)_(URL|PUBLIC_KEY)$/
-
-  defp load_plugin_sources_env do
-    System.get_env()
-    |> Enum.flat_map(fn {key, value} ->
-      case Regex.run(@plugin_source_env, key) do
-        [_, index, "URL"] -> [{String.to_integer(index), :url, value}]
-        [_, index, "PUBLIC_KEY"] -> [{String.to_integer(index), :public_key, value}]
-        nil -> []
-      end
-    end)
-    |> Enum.group_by(&elem(&1, 0), fn {_index, field, value} -> {field, value} end)
-    |> Enum.sort_by(&elem(&1, 0))
-    |> Enum.map(fn {_index, fields} -> Map.new(fields) end)
-  end
-
-  defp load_plugin_instances_env do
-    System.get_env()
-    |> Enum.flat_map(fn {key, value} ->
-      case Regex.run(@plugin_instance_env, key) do
-        [_, slug, index, field] -> [{{String.downcase(slug), index}, field, value}]
-        nil -> []
-      end
-    end)
-    |> Enum.group_by(
-      fn {id, _field, _value} -> id end,
-      fn {_id, field, value} -> {field, value} end
-    )
-    |> Enum.sort_by(fn {{slug, index}, _} -> {slug, String.to_integer(index)} end)
-    |> Enum.map(fn {{slug, index}, fields} ->
-      Enum.reduce(fields, %{plugin: slug, name: "#{slug}-#{index}", settings: %{}}, fn
-        {"NAME", value}, acc -> if value == "", do: acc, else: %{acc | name: value}
-        {"ENABLED", value}, acc -> put_if_present(acc, :enabled, value, &parse_boolean/1)
-        {field, value}, acc -> put_in(acc, [:settings, String.downcase(field)], value)
-      end)
-    end)
-  end
-
-  # MEDIA_SERVER_<N>_* / `media_servers:` entries of type plex predate the Plex
-  # plugin. They become plex plugin instances until the translation is removed.
-  defp translate_legacy_plex_media_servers(%{media_servers: servers} = config)
-       when is_list(servers) do
+  # Plex media servers (MEDIA_SERVER_<N>_TYPE=plex / `media_servers:` type plex)
+  # are no longer supported. They are dropped with a warning rather than
+  # failing validation, so an old config still boots.
+  defp drop_plex_media_servers(%{media_servers: servers} = config) when is_list(servers) do
     {plex, others} = Enum.split_with(servers, &(to_string(Map.get(&1, :type)) == "plex"))
 
-    if plex == [] do
-      config
-    else
-      warn_legacy_plex_once(plex)
-
-      translated =
-        Enum.map(plex, fn server ->
-          %{
-            plugin: "plex",
-            name: Map.get(server, :name),
-            enabled: Map.get(server, :enabled) != false,
-            legacy_source: "media_servers",
-            settings:
-              %{}
-              |> put_if_present("url", Map.get(server, :url))
-              |> put_if_present("token", Map.get(server, :token))
-          }
-        end)
-
-      config
-      |> Map.put(:media_servers, others)
-      |> Map.update(:plugin_instances, translated, &(&1 ++ translated))
+    if plex != [] do
+      warn_once(
+        :removed_plex,
+        "Ignoring Plex media servers (#{Enum.map_join(plex, ", ", &Map.get(&1, :name))}): " <>
+          "Plex is no longer supported."
+      )
     end
+
+    Map.put(config, :media_servers, others)
   end
 
-  defp translate_legacy_plex_media_servers(config), do: config
-
-  # `plugin_installs:` declared YAML installs that never ran. `plugin_settings:`
-  # replaced it and only carries settings for an installed plugin.
-  defp drop_removed_plugin_installs(%{plugin_installs: _} = config) do
-    warn_once(
-      :removed_plugin_installs,
-      "Ignoring `plugin_installs:` in the config file: it was replaced by `plugin_settings:`, " <>
-        "a list of slug and settings for an installed plugin."
-    )
-
-    Map.delete(config, :plugin_installs)
-  end
-
-  defp drop_removed_plugin_installs(config), do: config
-
-  # `plugins.extra_source_urls` listed unsigned catalogs. Every source now needs
-  # the key that signs it.
-  defp drop_removed_extra_source_urls(%{plugins: %{extra_source_urls: _} = plugins} = config) do
-    warn_once(
-      :removed_extra_source_urls,
-      "Ignoring `plugins.extra_source_urls`: plugin sources now need a signing key. " <>
-        "Declare each under `plugin_sources:` with `url` and `public_key`, or add it in " <>
-        "Admin > System > Plugins."
-    )
-
-    %{config | plugins: Map.delete(plugins, :extra_source_urls)}
-  end
-
-  defp drop_removed_extra_source_urls(config), do: config
+  defp drop_plex_media_servers(config), do: config
 
   # The config is reloaded after every DB save, so a boot-level warning is
   # logged on the first load of a boot only.
@@ -544,77 +416,6 @@ defmodule Mydia.Config.Loader do
     if not :persistent_term.get(key, false) do
       :persistent_term.put(key, true)
       Logger.warning(message)
-    end
-  end
-
-  defp warn_legacy_plex_once(plex) do
-    warn_once(
-      :legacy_plex,
-      "Plex media servers configured through MEDIA_SERVER_<N>_* or `media_servers:` " <>
-        "(#{Enum.map_join(plex, ", ", &Map.get(&1, :name))}) now run as the Plex plugin. " <>
-        "Rename them to PLUGIN_PLEX_<N>_NAME, PLUGIN_PLEX_<N>_URL and PLUGIN_PLEX_<N>_TOKEN, " <>
-        "or a `plugin_instances:` entry with `plugin: plex`. The old form will be removed in a later release."
-    )
-  end
-
-  # PLUGIN_<N>_SLUG + PLUGIN_<N>_SETTINGS (a JSON object) set an installed
-  # plugin's settings. The slug is a value, so dashed slugs work. The install
-  # fields this form used to carry never ran and are ignored with a warning.
-  @plugin_settings_slug_env ~r/^PLUGIN_(\d+)_SLUG$/
-  @removed_plugin_install_env ~r/^PLUGIN_\d+_(NAME|VERSION|ENABLED|PRIORITY|SOURCE_URL|INTEGRITY_HASH|GRANTED_CAPABILITIES)$/
-
-  defp load_plugin_settings_env do
-    env = System.get_env()
-    warn_removed_plugin_install_env(env)
-
-    env
-    |> Map.keys()
-    |> Enum.flat_map(fn key ->
-      case Regex.run(@plugin_settings_slug_env, key) do
-        [_, index] -> [index]
-        nil -> []
-      end
-    end)
-    |> Enum.sort_by(&String.to_integer/1)
-    |> Enum.flat_map(&plugin_settings_entry(env, &1))
-  end
-
-  defp plugin_settings_entry(env, index) do
-    slug = env["PLUGIN_#{index}_SLUG"]
-    raw = env["PLUGIN_#{index}_SETTINGS"]
-
-    if slug in [nil, ""] or raw in [nil, ""] do
-      []
-    else
-      case parse_json(raw) do
-        {:ok, settings} ->
-          [%{slug: slug, settings: settings}]
-
-        :error ->
-          warn_once(
-            {:plugin_settings_json, index},
-            "PLUGIN_#{index}_SETTINGS is not a JSON object; ignoring the settings declared for #{slug}"
-          )
-
-          []
-      end
-    end
-  end
-
-  defp warn_removed_plugin_install_env(env) do
-    removed =
-      env
-      |> Map.keys()
-      |> Enum.filter(&Regex.match?(@removed_plugin_install_env, &1))
-      |> Enum.sort()
-
-    if removed != [] do
-      warn_once(
-        :removed_plugin_install_env,
-        "Ignoring #{Enum.join(removed, ", ")}: PLUGIN_<N>_* now only sets an installed plugin's " <>
-          "settings (PLUGIN_<N>_SLUG and PLUGIN_<N>_SETTINGS). Install and approve plugins in the " <>
-          "admin UI or with mydia-cli."
-      )
     end
   end
 
@@ -846,9 +647,6 @@ defmodule Mydia.Config.Loader do
           :indexers,
           :media_servers,
           :library_paths,
-          :plugin_settings,
-          :plugin_instances,
-          :plugin_sources,
           :path_mappings,
           :tracker_rules
         ] and

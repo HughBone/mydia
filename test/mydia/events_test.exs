@@ -1134,20 +1134,20 @@ defmodule Mydia.EventsTest do
     setup do
       {:ok, kept} =
         Events.create_event(%{
-          category: "plugin",
-          type: "plugin.update_available",
+          category: "downloads",
+          type: "download.completed",
           actor_type: :system,
-          actor_id: "tmdb-art",
-          metadata: %{"slug" => "tmdb-art"}
+          actor_id: "system",
+          metadata: %{"title" => "Arrival"}
         })
 
       {:ok, excluded} =
         Events.create_event(%{
-          category: "plugin",
-          type: "plugin.http_request",
+          category: "downloads",
+          type: "download.failed",
           actor_type: :system,
-          actor_id: "tmdb-art",
-          metadata: %{"slug" => "tmdb-art"}
+          actor_id: "system",
+          metadata: %{"title" => "Arrival"}
         })
 
       %{kept: kept, excluded: excluded}
@@ -1155,7 +1155,7 @@ defmodule Mydia.EventsTest do
 
     test "omits the excluded types", %{kept: kept} do
       ids =
-        [exclude_types: ["plugin.http_request"]]
+        [exclude_types: ["download.failed"]]
         |> Events.list_events()
         |> Enum.map(& &1.id)
 
@@ -1173,7 +1173,7 @@ defmodule Mydia.EventsTest do
 
     test "a non-list value raises instead of crashing deep in query building" do
       assert_raise ArgumentError, ~r/exclude_types/, fn ->
-        Events.list_events(exclude_types: "plugin.http_request")
+        Events.list_events(exclude_types: "download.failed")
       end
     end
   end

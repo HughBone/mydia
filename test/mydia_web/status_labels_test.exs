@@ -7,7 +7,6 @@ defmodule MydiaWeb.StatusLabelsTest do
   alias Mydia.Media.Episode
   alias Mydia.Media.EpisodeStatus
   alias Mydia.Media.MediaCategory
-  alias Mydia.Plugins.PageWrites
   alias MydiaWeb.StatusLabels
 
   setup do
@@ -60,21 +59,6 @@ defmodule MydiaWeb.StatusLabelsTest do
   describe "content_rating_thresholds/1" do
     test "matches the domain ladder" do
       assert StatusLabels.content_rating_thresholds() == ContentRating.thresholds()
-    end
-  end
-
-  describe "page_write_surface/1" do
-    test "matches the domain label for each surface, and falls back for unknown ones" do
-      for surface <- [
-            "playback:watched",
-            "collections:favorite",
-            "collections:write",
-            "media:add"
-          ] do
-        assert StatusLabels.page_write_surface(surface) == PageWrites.surface_label(surface)
-      end
-
-      assert StatusLabels.page_write_surface("other:thing") == "other:thing"
     end
   end
 

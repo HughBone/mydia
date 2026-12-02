@@ -13,7 +13,7 @@ defmodule Mydia.Events.PresentationTest do
       types = Presentation.known_types()
 
       # Every namespace must have a type, which also rules out an empty list.
-      for namespace <- ~w(media_item media_file download job search plugin playback) do
+      for namespace <- ~w(media_item media_file download job search playback) do
         assert Enum.any?(types, &String.starts_with?(&1, "#{namespace}.")),
                "no registered type starts with #{namespace}."
       end
@@ -28,14 +28,14 @@ defmodule Mydia.Events.PresentationTest do
       assert "download.stalled" in Presentation.known_types()
     end
 
-    test "the v1 plugin event catalog is a subset of the registry" do
-      assert Mydia.Plugins.Manifest.event_catalog() -- Presentation.known_types() == []
+    test "the library event feed catalog is a subset of the registry" do
+      assert Mydia.LibraryApi.EventFeed.event_catalog() -- Presentation.known_types() == []
     end
   end
 
   describe "feed_hidden_types/0" do
-    test "hides the per-request plugin audit trail" do
-      assert Presentation.feed_hidden_types() == ["plugin.http_request"]
+    test "lists only registered types" do
+      assert Presentation.feed_hidden_types() -- Presentation.known_types() == []
     end
   end
 
@@ -884,51 +884,6 @@ defmodule Mydia.Events.PresentationTest do
                  metadata: %{"title" => "Arrival", "previous_failure_count" => 1}
                )
              ) == "Arrival (show), backoff cleared after 1 failed attempt"
-    end
-  end
-
-  describe "detail/1 plugin.*" do
-    test "http_request summarizes the call" do
-      assert Presentation.detail(
-               event(
-                 type: "plugin.http_request",
-                 metadata: %{
-                   "slug" => "tmdb-art",
-                   "method" => "GET",
-                   "host" => "api.themoviedb.org",
-                   "status" => 200,
-                   "duration_ms" => 84
-                 }
-               )
-             ) == "tmdb-art: GET api.themoviedb.org (200, 84ms)"
-    end
-
-    test "http_request survives a failed call with no status" do
-      assert Presentation.detail(
-               event(
-                 type: "plugin.http_request",
-                 severity: :error,
-                 metadata: %{
-                   "slug" => "tmdb-art",
-                   "method" => "GET",
-                   "host" => "api.themoviedb.org",
-                   "duration_ms" => 5000
-                 }
-               )
-             ) == "tmdb-art: GET api.themoviedb.org (5000ms)"
-    end
-
-    test "update_available names both versions" do
-      assert Presentation.detail(
-               event(
-                 type: "plugin.update_available",
-                 metadata: %{
-                   "slug" => "tmdb-art",
-                   "current_version" => "1.0.0",
-                   "latest_version" => "1.2.0"
-                 }
-               )
-             ) == "tmdb-art 1.0.0 to 1.2.0"
     end
   end
 

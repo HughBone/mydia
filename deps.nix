@@ -1022,18 +1022,6 @@ let
       beamDeps = [ jason ];
     };
 
-    rustler_precompiled = buildMix rec {
-      name = "rustler_precompiled";
-      version = "0.9.0";
-
-      src = fetchHex {
-        pkg = "rustler_precompiled";
-        version = "${version}";
-        sha256 = "471d97315bd3bf7b64623418b3693eedd8e47de3d1cb79a0ac8f9da7d770d94c";
-      };
-
-      beamDeps = [ rustler ];
-    };
 
     ssl_verify_fun = buildRebar3 rec {
       name = "ssl_verify_fun";
@@ -1256,18 +1244,6 @@ let
       beamDeps = [ ecto_sql httpoison jason phoenix_ecto web_driver_client ];
     };
 
-    wasmex = buildMix rec {
-      name = "wasmex";
-      version = "0.15.1";
-
-      src = fetchHex {
-        pkg = "wasmex";
-        version = "${version}";
-        sha256 = "d34a765811a2cec520299978072f0a4c0b697148c43430d6c414e350a5e9c954";
-      };
-
-      beamDeps = [ rustler rustler_precompiled ];
-    };
 
     wax_ = buildMix rec {
       name = "wax_";

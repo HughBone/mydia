@@ -2,15 +2,12 @@ defmodule Mydia.Events.Structs.PlaybackEventMeta do
   @moduledoc """
   Metadata for `playback.*` events (U1).
 
-  Carries the user-scoped playback context a plugin needs to react to a
-  watch: which content moved, how far, whether it completed, and where the
+  Carries the user-scoped playback context of a watch: which content moved, how far, whether it completed, and where the
   write came from (`origin`). The user itself rides in the event envelope's
   `actor_id`, not here.
 
-  `origin` is one of `"player"` (a real client write), `"sync:<provider>"`
-  (a media-server import), or `"plugin:<slug>"` (a plugin write-back).
-  The dispatcher uses it to suppress delivery of an event back to the plugin
-  that caused it (R14).
+  `origin` is `"player"` (a real client write) or `"sync:<provider>"`
+  (a media-server import).
   """
 
   @derive Jason.Encoder

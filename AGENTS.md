@@ -18,12 +18,11 @@ This repository contains only the Mydia server application:
 
 | Path | What it is |
 | --- | --- |
-| `lib/mydia/` | Domain contexts (media, library, metadata, indexers, downloads, subtitles, plugins, jobs, …) |
+| `lib/mydia/` | Domain contexts (media, library, metadata, indexers, downloads, subtitles, jobs, …) |
 | `lib/mydia_web/` | Phoenix router, LiveViews, controllers, components |
 | `assets/` | Tailwind/daisyUI CSS and the small amount of LiveView hook JavaScript |
 | `priv/repo/` | Ecto migrations (SQLite and PostgreSQL) |
-| `native/` | Rust: the `mydia_subsync` NIF and the plugin SDK crates |
-| `plugins/`, `plugins-extra/` | Rust plugins compiled to `wasm32-wasip2` components and run via Wasmex |
+| `native/` | Rust: the `mydia_subsync` NIF |
 | `nix/`, `flake.nix` | Nix package and NixOS module (deployment only; not needed for development) |
 | `scripts/`, `dev` | Dev helper scripts (`scripts/setup-dev.sh` installs the toolchain) |
 
@@ -31,7 +30,10 @@ Intentionally removed, so do not reintroduce them or treat references to them as
 bugs to restore: the Flutter player app, the docs site and `docs/`, `design/`,
 Docker images and compose files, the Rust `server/`, streaming/transcoding and
 remote access (P2P), the GraphQL API, the Cardigann indexer engine, the torrent
-client's VPN (gluetun) support, S3/RustFS storage backends, the devenv/direnv dev shell, the
+client's VPN (gluetun) support, S3/RustFS storage backends, the WebAssembly
+plugin system (`plugins/`, `plugins-extra/`, the plugin SDK, Wasmex, plugin
+pages, home-screen shelves, the Integrations page and the Plex media server
+support that ran as a plugin), the devenv/direnv dev shell, the
 `metadata-relay/` service source, all Kubernetes deployment config
 (`infra/`), and all CI (GitHub Actions workflows and the Nix CI checks).
 Everything is built, checked and tested locally: `./dev mix precommit` is
@@ -165,11 +167,10 @@ safely. It installs:
 - Erlang/OTP and Elixir at the versions in `.otp-version` and
   `.elixir-version`. These are prebuilt builds from builds.hex.pm, installed
   under `/opt` and linked into `/usr/local/bin`, because apt's are too old.
-- Rust through apt's `rustup`, pinned by `rust-toolchain.toml` and including
-  the `wasm32-wasip2` target.
+- Rust through apt's `rustup`, pinned by `rust-toolchain.toml`.
 - apt packages: ffmpeg, sqlite, chromaprint, inotify-tools, fonts and the C
   build toolchain.
-- `rqbit` and `wasm-tools` into `/usr/local/bin`.
+- `rqbit` into `/usr/local/bin`.
 - Mix and npm dependencies, and the git hooks.
 
 `--postgres` also sets up PostgreSQL, and `--browser` installs Chrome and
@@ -178,7 +179,7 @@ chromedriver for feature tests.
 **Always** use the `./dev` command wrapper instead of running commands
 directly. It sources `scripts/dev-env.sh`, which gives each git worktree its
 own non-colliding ports (hashed from its path), a state directory in
-`.dev-state/`, and the build flags (`WASMEX_BUILD=1`, `MIX_BUILD_ROOT` under
+`.dev-state/`, and the build flags (`MIX_BUILD_ROOT` under
 Postgres). Values already set in the environment win, so `PORT=5000 ./dev up`
 works.
 
@@ -217,10 +218,6 @@ The things that trip people up:
 - Migrations run automatically on release start (`Mydia.Release`), with a
   pre-migration backup. Under `mix phx.server` they do not; use `./dev db.setup`
   or `mix ecto.migrate`.
-- Wasmex carries a local patch (`patches/wasmex/`), so its NIF must be built
-  from source: `WASMEX_BUILD=1` (`scripts/dev-env.sh` sets it) and a working Rust
-  toolchain with its standard library. Without `WASMEX_BUILD=1` it downloads
-  the unpatched precompiled NIF.
 - A release only runs on the OS/architecture it was built on.
 - `nix build .#default` is the optional Nix equivalent (adds `ffmpeg`/`sqlite` to `PATH`);
   `nix/module.nix` is the NixOS module.
@@ -238,7 +235,7 @@ The things that trip people up:
 `.githooks/pre-commit` (enabled by `scripts/setup-dev.sh` through
 `git config core.hooksPath .githooks`) sources `scripts/dev-env.sh` itself, so a
 plain `git commit` works from any shell. It runs `mix format --check-formatted`,
-the cargo fmt/clippy checks for `native/` and the plugins, the Rust lint-table
+the cargo fmt/clippy checks for `native/`, the Rust lint-table
 check and the scratch-doc guard, each only when matching paths are staged. The
 checks read the working tree rather than the index, so stage everything you
 mean to commit first. Never bypass them with `--no-verify`.
@@ -356,7 +353,7 @@ Read the relevant one before working in that area:
 | `lib/mydia/storage/README.md` | the storage seam, its failure kinds and writes |
 | `lib/mydia/config/README.md` | layered config lifecycle |
 | `lib/mydia/downloads/README.md`, `lib/mydia/indexers/README.md` | trackerless releases, Torznab categories, release ranking |
-| `native/README.md`, `plugins/README.md` | NIF crates, Rust lint rules, wasip2 guests, the host-vs-plugin ownership rule |
+| `native/README.md` | NIF crates, Rust lint rules |
 
 ### Phoenix v1.8 guidelines
 

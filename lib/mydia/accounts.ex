@@ -12,7 +12,6 @@ defmodule Mydia.Accounts do
   import Ecto.Query, warn: false
   import Mydia.QueryHelpers
   require Logger
-  alias Mydia.Plugins.Shelves
   alias Mydia.Repo
 
   alias Mydia.Accounts.{
@@ -335,30 +334,8 @@ defmodule Mydia.Accounts do
 
   @doc """
   Deletes a user.
-
-  Sweeps the per-connection KV state of the user's plugin connections: the
-  `user_id` FK cascades the connection rows on its own, but the KV keys are not
-  user-scoped, so the application has to remove them.
-
-  The connections are collected *before* `Repo.delete/1`, since the rows are
-  gone once the cascade runs, and the KV is swept only *after* the delete
-  succeeds: sweeping first destroys state that nothing restores if the delete
-  then fails. `media_requests.requester_id` is `on_delete: :restrict`, so a user
-  who has ever requested media is rejected here, and none of this runs in a
-  transaction. That user would stay live with their plugin state already gone.
   """
-  def delete_user(%User{} = user) do
-    connections = Mydia.Plugins.Connections.list_for_user(user.id)
-
-    case Repo.delete(user) do
-      {:ok, _deleted_user} = result ->
-        Mydia.Plugins.Connections.sweep_kv(connections)
-        result
-
-      error ->
-        error
-    end
-  end
+  def delete_user(%User{} = user), do: Repo.delete(user)
 
   @doc """
   Returns an `%Ecto.Changeset{}` for tracking user changes.
@@ -395,7 +372,6 @@ defmodule Mydia.Accounts do
     |> AccessRestriction.changeset(attrs)
     |> Repo.insert_or_update()
     |> tap(&mark_restrictions_present/1)
-    |> tap(&reset_shelves_after(&1, user_id))
     |> tap(&broadcast_restriction_change(&1, user_id))
   end
 
@@ -415,11 +391,6 @@ defmodule Mydia.Accounts do
 
   defp broadcast_restriction_change(_error, _user_id), do: :ok
 
-  # Shelf picks are checked against restrictions when they are filled, so a
-  # change has to drop the stored ones or they would show until the next refill.
-  defp reset_shelves_after({:ok, _restriction}, user_id), do: Shelves.reset_for_user(user_id)
-  defp reset_shelves_after(_other, _user_id), do: :ok
-
   @doc """
   Removes a user's access restriction, returning them to unrestricted access.
   """
@@ -431,7 +402,6 @@ defmodule Mydia.Accounts do
 
       restriction ->
         Repo.delete!(restriction)
-        Shelves.reset_for_user(user_id)
         broadcast_restriction_change({:ok, nil}, user_id)
         :ok
     end

@@ -473,20 +473,6 @@ defmodule Mydia.Config.SchemaTest do
     end
   end
 
-  describe "plugins override_dir (PLUGINS_OVERRIDE_DIR)" do
-    test "round-trips a configured override directory" do
-      changeset = Schema.changeset(%Schema{}, %{plugins: %{override_dir: "/data/plugins"}})
-      assert changeset.valid?
-
-      config = Ecto.Changeset.apply_changes(changeset)
-      assert config.plugins.override_dir == "/data/plugins"
-    end
-
-    test "defaults to nil when unset" do
-      assert Schema.defaults().plugins.override_dir == nil
-    end
-  end
-
   describe "media.default_season_monitoring" do
     test "defaults to all" do
       assert Schema.defaults().media.default_season_monitoring == "all"

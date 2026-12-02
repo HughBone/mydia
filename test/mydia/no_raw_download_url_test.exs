@@ -43,10 +43,6 @@ defmodule Mydia.NoRawDownloadUrlTest do
   @allowed %{
     # The upgrade notice links to the public docs site.
     "lib/mydia/release.ex" => true,
-    # Plugin catalog and source URLs are public, operator-declared catalogs.
-    "lib/mydia/plugins.ex" => true,
-    "lib/mydia/plugins/declared_sources.ex" => true,
-    "lib/mydia/plugins/runtime_instances.ex" => true,
     # Crash reports and subtitles go to metadata-relay, which takes no key in the URL.
     "lib/mydia/crash_reporter/sender.ex" => true,
     "lib/mydia/subtitles/client/metadata_relay.ex" => true

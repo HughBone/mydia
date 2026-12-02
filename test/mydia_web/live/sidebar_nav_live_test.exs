@@ -205,11 +205,6 @@ defmodule MydiaWeb.SidebarNavLiveTest do
 
       assert has_element?(view, ~s|#sidebar-account a#user-menu-profile[href="/profile"]|)
 
-      assert has_element?(
-               view,
-               ~s|#sidebar-account a#user-menu-integrations[href="/integrations"]|
-             )
-
       assert has_element?(view, "#sidebar-account #theme-toggle-account")
       assert has_element?(view, ~s|#sidebar-account a#user-menu-changelog[href="/changelog"]|)
 
@@ -227,7 +222,6 @@ defmodule MydiaWeb.SidebarNavLiveTest do
 
       refute has_element?(view, "#sidebar-send-feedback")
       refute has_element?(view, "#theme-toggle-sidebar")
-      refute has_element?(view, ~s|aside nav a[href="/integrations"]|)
     end
 
     test "has no feedback item when feedback is disabled", %{conn: conn} do

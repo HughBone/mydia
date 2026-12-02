@@ -94,8 +94,6 @@ defmodule Mydia.Application do
       Mydia.Indexers.register_adapters()
       # Register metadata provider adapters
       Mydia.Metadata.register_providers()
-      # Rehydrate installed WASM plugins into the runtime registry
-      Mydia.Plugins.register_plugins()
       # Ensure default quality profiles exist (skip in test environment)
       if Application.get_env(:mydia, :start_health_monitors, true) do
         # First health checks, deferred until the adapters above exist.
@@ -252,18 +250,6 @@ defmodule Mydia.Application do
         # Supervises optimistic manual-grab pipelines (Mydia.Downloads.Grabber)
         # so grabs survive the LiveView that started them.
         {Task.Supervisor, name: Mydia.Downloads.GrabSupervisor},
-        # WASM plugin platform: per-plugin pools register here and live under
-        # the dynamic supervisor (see Mydia.Plugins.Host); the Agent registry
-        # holds installed plugin descriptors (see Mydia.Plugins.Registry).
-        Mydia.Plugins.Registry,
-        {Registry, keys: :unique, name: Mydia.Plugins.PoolRegistry},
-        {DynamicSupervisor, name: Mydia.Plugins.PoolSupervisor, strategy: :one_for_one},
-        # Per-plugin invocation single-flight lock (U4): serializes on-event /
-        # on-schedule / inline calls for one plugin so shared KV state is safe.
-        Mydia.Plugins.SingleFlight,
-        # Fans "events:all" out to subscribed plugins (U5). Replaces the Luerl
-        # hooks manager removed in U11.
-        Mydia.Plugins.Dispatcher,
         {Registry, keys: :unique, name: Mydia.Downloads.Client.Debrid.FetcherRegistry},
         {DynamicSupervisor,
          name: Mydia.Downloads.Client.Debrid.FetcherSupervisor, strategy: :one_for_one},
@@ -279,7 +265,6 @@ defmodule Mydia.Application do
       client_health_children() ++
       indexer_health_children() ++
       media_server_health_children() ++
-      plugin_instance_health_children() ++
       oban_children(oban_config) ++
       oidc_children() ++
       [
@@ -335,16 +320,6 @@ defmodule Mydia.Application do
     # Don't start MediaServerHealth in test environment to avoid SQL Sandbox conflicts
     if Application.get_env(:mydia, :start_health_monitors, true) do
       [Mydia.MediaServer.Health]
-    else
-      []
-    end
-  end
-
-  defp plugin_instance_health_children do
-    # Gated in test like the other health monitors: its checks touch the DB
-    # from unsupervised tasks, which the SQL sandbox rejects.
-    if Application.get_env(:mydia, :start_health_monitors, true) do
-      [Mydia.Plugins.InstanceHealth]
     else
       []
     end

@@ -95,11 +95,6 @@ defmodule MydiaWeb.I18nSmokeTest do
     assert text(html, "#import-heading") == "Importar"
   end
 
-  test "integrations", %{conn: conn} do
-    {:ok, _view, html} = live(conn, ~p"/integrations")
-    assert text(html, "#integrations-browse-plugins") == "Explorar complementos"
-  end
-
   # Spanish page labels as `MydiaWeb.AdminNav.page_label/1` renders them, hardcoded
   # for the reason in the moduledoc. The registry test below fails when a page is
   # added to `AdminNav` without a row here.
@@ -120,8 +115,7 @@ defmodule MydiaWeb.I18nSmokeTest do
     status: "Estado",
     settings: "Ajustes",
     users: "Usuarios",
-    api_keys: "Claves de API",
-    plugins: "Complementos"
+    api_keys: "Claves de API"
   }
 
   @admin_hub_labels %{

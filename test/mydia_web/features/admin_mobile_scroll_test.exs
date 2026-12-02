@@ -3,7 +3,7 @@ defmodule MydiaWeb.Features.AdminMobileScrollTest do
   On a phone an admin screen has one scroller: the page, or the open dialog.
 
   Measured at 390x844 before the fix, every admin page scrolled the hub tab
-  strip sideways (26% to 57% of tabs hidden), the Users, Jobs, Plugins and
+  strip sideways (26% to 57% of tabs hidden), the Users, Jobs and
   Release blacklist tables scrolled sideways inside the page, and the Indexer
   Library dialog scrolled a list inside an already scrolling dialog. Swipes
   moved whichever region happened to be under the finger.
@@ -12,12 +12,8 @@ defmodule MydiaWeb.Features.AdminMobileScrollTest do
 
   @moduletag :feature
 
-  alias Mydia.Events
   alias Mydia.Repo
-  alias Mydia.Settings
   alias MydiaWeb.AdminNav
-
-  @guest_fixture Path.expand("../../support/fixtures/plugins/host_test_fixture.wasm", __DIR__)
 
   # Tables that must render with at least one row, so the stacked layout is
   # exercised rather than an empty-state alert, and a value seeded (or always
@@ -25,8 +21,7 @@ defmodule MydiaWeb.Features.AdminMobileScrollTest do
   @tables %{
     "/admin/users" => {"#users", "alexandria.longusername"},
     "/admin/jobs" => {"#cron-jobs", "Mydia.Jobs.HdrBackfill"},
-    "/admin/release-blacklist" => {"#blacklist", "The.Quiet.Harbor.S01E01"},
-    "/admin/plugins" => {"#plugin-sources-table", "Official"}
+    "/admin/release-blacklist" => {"#blacklist", "The.Quiet.Harbor.S01E01"}
   }
 
   setup do
@@ -64,52 +59,6 @@ defmodule MydiaWeb.Features.AdminMobileScrollTest do
       failure_reason: "Import failed: sample file detected, archive password protected",
       inserted_at: DateTime.utc_now()
     })
-
-    seed_plugin_with_network_log()
-
-    :ok
-  end
-
-  # A plugin whose Logs dialog has a Network tab with a few recorded requests.
-  defp seed_plugin_with_network_log do
-    slug = "fictional-relay-plugin"
-
-    {:ok, _} =
-      Settings.create_plugin_config(%{
-        slug: slug,
-        name: "Fictional Relay Plugin",
-        version: "1.0.0",
-        manifest: %{
-          "slug" => slug,
-          "name" => "Fictional Relay Plugin",
-          "version" => "1.0.0",
-          "capabilities" => %{"net:http" => ["relay.example"]}
-        },
-        wasm_module: File.read!(@guest_fixture),
-        granted_capabilities: %{"net:http" => ["relay.example"]},
-        enabled: false
-      })
-
-    for {outcome, status} <- [{"ok", 200}, {"ok", 204}, {"denied", nil}] do
-      {:ok, _} =
-        Events.create_event(%{
-          category: "plugin",
-          type: "plugin.http_request",
-          actor_type: :system,
-          actor_id: slug,
-          severity: if(status, do: :info, else: :warning),
-          metadata: %{
-            "slug" => slug,
-            "method" => "GET",
-            "url" => "https://relay.example/v1/" <> String.duplicate("segment/", 8),
-            "host" => "relay.example",
-            "status" => status,
-            "bytes" => 2048,
-            "duration_ms" => 123,
-            "outcome" => outcome
-          }
-        })
-    end
 
     :ok
   end
@@ -226,8 +175,7 @@ defmodule MydiaWeb.Features.AdminMobileScrollTest do
     for {path, opener, prepare} <- [
           {"/admin/indexers", ~s([phx-click="show_indexer_library"]), nil},
           {"/admin/clients", ~s([phx-click="new_download_client"]), nil},
-          {"/admin/media-servers", ~s([phx-click="new_media_server"]), nil},
-          {"/admin/plugins", "#logs-fictional-relay-plugin", "#logs-tab-network"}
+          {"/admin/media-servers", ~s([phx-click="new_media_server"]), nil}
         ] do
       visit_liveview(session, path)
       js_click(session, opener)

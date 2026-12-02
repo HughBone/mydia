@@ -13,17 +13,17 @@ defmodule Mydia.Net.ProxyAdapter do
        the caller named its own Finch pool with `:finch` (Req refuses
        `:finch` together with `:connect_options`);
     2. goes direct when the URL host is a private or loopback IP literal, even
-       with `:hostname` set: the SSRF gate pins approved plugin endpoints (which
-       may live on the LAN) to their resolved IP, and a proxy cannot reach those;
+       with `:hostname` set: a caller that pins a LAN host to its
+       resolved IP cannot be reached through a proxy;
     3. otherwise routes on the effective host, `connect_options[:hostname]` when
-       set (the SSRF gate pins the URL to a validated IP and passes the real name
+       set (a caller that pins the URL to a validated IP passes the real name
        there), else the URL host, and merges `proxy:` and `proxy_headers:` into
        `connect_options` when `Mydia.Net.Proxy.route/2` says to proxy;
-    4. for a plain-http request pinned by the SSRF gate (`:hostname` set) that
+    4. for a plain-http request pinned to an IP (`:hostname` set) that
        it proxies, drops `:hostname` for the hop: Mint writes the absolute-form
        request line from it, which would let the proxy resolve the name itself
-       and undo the gate's pinning. The proxy is asked for the validated IP
-       instead, and the gate's explicit `host` header still names the site;
+       and undo the pinning. The proxy is asked for the validated IP
+       instead, and the caller's explicit `host` header still names the site;
     5. delegates to `Req.Finch.run/1`, which keeps proxied connections in their
        own Finch pool.
 
@@ -37,7 +37,7 @@ defmodule Mydia.Net.ProxyAdapter do
 
   alias Mydia.Net.Proxy
   alias Mydia.Net.Proxy.Bypass
-  alias Mydia.Plugins.Net.Gate
+  alias Mydia.Net.IpClass
 
   @doc "Req adapter callback."
   @spec run(Req.Request.t()) :: {Req.Request.t(), Req.Response.t() | Exception.t()}
@@ -95,19 +95,18 @@ defmodule Mydia.Net.ProxyAdapter do
   end
 
   # Over plain http Mint's absolute-form target comes from :hostname, not the
-  # URL host. Dropping it makes the proxy request the gate's validated IP
+  # URL host. Dropping it makes the proxy request the validated IP
   # literal. https is unaffected: the CONNECT authority is the URL host, and
   # :hostname still drives SNI and certificate checks inside the tunnel.
   defp unpin_plain_http(connect_options, "http"), do: Keyword.delete(connect_options, :hostname)
   defp unpin_plain_http(connect_options, _scheme), do: connect_options
 
   # The URL host is what Mint connects to. When it is a private or loopback IP
-  # literal (an approved plugin endpoint pinned by the gate, with the real name
-  # in :hostname), the proxy cannot reach it, so the request goes direct.
+  # literal (a pinned LAN host, with the real name in :hostname), the proxy cannot reach it, so the request goes direct.
   defp pinned_private?(host) when is_binary(host) do
     case Bypass.host_ip(Bypass.normalize_host(host)) do
       nil -> false
-      ip -> not Gate.public_ip?(ip)
+      ip -> not IpClass.public_ip?(ip)
     end
   end
 

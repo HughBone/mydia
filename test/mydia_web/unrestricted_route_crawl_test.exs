@@ -91,15 +91,7 @@ defmodule MydiaWeb.UnrestrictedRouteCrawlTest do
       "/media/:id/poster-candidates/:library_path_id/*path" =>
         "/media/#{s.movie.id}/poster-candidates/#{Ecto.UUID.generate()}/poster.jpg",
       "/api/v1/media/:id" => "/api/v1/media/#{s.movie.id}",
-      "/stream/:token/:filename" => MydiaWeb.StreamLink.path(s.user.id, s.movie_file),
-      # Plugin pages read no media. An unknown slug is enough: the crawl only
-      # requires no 5xx and no raise. The two LiveViews redirect or render empty
-      # for it, and the frame routes authenticate by frame token rather than
-      # session, so they answer 401 without one.
-      "/plugins/:slug" => "/plugins/crawl-no-such-plugin",
-      "/plugins/:slug/activity" => "/plugins/crawl-no-such-plugin/activity",
-      "/plugins/:slug/app" => "/plugins/crawl-no-such-plugin/app",
-      "/plugins/:slug/app/*path" => "/plugins/crawl-no-such-plugin/app/index.html"
+      "/stream/:token/:filename" => MydiaWeb.StreamLink.path(s.user.id, s.movie_file)
     }
   end
 

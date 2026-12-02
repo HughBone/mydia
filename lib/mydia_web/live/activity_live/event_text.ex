@@ -62,8 +62,6 @@ defmodule MydiaWeb.ActivityLive.EventText do
   def title("search.error", _fallback), do: gettext("Search failed")
   def title("search.backoff_applied", _fallback), do: gettext("Search backoff applied")
   def title("search.backoff_reset", _fallback), do: gettext("Search backoff cleared")
-  def title("plugin.http_request", _fallback), do: gettext("Plugin request")
-  def title("plugin.update_available", _fallback), do: gettext("Plugin update available")
   def title("playback.started", _fallback), do: gettext("Playback started")
   def title("playback.progressed", _fallback), do: gettext("Playback progressed")
   def title("playback.paused", _fallback), do: gettext("Playback paused")

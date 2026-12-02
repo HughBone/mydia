@@ -549,15 +549,6 @@ parses to `[""]` rather than `["open"]`. Asserting `== []` on a boolean attribut
 is vacuously true when the selector matched nothing, so pair it with a count
 assertion. Confirmed a second time on 2026-08-22 against lazy_html 0.1.12.
 
-## plex.tv is reached only by the Plex plugin
-
-plex.tv is called only by the Plex plugin guest, and that guest reads its base
-URL from the `plex_tv_base` instance setting, so a test points it at a Bypass
-server. `test/support/plex_plugin_case.ex` and
-`test/mydia/plugins/plex_setup_integration_test.exs` show the pattern. No
-LiveView event calls plex.tv directly any more, so there is nothing in a
-LiveView test to stub or to avoid clicking.
-
 ## The parser gates cannot test target-bound behaviour
 
 Neither `test/mydia/library/release_parser/parity_test.exs` (245 tests, the hard

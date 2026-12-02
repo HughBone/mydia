@@ -86,14 +86,10 @@ defmodule MydiaWeb.Endpoint do
   plug Plug.RequestId
   plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint]
 
-  # Plugin page paths skip parsing so the guest gets the raw request body.
-  plug MydiaWeb.Plugs.UnlessPluginPage,
-    plug: Plug.Parsers,
-    opts: [
-      parsers: [:urlencoded, :multipart, :json],
-      pass: ["*/*"],
-      json_decoder: Phoenix.json_library()
-    ]
+  plug Plug.Parsers,
+    parsers: [:urlencoded, :multipart, :json],
+    pass: ["*/*"],
+    json_decoder: Phoenix.json_library()
 
   plug Plug.MethodOverride
   plug Plug.Head

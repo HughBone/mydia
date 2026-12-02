@@ -33,7 +33,6 @@ run_check() {
 
 run_check "mix format" '\.(ex|exs|heex)$' mix format --check-formatted
 run_check "cargo fmt + clippy (native crates)" '^native/.*\.rs$' scripts/check-rust.sh
-run_check "cargo fmt + clippy (wasm plugins)" '^plugins(-extra)?/.*\.rs$' scripts/check-plugins.sh
 run_check "rust lint tables match rust-lints.toml" \
   '(^|/)(Cargo\.toml|clippy\.toml|rust-lints\.toml)$|^scripts/(test-)?check[-_]rust[-_]lints' \
   scripts/check-rust-lints.sh

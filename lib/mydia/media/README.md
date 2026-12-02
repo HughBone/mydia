@@ -162,7 +162,7 @@ bonus content reads as owned:
 
 Less catastrophically affected: `Media.get_media_status/1` (the movie clause is
 literally `has_files = media_item.media_files != []`, so the Downloaded badge
-lies), `owned_media_item_ids/1`, `Mydia.Media.LibraryListing`'s file and episode queries,
+lies), `Mydia.Media.LibraryListing`'s file and episode queries,
 `Upgrades.analyzed_files_query/0` and its `analyzed_movie_ids/0` /
 `analyzed_episode_ids/0`, `TvShowSearch`'s three episode joins,
 `Media.list_episodes_by_air_date/3`'s raw `EXISTS` fragment, and `Queue`'s

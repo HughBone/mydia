@@ -25,16 +25,36 @@ defmodule Mydia.LibraryApi.EventFeed do
   import Ecto.Query
 
   alias Mydia.Events.Event
-  alias Mydia.Plugins.Manifest
   alias Mydia.Repo
 
   @settle_seconds 35
+
+  # The event types the feed exposes: a curated subset of event `type`
+  # strings. Every entry must also be in `Mydia.Events.Presentation`'s registry
+  # (checked by `test/mydia/events/presentation_test.exs`).
+  @event_catalog ~w(
+    media_item.added
+    media_item.updated
+    media_item.removed
+    media_file.imported
+    download.completed
+    download.failed
+    playback.started
+    playback.progressed
+    playback.paused
+    playback.finished
+    playback.unwatched
+  )
+
+  @doc "The event types the feed can return."
+  @spec event_catalog() :: [String.t()]
+  def event_catalog, do: @event_catalog
 
   @doc """
   Lists events oldest first.
 
   Options: `:limit` (required), `:after` (an `{inserted_at, id}` pair from
-  `Mydia.LibraryApi.Cursor.decode/1`), `:types` (defaults to the plugin event
+  `Mydia.LibraryApi.Cursor.decode/1`), `:types` (defaults to the event
   catalog; a type outside it is refused, and an empty list is refused too,
   rather than compiling to `WHERE type IN ()` and returning an empty feed
   forever), `:now` (the clock, for tests).
@@ -68,13 +88,11 @@ defmodule Mydia.LibraryApi.EventFeed do
   @spec settle_seconds() :: pos_integer()
   def settle_seconds, do: @settle_seconds
 
-  defp types(nil), do: {:ok, Manifest.event_catalog()}
+  defp types(nil), do: {:ok, @event_catalog}
   defp types([]), do: {:error, :empty_types}
 
   defp types(requested) do
-    catalog = Manifest.event_catalog()
-
-    case Enum.reject(requested, &(&1 in catalog)) do
+    case Enum.reject(requested, &(&1 in @event_catalog)) do
       [] -> {:ok, requested}
       unknown -> {:error, {:unknown_types, unknown}}
     end

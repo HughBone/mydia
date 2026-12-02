@@ -15,7 +15,7 @@ defmodule Mydia.Net.Proxy do
   alias Mydia.Config.Schema.Proxy, as: ProxyConfig
   alias Mydia.Net.Proxy.Bypass
   alias Mydia.Net.Proxy.TestResult
-  alias Mydia.Plugins.Net.Gate
+  alias Mydia.Net.IpClass
 
   @enforce_keys [:proxy, :endpoint, :display_url, :url_from]
   defstruct proxy: nil,
@@ -312,7 +312,7 @@ defmodule Mydia.Net.Proxy do
   defp direct?(host, config) do
     case Bypass.host_ip(host) do
       nil -> not String.contains?(host, ".") or Bypass.match?(host, config.bypass)
-      ip -> not Gate.public_ip?(ip) or Bypass.match?(host, config.bypass)
+      ip -> not IpClass.public_ip?(ip) or Bypass.match?(host, config.bypass)
     end
   end
 

@@ -38,10 +38,6 @@ export LANG="${LANG:-C.UTF-8}"
 export LC_ALL="${LC_ALL:-C.UTF-8}"
 export ERL_AFLAGS="${ERL_AFLAGS:--kernel shell_history enabled}"
 
-# Wasmex carries a local patch (patches/wasmex), so its NIF is built from
-# source instead of downloading the unpatched precompiled one.
-export WASMEX_BUILD=1
-
 # Feature tests render with a pinned font set (see the file for why).
 export MYDIA_FEATURE_TEST_FONTCONFIG="${MYDIA_FEATURE_TEST_FONTCONFIG:-$MYDIA_ROOT/scripts/feature-test-fonts.conf}"
 

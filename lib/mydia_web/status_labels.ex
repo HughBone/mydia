@@ -18,7 +18,6 @@ defmodule MydiaWeb.StatusLabels do
   alias Mydia.Media.Episode
   alias Mydia.Media.MediaCategory
   alias Mydia.Metadata.RegionalSources
-  alias Mydia.Plugins.PageWrites
 
   @doc """
   Badge tooltip for an availability status, with the "Not monitored" suffix
@@ -187,14 +186,6 @@ defmodule MydiaWeb.StatusLabels do
       {label, age} -> {label, age}
     end)
   end
-
-  @doc "Label for a plugin page write surface, shown in confirmations and grants."
-  @spec page_write_surface(String.t()) :: String.t()
-  def page_write_surface("playback:watched"), do: gettext("Watch history")
-  def page_write_surface("collections:favorite"), do: gettext("Favorites")
-  def page_write_surface("collections:write"), do: gettext("Collections")
-  def page_write_surface("media:add"), do: gettext("Adding media")
-  def page_write_surface(other), do: PageWrites.surface_label(other)
 
   @doc "Row and chip title of a regional discovery source."
   @spec regional_source(RegionalSources.source(), String.t() | nil) :: String.t()

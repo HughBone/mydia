@@ -14,7 +14,7 @@
 # Ubuntu's own erlang/elixir packages are too old, so OTP and Elixir come from
 # the precompiled builds on builds.hex.pm (the ones erlef/setup-beam uses),
 # checksum-verified and unpacked under /opt. Everything else is apt, plus
-# rustup for the pinned Rust and GitHub release binaries for rqbit/wasm-tools.
+# rustup for the pinned Rust and a GitHub release binary for rqbit.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -42,8 +42,8 @@ fi
 # shellcheck source=/dev/null
 . /etc/os-release
 case "$(uname -m)" in
-  x86_64) DEB_ARCH=amd64; GNU_ARCH=x86_64 ;;
-  aarch64 | arm64) DEB_ARCH=arm64; GNU_ARCH=aarch64 ;;
+  x86_64) DEB_ARCH=amd64 ;;
+  aarch64 | arm64) DEB_ARCH=arm64 ;;
   *) echo "Unsupported architecture: $(uname -m)" >&2; exit 1 ;;
 esac
 
@@ -121,7 +121,7 @@ for bin in elixir elixirc iex mix; do sudo ln -sf "$ELIXIR_DIR/bin/$bin" "/usr/l
 step "Installing the Rust toolchain from rust-toolchain.toml"
 RUST_CHANNEL="$(sed -nE 's/^channel *= *"([^"]+)".*/\1/p' rust-toolchain.toml)"
 rustup toolchain install "$RUST_CHANNEL" --profile minimal \
-  --component clippy,rustfmt,rust-src --target wasm32-wasip2
+  --component clippy,rustfmt,rust-src
 rustc --version
 
 # ── Single-binary tools from GitHub releases ─────────────────────────────────
@@ -144,18 +144,6 @@ else
   fi
 fi
 
-if command -v wasm-tools >/dev/null; then
-  step "wasm-tools already installed"
-else
-  step "Installing wasm-tools into /usr/local/bin"
-  url="$(gh_release_asset bytecodealliance/wasm-tools "$GNU_ARCH-linux\.tar\.gz$" || true)"
-  if [ -n "$url" ]; then
-    curl -fsSL "$url" | tar -xz -C "$TMP"
-    sudo install -m 0755 "$TMP"/wasm-tools-*/wasm-tools /usr/local/bin/wasm-tools
-  else
-    warn "no wasm-tools release binary found (cargo install --locked wasm-tools to add it)"
-  fi
-fi
 
 # ── Optional: PostgreSQL ─────────────────────────────────────────────────────
 if [ "$WITH_POSTGRES" = true ]; then

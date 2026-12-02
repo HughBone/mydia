@@ -3,16 +3,15 @@
 {
   perSystem = { pkgs, system, lib, ... }:
     let
-      # beamPackages (pinned Elixir/OTP) and rustToolchain (rust-overlay with
-      # the wasm32-wasip2 std). Defined in nix/toolchains.nix, shared with
+      # beamPackages (pinned Elixir/OTP) and rustToolchain (rust-overlay). Defined in nix/toolchains.nix, shared with
       # scripts/setup-dev.sh through .otp-version/.elixir-version.
       inherit (import ../toolchains.nix { inherit inputs pkgs system; })
         beamPackages rustToolchain;
 
       # Mix dependencies from deps.nix with their sandbox overrides (lazy_html,
-      # exqlite, argon2/bcrypt, the patched Wasmex), heroicons, and the crates.io
+      # exqlite, argon2/bcrypt), heroicons, and the crates.io
       # CDN mapping. Defined in nix/beam-deps.nix.
-      inherit (import ../beam-deps.nix { inherit pkgs beamPackages rustToolchain; })
+      inherit (import ../beam-deps.nix { inherit pkgs beamPackages; })
         crateRegistries mixNixDeps heroicons;
 
       # Source file sets; mkMydia takes its src from mydiaPackage.
@@ -27,32 +26,8 @@
       # (curl UA, not blocked) and derives hashes from Cargo.lock, so no vendor hash
       # to maintain.
       #
-      # Vendored crates for the bundled webhook_notifier plugin guest, built for
-      # wasm32-wasip2 by the plugins Mix compiler during `mix compile`.
-      webhookNotifierCargoDeps = pkgs.rustPlatform.importCargoLock {
-        lockFile = ../../plugins/webhook_notifier/Cargo.lock;
-        extraRegistries = crateRegistries;
-      };
-
-      # Same for the bundled simkl_sync plugin guest. Each bundled guest is its
-      # own crate with its own lock, so a new guest needs its deps vendored here
-      # (and a `.cargo/config.toml` below) or the no-network sandbox build fails.
-      simklSyncCargoDeps = pkgs.rustPlatform.importCargoLock {
-        lockFile = ../../plugins/simkl_sync/Cargo.lock;
-        extraRegistries = crateRegistries;
-      };
-
-      # Vendored crates for the bundled plex plugin guest. Each guest is its
-      # own crate with its own lock, so it needs this binding and the
-      # `.cargo/config.toml` written in postConfigure, or the no-network sandbox
-      # build dies after `[plugins] compiling plex` without printing an error.
-      plexCargoDeps = pkgs.rustPlatform.importCargoLock {
-        lockFile = ../../plugins/plex/Cargo.lock;
-        extraRegistries = crateRegistries;
-      };
-
-      # Vendored crates for the subtitle re-sync NIF. Like the plugin guests
-      # above, this is its own crate with its own lock, so it needs both this binding
+      # Vendored crates for the subtitle re-sync NIF. It is its own crate with
+      # its own lock, so it needs both this binding
       # and a `.cargo/config.toml` in postConfigure or the no-network sandbox
       # build fails without printing an error.
       subsyncCargoDeps = pkgs.rustPlatform.importCargoLock {
@@ -200,8 +175,7 @@
 
           mixNixDeps = mixNixDeps;
 
-          # Build-time dependencies. rustToolchain (not pkgs.rustc/cargo)
-          # carries the wasm32-wasip2 std for the bundled plugin guests.
+          # Build-time dependencies. rustToolchain builds the subsync NIF.
           nativeBuildInputs = [
             pkgs.nodejs
             pkgs.git
@@ -234,40 +208,9 @@
           inherit npmDeps;
           npmRoot = "assets";
 
-          # Set up Cargo vendoring for the Rust NIFs and plugin guests
+          # Set up Cargo vendoring for the Rust NIF
           postConfigure = ''
-            # Same for the bundled webhook_notifier plugin guest (wasm32-wasip2),
-            # compiled by the plugins Mix compiler during `mix compile`.
-            mkdir -p plugins/webhook_notifier/.cargo
-            cat > plugins/webhook_notifier/.cargo/config.toml <<CARGO_EOF
-            [source.crates-io]
-            replace-with = "vendored-sources"
-
-            [source.vendored-sources]
-            directory = "${webhookNotifierCargoDeps}"
-            CARGO_EOF
-
-            # Same for the bundled simkl_sync plugin guest.
-            mkdir -p plugins/simkl_sync/.cargo
-            cat > plugins/simkl_sync/.cargo/config.toml <<CARGO_EOF
-            [source.crates-io]
-            replace-with = "vendored-sources"
-
-            [source.vendored-sources]
-            directory = "${simklSyncCargoDeps}"
-            CARGO_EOF
-
-            # Same for the bundled plex plugin guest.
-            mkdir -p plugins/plex/.cargo
-            cat > plugins/plex/.cargo/config.toml <<CARGO_EOF
-            [source.crates-io]
-            replace-with = "vendored-sources"
-
-            [source.vendored-sources]
-            directory = "${plexCargoDeps}"
-            CARGO_EOF
-
-            # Same for the subtitle re-sync NIF, compiled by rustler during
+            # Vendor the subtitle re-sync NIF's crates, compiled by rustler during
             # `mix compile`.
             mkdir -p native/mydia_subsync/.cargo
             cat > native/mydia_subsync/.cargo/config.toml <<CARGO_EOF
@@ -320,17 +263,6 @@
             # Build assets (use --no-deps-check to skip lock verification for Nix-managed deps)
             export MIX_ENV=prod
             mix do compile --no-deps-check, assets.deploy
-
-            # Same guard as the Docker builders: a bundled plugin manifest must
-            # have its compiled wasm artifact, or the package ships a plugin
-            # that can never load.
-            for m in priv/plugins/*.json; do
-              w="priv/plugins/$(basename "$m" .json).wasm"
-              if [ ! -f "$w" ]; then
-                echo "ERROR: missing bundled plugin artifact: $w" >&2
-                exit 1
-              fi
-            done
           '';
 
           # MIX_ENV is set by mixRelease automatically

@@ -21,25 +21,25 @@ msgstr ""
 msgid "Actions"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:370
-#: lib/mydia_web/components/layouts.ex:383
+#: lib/mydia_web/components/layouts.ex:360
+#: lib/mydia_web/components/layouts.ex:373
 #, elixir-autogen, elixir-format
 msgid "Attempting to reconnect"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:378
+#: lib/mydia_web/components/layouts.ex:368
 #, elixir-autogen, elixir-format
 msgid "Something went wrong!"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:365
+#: lib/mydia_web/components/layouts.ex:355
 #, elixir-autogen, elixir-format
 msgid "We can't find the internet"
 msgstr ""
 
 #: lib/mydia_web/components/core_components.ex:554
 #: lib/mydia_web/components/flash_components.ex:67
-#: lib/mydia_web/live/components/trending_detail_modal.ex:372
+#: lib/mydia_web/live/components/trending_detail_modal.ex:346
 #: lib/mydia_web/live/downloads_live/detail_drawer.ex:258
 #, elixir-autogen, elixir-format
 msgid "close"
@@ -111,29 +111,24 @@ msgstr ""
 msgid "Account menu"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:249
+#: lib/mydia_web/components/layouts.ex:239
 #, elixir-autogen, elixir-format
 msgid "Acquisition"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:286
-#: lib/mydia_web/live/activity_live/index.ex:103
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:33
-#: lib/mydia_web/live/plugin_page_live/activity.ex:17
-#: lib/mydia_web/live/plugin_page_live/activity.ex:86
-#: lib/mydia_web/live/plugin_page_live/show.ex:159
+#: lib/mydia_web/components/layouts.ex:276
+#: lib/mydia_web/live/activity_live/index.ex:97
 #, elixir-autogen, elixir-format
 msgid "Activity"
 msgstr ""
 
+#: lib/mydia_web/components/layouts.ex:192
 #: lib/mydia_web/components/layouts.ex:193
-#: lib/mydia_web/components/layouts.ex:194
 #, elixir-autogen, elixir-format
 msgid "Add section"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:292
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:371
+#: lib/mydia_web/components/layouts.ex:282
 #: lib/mydia_web/live/admin_users_live/components.ex:220
 #: lib/mydia_web/live/admin_users_live/modal_components.ex:13
 #, elixir-autogen, elixir-format
@@ -159,7 +154,7 @@ msgstr ""
 msgid "Avatar"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:235
+#: lib/mydia_web/components/layouts.ex:234
 #: lib/mydia_web/live/calendar_live/index.ex:27
 #, elixir-autogen, elixir-format
 msgid "Calendar"
@@ -184,8 +179,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_media_servers_live/account_mapping_components.ex:100
 #: lib/mydia_web/live/admin_media_servers_live/media_server_modal_components.ex:190
 #: lib/mydia_web/live/admin_path_mappings_live/components.ex:164
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:350
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:226
 #: lib/mydia_web/live/admin_quality_profiles_live/modal_components.ex:46
 #: lib/mydia_web/live/admin_quality_profiles_live/modal_components.ex:141
 #: lib/mydia_web/live/admin_quality_profiles_live/modal_components.ex:192
@@ -213,7 +206,6 @@ msgstr ""
 #: lib/mydia_web/live/downloads_live/remove_confirm.ex:167
 #: lib/mydia_web/live/import_media_live/components.ex:673
 #: lib/mydia_web/live/import_media_live/match_search_modal.ex:128
-#: lib/mydia_web/live/integrations_live/index.html.heex:99
 #: lib/mydia_web/live/jobs_live/components.ex:322
 #: lib/mydia_web/live/library_move_component.ex:321
 #: lib/mydia_web/live/media_live/index.html.heex:1109
@@ -232,8 +224,7 @@ msgstr ""
 #: lib/mydia_web/live/media_live/show/poster_picker.ex:360
 #: lib/mydia_web/live/media_live/show/rename_modal.ex:96
 #: lib/mydia_web/live/media_live/show/subtitle_modal.ex:516
-#: lib/mydia_web/live/plugin_setup_live/modal.ex:259
-#: lib/mydia_web/live/profile_live/index.html.heex:547
+#: lib/mydia_web/live/profile_live/index.html.heex:529
 #: lib/mydia_web/live/profile_live/passkeys_component.ex:292
 #: lib/mydia_web/live/profile_live/passkeys_component.ex:304
 #: lib/mydia_web/live/profile_live/passkeys_component.ex:318
@@ -254,47 +245,44 @@ msgstr ""
 msgid "Cartoon"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:143
+#: lib/mydia_web/components/layouts.ex:142
 #, elixir-autogen, elixir-format
 msgid "Close sidebar"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:229
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:100
+#: lib/mydia_web/components/layouts.ex:228
 #: lib/mydia_web/live/collection_live/index.ex:60
 #: lib/mydia_web/live/collection_live/index.ex:72
-#: lib/mydia_web/status_labels.ex:195
 #, elixir-autogen, elixir-format
 msgid "Collections"
 msgstr ""
 
 #: lib/mydia_web/components/core_components.ex:614
-#: lib/mydia_web/live/plugin_setup_live/modal.ex:334
 #: lib/mydia_web/live/profile_live/passkeys_component.ex:294
 #, elixir-autogen, elixir-format
 msgid "Continue"
 msgstr ""
 
-#: lib/mydia_web/live/user_auth.ex:264
+#: lib/mydia_web/live/user_auth.ex:263
 #, elixir-autogen, elixir-format
 msgid "Could not send feedback. Please try again later."
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:482
+#: lib/mydia_web/components/layouts.ex:472
 #: lib/mydia_web/live/profile_live/index.html.heex:233
 #, elixir-autogen, elixir-format
 msgid "Dark theme"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:174
-#: lib/mydia_web/components/layouts.ex:533
+#: lib/mydia_web/components/layouts.ex:173
+#: lib/mydia_web/components/layouts.ex:523
 #: lib/mydia_web/live/discover_live/index.ex:50
 #: lib/mydia_web/live/discover_live/index.html.heex:5
 #, elixir-autogen, elixir-format
 msgid "Discover"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:130
+#: lib/mydia_web/components/layouts.ex:129
 #: lib/mydia_web/live/admin_duplicates_live/components.ex:403
 #: lib/mydia_web/live/downloads_live/index.html.heex:179
 #: lib/mydia_web/live/downloads_live/issue_components.ex:322
@@ -305,11 +293,10 @@ msgstr ""
 msgid "Dismiss"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:259
-#: lib/mydia_web/components/layouts.ex:555
+#: lib/mydia_web/components/layouts.ex:249
+#: lib/mydia_web/components/layouts.ex:545
 #: lib/mydia_web/controllers/page_html/home.html.heex:34
-#: lib/mydia_web/live/activity_live/index.ex:180
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:99
+#: lib/mydia_web/live/activity_live/index.ex:174
 #: lib/mydia_web/live/admin_settings_live/labels.ex:18
 #: lib/mydia_web/live/dashboard_live/index.html.heex:46
 #: lib/mydia_web/live/downloads_live/index.ex:75
@@ -318,53 +305,44 @@ msgstr ""
 msgid "Downloads"
 msgstr ""
 
-#: lib/mydia_web/live/user_auth.ex:435
+#: lib/mydia_web/live/user_auth.ex:434
 #, elixir-autogen, elixir-format
 msgid "Feedback is rate limited. Try again later."
 msgstr ""
 
-#: lib/mydia_web/live/user_auth.ex:257
+#: lib/mydia_web/live/user_auth.ex:256
 #, elixir-autogen, elixir-format
 msgid "Feedback service is temporarily unavailable. Please try again later."
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:166
-#: lib/mydia_web/components/layouts.ex:526
-#: lib/mydia_web/live/dashboard_live/index.ex:312
+#: lib/mydia_web/components/layouts.ex:165
+#: lib/mydia_web/components/layouts.ex:516
+#: lib/mydia_web/live/dashboard_live/index.ex:292
 #, elixir-autogen, elixir-format
 msgid "Home"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:267
+#: lib/mydia_web/components/layouts.ex:257
 #: lib/mydia_web/live/import_media_live/index.html.heex:5
 #, elixir-autogen, elixir-format
 msgid "Import"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:280
+#: lib/mydia_web/components/layouts.ex:270
 #: lib/mydia_web/live/admin_import_lists_live/index.ex:26
 #: lib/mydia_web/live/admin_import_lists_live/index.html.heex:4
 #, elixir-autogen, elixir-format
 msgid "Import Lists"
 msgstr ""
 
-#: lib/mydia_web/components/sidebar_components.ex:221
+#: lib/mydia_web/components/sidebar_components.ex:212
 #, elixir-autogen, elixir-format
 msgid "Install app"
 msgstr ""
 
-#: lib/mydia_web/components/sidebar_components.ex:208
-#: lib/mydia_web/live/integrations_live/index.ex:43
-#: lib/mydia_web/live/integrations_live/index.html.heex:6
-#: lib/mydia_web/live/integrations_live/index.html.heex:16
-#: lib/mydia_web/live/profile_live/index.html.heex:481
-#, elixir-autogen, elixir-format
-msgid "Integrations"
-msgstr ""
-
-#: lib/mydia_web/admin_nav.ex:69
+#: lib/mydia_web/admin_nav.ex:68
 #: lib/mydia_web/components/add_media_components.ex:58
-#: lib/mydia_web/components/layouts.ex:187
+#: lib/mydia_web/components/layouts.ex:186
 #: lib/mydia_web/live/admin_settings_live/labels.ex:22
 #: lib/mydia_web/live/library_move_component.ex:313
 #: lib/mydia_web/live/media_live/index.html.heex:204
@@ -372,13 +350,13 @@ msgstr ""
 msgid "Library"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:472
+#: lib/mydia_web/components/layouts.ex:462
 #: lib/mydia_web/live/profile_live/index.html.heex:225
 #, elixir-autogen, elixir-format
 msgid "Light theme"
 msgstr ""
 
-#: lib/mydia_web/components/sidebar_components.ex:254
+#: lib/mydia_web/components/sidebar_components.ex:245
 #, elixir-autogen, elixir-format
 msgid "Log out"
 msgstr ""
@@ -398,13 +376,13 @@ msgstr ""
 #: lib/mydia_web/live/media_live/show/category_events.ex:171
 #: lib/mydia_web/live/media_live/show/components.ex:227
 #: lib/mydia_web/live/media_live/show/helpers.ex:493
-#: lib/mydia_web/status_labels.ex:209
+#: lib/mydia_web/status_labels.ex:200
 #, elixir-autogen, elixir-format
 msgid "Movie"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:203
-#: lib/mydia_web/components/layouts.ex:548
+#: lib/mydia_web/components/layouts.ex:202
+#: lib/mydia_web/components/layouts.ex:538
 #: lib/mydia_web/components/person_components.ex:179
 #: lib/mydia_web/controllers/page_html/home.html.heex:12
 #: lib/mydia_web/live/admin_download_clients_live/category_routing_components.ex:18
@@ -425,7 +403,7 @@ msgstr ""
 msgid "Movies"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:182
+#: lib/mydia_web/components/layouts.ex:181
 #: lib/mydia_web/live/dashboard_live/index.html.heex:98
 #: lib/mydia_web/live/my_requests_live/index.ex:14
 #: lib/mydia_web/live/my_requests_live/index.html.heex:6
@@ -433,11 +411,10 @@ msgstr ""
 msgid "My Requests"
 msgstr ""
 
-#: lib/mydia_web/components/sidebar_components.ex:238
+#: lib/mydia_web/components/sidebar_components.ex:229
 #: lib/mydia_web/live/admin_custom_formats_live/components.ex:25
 #: lib/mydia_web/live/admin_download_clients_live/components.ex:148
 #: lib/mydia_web/live/admin_library_paths_live/components.ex:65
-#: lib/mydia_web/live/admin_plugins_live/components.ex:447
 #: lib/mydia_web/live/admin_quality_profiles_live/components.ex:167
 #: lib/mydia_web/live/admin_subtitle_providers_live/components.ex:127
 #: lib/mydia_web/live/changelog_live/index.html.heex:32
@@ -445,7 +422,7 @@ msgstr ""
 msgid "New"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:115
+#: lib/mydia_web/components/layouts.ex:114
 #, elixir-autogen, elixir-format
 msgid "New in Mydia v%{version}"
 msgstr ""
@@ -465,10 +442,10 @@ msgstr ""
 msgid "Profile"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:65
+#: lib/mydia_web/admin_nav.ex:64
 #: lib/mydia_web/components/grid_density_components.ex:74
 #: lib/mydia_web/components/library_components.ex:97
-#: lib/mydia_web/live/activity_live/index.ex:477
+#: lib/mydia_web/live/activity_live/index.ex:469
 #: lib/mydia_web/live/downloads_live/detail_drawer.ex:146
 #: lib/mydia_web/live/media_live/index.html.heex:457
 #: lib/mydia_web/live/media_live/show/manual_search_filters.ex:280
@@ -478,45 +455,43 @@ msgstr ""
 msgid "Quality"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:73
-#: lib/mydia_web/components/layouts.ex:541
+#: lib/mydia_web/admin_nav.ex:72
+#: lib/mydia_web/components/layouts.ex:531
 #: lib/mydia_web/live/admin_indexers_live/search_stats_components.ex:100
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:98
 #, elixir-autogen, elixir-format
 msgid "Requests"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:253
+#: lib/mydia_web/components/layouts.ex:243
 #: lib/mydia_web/live/media_live/show/fix_match_modal.ex:70
 #, elixir-autogen, elixir-format
 msgid "Search"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:123
+#: lib/mydia_web/components/layouts.ex:122
 #, elixir-autogen, elixir-format
 msgid "See what's new"
 msgstr ""
 
 #: lib/mydia_web/components/feedback_components.ex:25
 #: lib/mydia_web/components/feedback_components.ex:104
-#: lib/mydia_web/components/sidebar_components.ex:244
+#: lib/mydia_web/components/sidebar_components.ex:235
 #, elixir-autogen, elixir-format
 msgid "Send feedback"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:79
-#: lib/mydia_web/live/admin_plugins_live/components.ex:324
+#: lib/mydia_web/admin_nav.ex:78
 #, elixir-autogen, elixir-format
 msgid "Settings"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:462
+#: lib/mydia_web/components/layouts.ex:452
 #, elixir-autogen, elixir-format
 msgid "System theme"
 msgstr ""
 
 #: lib/mydia_web/components/core_components.ex:753
-#: lib/mydia_web/components/layouts.ex:550
+#: lib/mydia_web/components/layouts.ex:540
 #: lib/mydia_web/live/components/library_search_form.ex:73
 #: lib/mydia_web/live/downloads_live/components.ex:205
 #: lib/mydia_web/live/downloads_live/components.ex:257
@@ -524,7 +499,7 @@ msgstr ""
 msgid "TV"
 msgstr ""
 
-#: lib/mydia_web/components/layouts.ex:211
+#: lib/mydia_web/components/layouts.ex:210
 #: lib/mydia_web/controllers/page_html/home.html.heex:23
 #: lib/mydia_web/live/admin_download_clients_live/category_routing_components.ex:19
 #: lib/mydia_web/live/admin_import_lists_live/components.ex:189
@@ -540,12 +515,12 @@ msgstr ""
 msgid "TV Shows"
 msgstr ""
 
-#: lib/mydia_web/live/user_auth.ex:242
+#: lib/mydia_web/live/user_auth.ex:241
 #, elixir-autogen, elixir-format
 msgid "Thanks, feedback sent."
 msgstr ""
 
-#: lib/mydia_web/components/sidebar_components.ex:229
+#: lib/mydia_web/components/sidebar_components.ex:220
 #: lib/mydia_web/live/profile_live/components.ex:109
 #: lib/mydia_web/live/profile_live/index.html.heex:199
 #: lib/mydia_web/live/profile_live/index.html.heex:212
@@ -560,8 +535,7 @@ msgstr ""
 
 #: lib/mydia_web/components/core_components.ex:756
 #: lib/mydia_web/components/media_request_components.ex:128
-#: lib/mydia_web/components/plugin_instance_components.ex:257
-#: lib/mydia_web/live/activity_live/index.ex:292
+#: lib/mydia_web/live/activity_live/index.ex:284
 #: lib/mydia_web/live/admin_download_clients_live/built_in_components.ex:85
 #: lib/mydia_web/live/admin_download_clients_live/components.ex:233
 #: lib/mydia_web/live/admin_import_lists_live/labels.ex:50
@@ -602,7 +576,7 @@ msgstr ""
 msgid "Watched"
 msgstr ""
 
-#: lib/mydia_web/components/sidebar_components.ex:236
+#: lib/mydia_web/components/sidebar_components.ex:227
 #: lib/mydia_web/live/changelog_live/index.ex:34
 #: lib/mydia_web/live/changelog_live/index.html.heex:4
 #, elixir-autogen, elixir-format
@@ -711,7 +685,7 @@ msgid "Cancel upload"
 msgstr ""
 
 #: lib/mydia_web/live/profile_live/index.html.heex:395
-#: lib/mydia_web/live/profile_live/index.html.heex:510
+#: lib/mydia_web/live/profile_live/index.html.heex:492
 #, elixir-autogen, elixir-format
 msgid "Change Password"
 msgstr ""
@@ -732,14 +706,9 @@ msgid "Clock"
 msgstr ""
 
 #: lib/mydia_web/live/admin_users_live/modal_components.ex:201
-#: lib/mydia_web/live/profile_live/index.html.heex:541
+#: lib/mydia_web/live/profile_live/index.html.heex:523
 #, elixir-autogen, elixir-format
 msgid "Confirm New Password"
-msgstr ""
-
-#: lib/mydia_web/live/profile_live/index.html.heex:485
-#, elixir-autogen, elixir-format
-msgid "Connect third-party plugins to sync your watch history."
 msgstr ""
 
 #: lib/mydia_web/live/profile_live/components.ex:133
@@ -753,7 +722,7 @@ msgstr ""
 msgid "Could not save your date and time settings"
 msgstr ""
 
-#: lib/mydia_web/live/profile_live/index.html.heex:529
+#: lib/mydia_web/live/profile_live/index.html.heex:511
 #, elixir-autogen, elixir-format
 msgid "Current Password"
 msgstr ""
@@ -883,11 +852,6 @@ msgstr ""
 msgid "Local"
 msgstr ""
 
-#: lib/mydia_web/live/profile_live/index.html.heex:488
-#, elixir-autogen, elixir-format
-msgid "Manage Integrations"
-msgstr ""
-
 #: lib/mydia_web/live/profile_live/index.html.heex:8
 #, elixir-autogen, elixir-format
 msgid "Manage your account and customize your experience"
@@ -911,8 +875,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_indexers_live/modal_components.ex:88
 #: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:58
 #: lib/mydia_web/live/admin_media_servers_live/media_server_modal_components.ex:75
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:109
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:191
 #: lib/mydia_web/live/admin_quality_profiles_live/profile_form_tabs.ex:26
 #: lib/mydia_web/live/admin_subtitle_providers_live/components.ex:188
 #: lib/mydia_web/live/collection_live/index.ex:194
@@ -941,7 +903,7 @@ msgstr ""
 
 #: lib/mydia_web/live/admin_users_live/modal_components.ex:170
 #: lib/mydia_web/live/admin_users_live/modal_components.ex:194
-#: lib/mydia_web/live/profile_live/index.html.heex:535
+#: lib/mydia_web/live/profile_live/index.html.heex:517
 #, elixir-autogen, elixir-format
 msgid "New Password"
 msgstr ""
@@ -1033,8 +995,6 @@ msgstr ""
 msgid "Quality profile"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/components.ex:276
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:142
 #: lib/mydia_web/live/admin_release_blacklist_live/components.ex:117
 #: lib/mydia_web/live/admin_settings_live/components.ex:41
 #: lib/mydia_web/live/discover_live/regional_components.ex:206
@@ -1171,10 +1131,10 @@ msgstr ""
 msgid "Soft"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:60
-#: lib/mydia_web/live/activity_live/index.ex:182
-#: lib/mydia_web/live/activity_live/index.ex:289
-#: lib/mydia_web/live/activity_live/index.ex:291
+#: lib/mydia_web/admin_nav.ex:59
+#: lib/mydia_web/live/activity_live/index.ex:176
+#: lib/mydia_web/live/activity_live/index.ex:281
+#: lib/mydia_web/live/activity_live/index.ex:283
 #: lib/mydia_web/live/admin_quality_profiles_live/components.ex:58
 #: lib/mydia_web/live/admin_system_live/components.ex:47
 #: lib/mydia_web/live/collection_live/show.ex:148
@@ -1259,7 +1219,7 @@ msgstr ""
 msgid "Unacceptable file type. Please upload a JPG, PNG, WebP, or GIF."
 msgstr ""
 
-#: lib/mydia_web/live/profile_live/index.html.heex:550
+#: lib/mydia_web/live/profile_live/index.html.heex:532
 #, elixir-autogen, elixir-format
 msgid "Update Password"
 msgstr ""
@@ -1562,21 +1522,21 @@ msgid_plural "%{count} recovery codes left"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/components/layouts.ex:593
+#: lib/mydia_web/components/layouts.ex:583
 #, elixir-autogen, elixir-format
 msgid "and %{count} earlier release"
 msgid_plural "and %{count} earlier releases"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/live/user_auth.ex:438
+#: lib/mydia_web/live/user_auth.ex:437
 #, elixir-autogen, elixir-format
 msgid "Feedback is rate limited. Try again in %{count} second."
 msgid_plural "Feedback is rate limited. Try again in %{count} seconds."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/live/user_auth.ex:446
+#: lib/mydia_web/live/user_auth.ex:445
 #, elixir-autogen, elixir-format
 msgid "Feedback is rate limited. Try again in about %{count} minute."
 msgid_plural "Feedback is rate limited. Try again in about %{count} minutes."
@@ -1602,7 +1562,7 @@ msgid_plural "%{count} conflicting matches"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/live/activity_live/index.ex:356
+#: lib/mydia_web/live/activity_live/index.ex:348
 #: lib/mydia_web/live/admin_import_lists_live/index.ex:513
 #: lib/mydia_web/live/admin_trash_live/components.ex:488
 #: lib/mydia_web/relative_time.ex:44
@@ -1693,7 +1653,7 @@ msgid_plural "%{count} files · %{size}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/live/activity_live/index.ex:442
+#: lib/mydia_web/live/activity_live/index.ex:434
 #, elixir-autogen, elixir-format
 msgid "%{count} genre"
 msgid_plural "%{count} genres"
@@ -1707,7 +1667,7 @@ msgid_plural "%{count} groups selected"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/live/activity_live/index.ex:353
+#: lib/mydia_web/live/activity_live/index.ex:345
 #: lib/mydia_web/live/admin_import_lists_live/index.ex:510
 #: lib/mydia_web/relative_time.ex:41
 #, elixir-autogen, elixir-format
@@ -1776,8 +1736,8 @@ msgid_plural "%{count} items updated successfully"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/live/activity_live/index.ex:447
-#: lib/mydia_web/live/activity_live/index.ex:452
+#: lib/mydia_web/live/activity_live/index.ex:439
+#: lib/mydia_web/live/activity_live/index.ex:444
 #, elixir-autogen, elixir-format
 msgid "%{count} member"
 msgid_plural "%{count} members"
@@ -1791,7 +1751,7 @@ msgid_plural "%{count} min ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/live/activity_live/index.ex:350
+#: lib/mydia_web/live/activity_live/index.ex:342
 #: lib/mydia_web/relative_time.ex:38
 #, elixir-autogen, elixir-format
 msgid "%{count} minute ago"
@@ -1884,7 +1844,7 @@ msgid_plural "%{count} retried, %{skipped} skipped"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/live/components/trending_detail_modal.ex:518
+#: lib/mydia_web/live/components/trending_detail_modal.ex:484
 #: lib/mydia_web/live/media_live/show/components.ex:303
 #, elixir-autogen, elixir-format
 msgid "%{count} season"
@@ -2062,19 +2022,9 @@ msgstr ""
 msgid "%{name} and others"
 msgstr ""
 
-#: lib/mydia_web/live/integrations_live/index.ex:159
-#, elixir-autogen, elixir-format
-msgid "%{name} connected."
-msgstr ""
-
 #: lib/mydia_web/components/indexer_components.ex:268
 #, elixir-autogen, elixir-format
 msgid "%{name} passed its test but Prowlarr still lists it as paused"
-msgstr ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:36
-#, elixir-autogen, elixir-format
-msgid "%{name} plugin"
 msgstr ""
 
 #: lib/mydia_web/components/indexer_components.ex:271
@@ -2170,7 +2120,7 @@ msgstr ""
 msgid "%{title} has been added to your library"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.ex:728
+#: lib/mydia_web/live/dashboard_live/index.ex:689
 #: lib/mydia_web/live/discover_live/index.ex:784
 #: lib/mydia_web/live/media_live/show/franchise_events.ex:217
 #: lib/mydia_web/live/media_live/show/recommendation_events.ex:329
@@ -2198,22 +2148,12 @@ msgstr ""
 msgid "%{title} removed, but %{files} could not be deleted from disk. Check permissions and remove them manually."
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.ex:805
+#: lib/mydia_web/live/dashboard_live/index.ex:764
 #: lib/mydia_web/live/discover_live/index.ex:847
 #: lib/mydia_web/live/media_live/show/franchise_events.ex:312
 #: lib/mydia_web/live/media_live/show/recommendation_events.ex:272
 #, elixir-autogen, elixir-format
 msgid "%{title} requested. An admin will review it soon."
-msgstr ""
-
-#: lib/mydia_web/live/plugin_page_live/components.ex:16
-#, elixir-autogen, elixir-format
-msgid "%{title} wants to make changes"
-msgstr ""
-
-#: lib/mydia_web/live/dashboard_live/shelf_feedback.ex:97
-#, elixir-autogen, elixir-format
-msgid "%{title} won't be suggested again."
 msgstr ""
 
 #: lib/mydia_web/live/collection_live/components.ex:202
@@ -2297,14 +2237,8 @@ msgid_plural "Accept %{count}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/live/plugin_setup_live/modal.ex:375
-#, elixir-autogen, elixir-format
-msgid "Account"
-msgstr ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:131
 #: lib/mydia_web/live/admin_media_servers_live/account_mapping_components.ex:137
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:163
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:128
 #, elixir-autogen, elixir-format
 msgid "Accounts"
 msgstr ""
@@ -2516,7 +2450,7 @@ msgstr ""
 msgid "After"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:480
+#: lib/mydia_web/live/activity_live/index.ex:472
 #: lib/mydia_web/live/media_live/show/manual_search_components.ex:68
 #, elixir-autogen, elixir-format
 msgid "Age"
@@ -2539,7 +2473,7 @@ msgid "Airing Today"
 msgstr ""
 
 #: lib/mydia_web/components/person_components.ex:394
-#: lib/mydia_web/live/activity_live/index.ex:178
+#: lib/mydia_web/live/activity_live/index.ex:172
 #: lib/mydia_web/live/activity_live/index.html.heex:60
 #: lib/mydia_web/live/admin_quality_profiles_live/presets_components.ex:32
 #: lib/mydia_web/live/downloads_live/index.html.heex:106
@@ -2613,19 +2547,9 @@ msgstr ""
 msgid "All libraries"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.html.heex:365
+#: lib/mydia_web/live/dashboard_live/index.html.heex:346
 #, elixir-autogen, elixir-format
 msgid "All sections are currently hidden. Choose which widgets to show to customize your dashboard."
-msgstr ""
-
-#: lib/mydia_web/live/plugin_page_live/components.ex:57
-#, elixir-autogen, elixir-format
-msgid "Allow for this session"
-msgstr ""
-
-#: lib/mydia_web/live/plugin_page_live/components.ex:48
-#, elixir-autogen, elixir-format
-msgid "Allow once"
 msgstr ""
 
 #: lib/mydia_web/live/media_live/show/manual_search_components.ex:344
@@ -2654,21 +2578,6 @@ msgstr[1] ""
 #: lib/mydia_web/live/downloads_live/index.html.heex:765
 #, elixir-autogen, elixir-format
 msgid "Also permanently delete the downloaded files from disk"
-msgstr ""
-
-#: lib/mydia_web/live/integrations_live/index.html.heex:183
-#, elixir-autogen, elixir-format
-msgid "Always"
-msgstr ""
-
-#: lib/mydia_web/live/plugin_page_live/components.ex:66
-#, elixir-autogen, elixir-format
-msgid "Always allow"
-msgstr ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:223
-#, elixir-autogen, elixir-format
-msgid "An administrator linked these accounts to you. Watch history syncs for each of them."
 msgstr ""
 
 #: lib/mydia_web/components/error_boundary.ex:114
@@ -2810,7 +2719,7 @@ msgstr ""
 msgid "Attempts"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:495
+#: lib/mydia_web/live/activity_live/index.ex:487
 #: lib/mydia_web/live/activity_live/index.html.heex:312
 #: lib/mydia_web/live/activity_live/index.html.heex:419
 #, elixir-autogen, elixir-format
@@ -2822,7 +2731,7 @@ msgstr ""
 msgid "Audio Codec"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:496
+#: lib/mydia_web/live/activity_live/index.ex:488
 #, elixir-autogen, elixir-format
 msgid "Audio assumed"
 msgstr ""
@@ -2845,11 +2754,6 @@ msgstr ""
 #: lib/mydia_web/components/audio_language_components.ex:59
 #, elixir-autogen, elixir-format
 msgid "Audio: %{names}, preference rank %{rank}"
-msgstr ""
-
-#: lib/mydia_web/live/integrations_live/index.ex:197
-#, elixir-autogen, elixir-format
-msgid "Authorization was denied."
 msgstr ""
 
 #: lib/mydia_web/live/media_live/index.html.heex:921
@@ -2908,7 +2812,6 @@ msgstr ""
 
 #: lib/mydia_web/live/discover_live/index.html.heex:175
 #: lib/mydia_web/live/media_live/show/fix_match_modal.ex:144
-#: lib/mydia_web/live/plugin_page_live/activity.ex:84
 #, elixir-autogen, elixir-format
 msgid "Back"
 msgstr ""
@@ -2929,7 +2832,7 @@ msgstr ""
 msgid "Before"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:461
+#: lib/mydia_web/live/activity_live/index.ex:453
 #, elixir-autogen, elixir-format
 msgid "Below quality"
 msgstr ""
@@ -2955,20 +2858,15 @@ msgstr ""
 msgid "Blacklist this release, remove the download and its data from the download client, and search again. Files already imported to the library are kept."
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:467
-#: lib/mydia_web/live/activity_live/index.ex:483
+#: lib/mydia_web/live/activity_live/index.ex:459
+#: lib/mydia_web/live/activity_live/index.ex:475
 #, elixir-autogen, elixir-format
 msgid "Blocked"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.html.heex:388
+#: lib/mydia_web/live/dashboard_live/index.html.heex:369
 #, elixir-autogen, elixir-format
 msgid "Browse Discover"
-msgstr ""
-
-#: lib/mydia_web/live/integrations_live/index.html.heex:34
-#, elixir-autogen, elixir-format
-msgid "Browse plugins"
 msgstr ""
 
 #: lib/mydia_web/live/collection_live/index.ex:83
@@ -2991,11 +2889,6 @@ msgstr ""
 #: lib/mydia_web/live/downloads_live/components.ex:115
 #, elixir-autogen, elixir-format
 msgid "Can't match yet"
-msgstr ""
-
-#: lib/mydia_web/live/plugin_page_live/components.ex:101
-#, elixir-autogen, elixir-format
-msgid "Can't undo"
 msgstr ""
 
 #: lib/mydia_web/live/media_live/show/download_cancel_modal.ex:65
@@ -3072,7 +2965,7 @@ msgstr ""
 msgid "Cartoons"
 msgstr ""
 
-#: lib/mydia_web/live/components/trending_detail_modal.ex:345
+#: lib/mydia_web/live/components/trending_detail_modal.ex:319
 #: lib/mydia_web/live/media_live/show/overview_components.ex:86
 #, elixir-autogen, elixir-format
 msgid "Cast"
@@ -3125,18 +3018,7 @@ msgstr ""
 msgid "Change match"
 msgstr ""
 
-#: lib/mydia_web/live/plugin_page_live/components.ex:100
-#, elixir-autogen, elixir-format
-msgid "Changed since"
-msgstr ""
-
-#: lib/mydia_web/live/integrations_live/index.html.heex:172
-#, elixir-autogen, elixir-format
-msgid "Changes these plugins may make for you without asking."
-msgstr ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:108
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:152
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:117
 #, elixir-autogen, elixir-format
 msgid "Checked %{time}"
 msgstr ""
@@ -3157,7 +3039,7 @@ msgid "Checking that your indexers are enabled"
 msgstr ""
 
 #: lib/mydia_web/live/dashboard_live/health_components.ex:131
-#: lib/mydia_web/status_labels.ex:165
+#: lib/mydia_web/status_labels.ex:164
 #, elixir-autogen, elixir-format
 msgid "Checking…"
 msgstr ""
@@ -3316,9 +3198,6 @@ msgstr ""
 #: lib/mydia_web/components/admin_modal_components.ex:71
 #: lib/mydia_web/components/person_components.ex:91
 #: lib/mydia_web/live/admin_import_lists_live/items_components.ex:95
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:191
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:88
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:293
 #: lib/mydia_web/live/admin_quality_profiles_live/presets_components.ex:104
 #: lib/mydia_web/live/admin_requests_live/components.ex:276
 #: lib/mydia_web/live/components/trending_detail_modal.ex:118
@@ -3334,7 +3213,6 @@ msgstr ""
 #: lib/mydia_web/live/media_live/show/subtitle_modal.ex:55
 #: lib/mydia_web/live/media_live/show/subtitle_modal.ex:167
 #: lib/mydia_web/live/my_requests_live/index.html.heex:159
-#: lib/mydia_web/live/plugin_setup_live/modal.ex:269
 #: lib/mydia_web/live/search_live/index.html.heex:651
 #, elixir-autogen, elixir-format
 msgid "Close"
@@ -3403,13 +3281,13 @@ msgstr ""
 msgid "Comfortable"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.html.heex:331
+#: lib/mydia_web/live/dashboard_live/index.html.heex:312
 #, elixir-autogen, elixir-format
 msgid "Coming Soon"
 msgstr ""
 
 #: lib/mydia_web/live/dashboard_live/regional_components.ex:97
-#: lib/mydia_web/status_labels.ex:202
+#: lib/mydia_web/status_labels.ex:193
 #, elixir-autogen, elixir-format
 msgid "Coming soon"
 msgstr ""
@@ -3469,8 +3347,7 @@ msgstr ""
 msgid "Configure providers"
 msgstr ""
 
-#: lib/mydia_web/components/plugin_instance_components.ex:90
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:127
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:92
 #, elixir-autogen, elixir-format
 msgid "Configured via environment variables, read-only"
 msgstr ""
@@ -3483,26 +3360,6 @@ msgstr ""
 #: lib/mydia_web/live/import_media_live/index.html.heex:42
 #, elixir-autogen, elixir-format
 msgid "Confirm matches before they are added to the selected library."
-msgstr ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:266
-#, elixir-autogen, elixir-format
-msgid "Confirm new addresses"
-msgstr ""
-
-#: lib/mydia_web/live/integrations_live/index.html.heex:147
-#, elixir-autogen, elixir-format
-msgid "Connect %{name}"
-msgstr ""
-
-#: lib/mydia_web/live/integrations_live/index.html.heex:8
-#, elixir-autogen, elixir-format
-msgid "Connect external services to sync your watch history."
-msgstr ""
-
-#: lib/mydia_web/live/integrations_live/index.html.heex:108
-#, elixir-autogen, elixir-format
-msgid "Connected"
 msgstr ""
 
 #: lib/mydia_web/components/feedback_components.ex:89
@@ -3540,7 +3397,7 @@ msgstr ""
 msgid "Copy stream link"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.ex:369
+#: lib/mydia_web/live/dashboard_live/index.ex:349
 #: lib/mydia_web/live/discover_live/index.ex:473
 #, elixir-autogen, elixir-format
 msgid "Could not add that item"
@@ -3663,7 +3520,7 @@ msgstr ""
 msgid "Could not remove the section"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.ex:386
+#: lib/mydia_web/live/dashboard_live/index.ex:366
 #: lib/mydia_web/live/discover_live/index.ex:490
 #, elixir-autogen, elixir-format
 msgid "Could not request that item"
@@ -3704,11 +3561,6 @@ msgstr ""
 msgid "Could not save that rail state"
 msgstr ""
 
-#: lib/mydia_web/live/integrations_live/index.ex:166
-#, elixir-autogen, elixir-format
-msgid "Could not save the connection."
-msgstr ""
-
 #: lib/mydia_web/live/media_live/show/download_audio_events.ex:36
 #: lib/mydia_web/live/media_live/show/download_audio_events.ex:64
 #, elixir-autogen, elixir-format
@@ -3716,8 +3568,8 @@ msgid "Could not save the download audio"
 msgstr ""
 
 #: lib/mydia_web/live/dashboard_live/home_order.ex:54
-#: lib/mydia_web/live/dashboard_live/index.ex:443
-#: lib/mydia_web/live/dashboard_live/index.ex:474
+#: lib/mydia_web/live/dashboard_live/index.ex:418
+#: lib/mydia_web/live/dashboard_live/index.ex:449
 #, elixir-autogen, elixir-format
 msgid "Could not save your Home layout."
 msgstr ""
@@ -3749,11 +3601,6 @@ msgstr ""
 msgid "Could not start removing that download"
 msgstr ""
 
-#: lib/mydia_web/live/integrations_live/index.ex:83
-#, elixir-autogen, elixir-format
-msgid "Could not start the connection. Please try again."
-msgstr ""
-
 #: lib/mydia_web/live/media_live/show/subtitle_events.ex:302
 #, elixir-autogen, elixir-format
 msgid "Could not start the re-sync."
@@ -3773,11 +3620,6 @@ msgstr ""
 #: lib/mydia_web/live/dashboard_live/text.ex:51
 #, elixir-autogen, elixir-format
 msgid "Could not submit the request: %{reason}"
-msgstr ""
-
-#: lib/mydia_web/live/plugin_page_live/activity.ex:60
-#, elixir-autogen, elixir-format
-msgid "Could not undo that change."
 msgstr ""
 
 #: lib/mydia_web/live/media_live/index.ex:595
@@ -3919,8 +3761,8 @@ msgstr ""
 msgid "Custom"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:484
-#: lib/mydia_web/live/activity_live/index.ex:485
+#: lib/mydia_web/live/activity_live/index.ex:476
+#: lib/mydia_web/live/activity_live/index.ex:477
 #, elixir-autogen, elixir-format
 msgid "Custom format"
 msgstr ""
@@ -3975,19 +3817,13 @@ msgstr ""
 msgid "Default order"
 msgstr ""
 
-#: lib/mydia_web/components/plugin_instance_components.ex:252
-#, elixir-autogen, elixir-format
-msgid "Degraded"
-msgstr ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:164
 #: lib/mydia_web/live/admin_api_keys_live/components.ex:80
 #: lib/mydia_web/live/admin_custom_formats_live/components.ex:68
 #: lib/mydia_web/live/admin_download_clients_live/components.ex:131
 #: lib/mydia_web/live/admin_import_lists_live/components.ex:176
 #: lib/mydia_web/live/admin_indexers_live/components.ex:176
 #: lib/mydia_web/live/admin_library_paths_live/components.ex:155
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:197
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:162
 #: lib/mydia_web/live/admin_path_mappings_live/components.ex:74
 #: lib/mydia_web/live/admin_quality_profiles_live/components.ex:105
 #: lib/mydia_web/live/admin_subtitle_providers_live/components.ex:102
@@ -4008,11 +3844,6 @@ msgstr[1] ""
 #: lib/mydia_web/live/import_media_live/components.ex:578
 #, elixir-autogen, elixir-format
 msgid "Delete %{filename}"
-msgstr ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:171
-#, elixir-autogen, elixir-format
-msgid "Delete %{name}? Its account links and sync state are removed."
 msgstr ""
 
 #: lib/mydia_web/live/media_live/show/modals.ex:40
@@ -4129,11 +3960,6 @@ msgstr ""
 msgid "Dense"
 msgstr ""
 
-#: lib/mydia_web/live/plugin_page_live/components.ex:39
-#, elixir-autogen, elixir-format
-msgid "Deny"
-msgstr ""
-
 #: lib/mydia_web/components/collection_components.ex:620
 #, elixir-autogen, elixir-format
 msgid "Desc"
@@ -4157,7 +3983,6 @@ msgstr ""
 msgid "Deselect all"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/components.ex:259
 #: lib/mydia_web/live/admin_requests_live/components.ex:140
 #: lib/mydia_web/live/downloads_live/issue_components.ex:120
 #: lib/mydia_web/live/downloads_live/issue_components.ex:374
@@ -4170,21 +3995,6 @@ msgstr ""
 #: lib/mydia_web/live/collection_live/components.ex:227
 #, elixir-autogen, elixir-format
 msgid "Direction"
-msgstr ""
-
-#: lib/mydia_web/live/integrations_live/index.html.heex:117
-#, elixir-autogen, elixir-format
-msgid "Disconnect"
-msgstr ""
-
-#: lib/mydia_web/live/integrations_live/index.html.heex:115
-#, elixir-autogen, elixir-format
-msgid "Disconnect %{name}?"
-msgstr ""
-
-#: lib/mydia_web/live/integrations_live/index.ex:103
-#, elixir-autogen, elixir-format
-msgid "Disconnected."
 msgstr ""
 
 #: lib/mydia_web/live/downloads_live/index.html.heex:177
@@ -4361,7 +4171,7 @@ msgstr ""
 #: lib/mydia_web/live/admin_import_lists_live/components.ex:169
 #: lib/mydia_web/live/admin_indexers_live/components.ex:169
 #: lib/mydia_web/live/admin_library_paths_live/components.ex:146
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:189
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:154
 #: lib/mydia_web/live/admin_path_mappings_live/components.ex:63
 #: lib/mydia_web/live/admin_quality_profiles_live/components.ex:91
 #: lib/mydia_web/live/admin_settings_live/proxy_components.ex:68
@@ -4380,7 +4190,7 @@ msgid "Edit Collection"
 msgstr ""
 
 #: lib/mydia_web/live/dashboard_live/index.html.heex:14
-#: lib/mydia_web/live/dashboard_live/index.html.heex:374
+#: lib/mydia_web/live/dashboard_live/index.html.heex:355
 #, elixir-autogen, elixir-format
 msgid "Edit Home"
 msgstr ""
@@ -4428,7 +4238,7 @@ msgstr ""
 msgid "Enter selection mode"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:299
+#: lib/mydia_web/live/activity_live/index.ex:291
 #, elixir-autogen, elixir-format
 msgid "Episode Search"
 msgstr ""
@@ -4503,7 +4313,7 @@ msgstr ""
 msgid "Error: %{message}"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:185
+#: lib/mydia_web/live/activity_live/index.ex:178
 #: lib/mydia_web/live/jobs_live/components.ex:288
 #, elixir-autogen, elixir-format
 msgid "Errors"
@@ -4512,11 +4322,6 @@ msgstr ""
 #: lib/mydia_web/live/activity_live/index.html.heex:82
 #, elixir-autogen, elixir-format
 msgid "Events will appear here as activity happens."
-msgstr ""
-
-#: lib/mydia_web/live/plugin_page_live/components.ex:29
-#, elixir-autogen, elixir-format
-msgid "Every change is listed under Activity and can be undone there."
 msgstr ""
 
 #: lib/mydia_web/live/import_media_live/index.html.heex:103
@@ -4584,7 +4389,6 @@ msgstr ""
 msgid "Extras (%{count})"
 msgstr ""
 
-#: lib/mydia_web/components/plugin_instance_components.ex:289
 #: lib/mydia_web/live/admin_import_lists_live/index.ex:641
 #, elixir-autogen, elixir-format
 msgid "Failed"
@@ -4619,7 +4423,7 @@ msgid "Failed to add: %{errors}"
 msgstr ""
 
 #: lib/mydia_web/live/admin_import_lists_live/index.ex:417
-#: lib/mydia_web/live/dashboard_live/index.ex:743
+#: lib/mydia_web/live/dashboard_live/index.ex:704
 #, elixir-autogen, elixir-format
 msgid "Failed to add: %{reason}"
 msgstr ""
@@ -4669,7 +4473,7 @@ msgstr ""
 msgid "Failed to dismiss download"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.ex:754
+#: lib/mydia_web/live/dashboard_live/index.ex:715
 #: lib/mydia_web/live/discover_live/index.ex:810
 #, elixir-autogen, elixir-format
 msgid "Failed to fetch metadata: %{reason}"
@@ -4860,7 +4664,6 @@ msgid "Favorited"
 msgstr ""
 
 #: lib/mydia_web/live/media_live/index.html.heex:1219
-#: lib/mydia_web/status_labels.ex:194
 #, elixir-autogen, elixir-format
 msgid "Favorites"
 msgstr ""
@@ -4950,11 +4753,6 @@ msgstr ""
 #: lib/mydia_web/live/import_media_live/run_control.ex:172
 #, elixir-autogen, elixir-format
 msgid "Finding files"
-msgstr ""
-
-#: lib/mydia_web/live/plugin_setup_live/modal.ex:352
-#, elixir-autogen, elixir-format
-msgid "Finish signing in in the window that opened."
 msgstr ""
 
 #: lib/mydia_web/live/import_media_live/run_control.ex:174
@@ -5048,32 +4846,22 @@ msgid "Get subtitles for this season"
 msgstr ""
 
 #: lib/mydia_web/controllers/page_html/home.html.heex:57
-#: lib/mydia_web/live/dashboard_live/index.html.heex:384
+#: lib/mydia_web/live/dashboard_live/index.html.heex:365
 #, elixir-autogen, elixir-format
 msgid "Getting Started"
 msgstr ""
 
 #: lib/mydia_web/components/discover_components.ex:443
-#: lib/mydia_web/live/components/trending_detail_modal.ex:483
-#: lib/mydia_web/live/components/trending_detail_modal.ex:485
+#: lib/mydia_web/live/components/trending_detail_modal.ex:449
+#: lib/mydia_web/live/components/trending_detail_modal.ex:451
 #, elixir-autogen, elixir-format
 msgid "Go to Movie"
 msgstr ""
 
 #: lib/mydia_web/components/discover_components.ex:443
-#: lib/mydia_web/live/components/trending_detail_modal.ex:484
+#: lib/mydia_web/live/components/trending_detail_modal.ex:450
 #, elixir-autogen, elixir-format
 msgid "Go to Show"
-msgstr ""
-
-#: lib/mydia_web/live/integrations_live/index.html.heex:72
-#, elixir-autogen, elixir-format
-msgid "Go to the following URL and enter the code below:"
-msgstr ""
-
-#: lib/mydia_web/live/dashboard_live/shelf_components.ex:50
-#, elixir-autogen, elixir-format
-msgid "Good pick, noted"
 msgstr ""
 
 #: lib/mydia_web/live/downloads_live/detail_drawer.ex:363
@@ -5120,12 +4908,11 @@ msgstr ""
 msgid "Health"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:142
+#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:141
 #, elixir-autogen, elixir-format
 msgid "Health status for clients, indexers, media servers, duplicates, and trash"
 msgstr ""
 
-#: lib/mydia_web/components/plugin_instance_components.ex:251
 #: lib/mydia_web/live/admin_download_clients_live/components.ex:231
 #: lib/mydia_web/live/admin_indexers_live/components.ex:255
 #: lib/mydia_web/live/admin_system_live/components.ex:97
@@ -5198,7 +4985,7 @@ msgstr ""
 msgid "Identifying files"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:492
+#: lib/mydia_web/live/activity_live/index.ex:484
 #: lib/mydia_web/live/media_live/show/manual_search_components.ex:294
 #, elixir-autogen, elixir-format
 msgid "Identity mismatch"
@@ -5322,7 +5109,7 @@ msgid "In %{country}"
 msgstr ""
 
 #: lib/mydia_web/live/dashboard_live/regional_components.ex:96
-#: lib/mydia_web/status_labels.ex:201
+#: lib/mydia_web/status_labels.ex:192
 #, elixir-autogen, elixir-format
 msgid "In cinemas"
 msgstr ""
@@ -5332,7 +5119,7 @@ msgstr ""
 msgid "In progress"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:134
+#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:133
 #, elixir-autogen, elixir-format
 msgid "In your country"
 msgstr ""
@@ -5347,7 +5134,7 @@ msgstr ""
 msgid "Indexer:"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:68
+#: lib/mydia_web/admin_nav.ex:67
 #: lib/mydia_web/live/admin_system_live/components.ex:193
 #: lib/mydia_web/live/search_live/index.html.heex:58
 #, elixir-autogen, elixir-format
@@ -5359,7 +5146,7 @@ msgstr ""
 msgid "Indexers:"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:468
+#: lib/mydia_web/live/activity_live/index.ex:460
 #, elixir-autogen, elixir-format
 msgid "Invalid"
 msgstr ""
@@ -5412,7 +5199,7 @@ msgstr ""
 msgid "Japanese animation, movies and series, out of Movies and TV."
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:296
+#: lib/mydia_web/live/activity_live/index.ex:288
 #: lib/mydia_web/live/jobs_live/components.ex:29
 #: lib/mydia_web/live/jobs_live/components.ex:153
 #, elixir-autogen, elixir-format
@@ -5474,12 +5261,12 @@ msgstr ""
 msgid "Kind: %{kind}"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:494
+#: lib/mydia_web/live/activity_live/index.ex:486
 #, elixir-autogen, elixir-format
 msgid "Language matches"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:493
+#: lib/mydia_web/live/activity_live/index.ex:485
 #, elixir-autogen, elixir-format
 msgid "Language rank"
 msgstr ""
@@ -5509,7 +5296,7 @@ msgstr ""
 msgid "Leechers"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:302
+#: lib/mydia_web/live/activity_live/index.ex:294
 #, elixir-autogen, elixir-format
 msgid "Library Scan"
 msgstr ""
@@ -5549,11 +5336,6 @@ msgstr ""
 msgid "Limit"
 msgstr ""
 
-#: lib/mydia_web/components/plugin_instance_components.ex:221
-#, elixir-autogen, elixir-format
-msgid "Linked accounts"
-msgstr ""
-
 #: lib/mydia_web/components/library_components.ex:179
 #, elixir-autogen, elixir-format
 msgid "List"
@@ -5565,7 +5347,7 @@ msgid "Load more"
 msgstr ""
 
 #: lib/mydia_web/components/person_components.ex:172
-#: lib/mydia_web/live/components/trending_detail_modal.ex:312
+#: lib/mydia_web/live/components/trending_detail_modal.ex:286
 #, elixir-autogen, elixir-format
 msgid "Loading details..."
 msgstr ""
@@ -5689,7 +5471,7 @@ msgstr ""
 msgid "Max items"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:179
+#: lib/mydia_web/live/activity_live/index.ex:173
 #: lib/mydia_web/live/admin_settings_live/labels.ex:17
 #, elixir-autogen, elixir-format
 msgid "Media"
@@ -5741,7 +5523,7 @@ msgstr ""
 msgid "Metadata Provider Error"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:301
+#: lib/mydia_web/live/activity_live/index.ex:293
 #, elixir-autogen, elixir-format
 msgid "Metadata Sync"
 msgstr ""
@@ -5873,7 +5655,6 @@ msgid_plural "Monitoring enabled for %{count} episodes in Season %{season}"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/live/admin_plugins_live/components.ex:55
 #: lib/mydia_web/live/media_live/show/components.ex:533
 #, elixir-autogen, elixir-format
 msgid "More"
@@ -5925,7 +5706,7 @@ msgstr ""
 msgid "Moved to trash. Restore it from Configuration > Trash until it's purged."
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:297
+#: lib/mydia_web/live/activity_live/index.ex:289
 #, elixir-autogen, elixir-format
 msgid "Movie Search"
 msgstr ""
@@ -5935,7 +5716,7 @@ msgstr ""
 msgid "Movie re-scan failed unexpectedly"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:139
+#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:138
 #, elixir-autogen, elixir-format
 msgid "Movies, TV shows, downloads, and storage counters"
 msgstr ""
@@ -5976,7 +5757,6 @@ msgid "Mydia is removing the download and will search again."
 msgstr ""
 
 #: lib/mydia_web/live/admin_media_servers_live/account_mapping_components.ex:60
-#: lib/mydia_web/live/plugin_setup_live/modal.ex:376
 #, elixir-autogen, elixir-format
 msgid "Mydia user"
 msgstr ""
@@ -6003,19 +5783,9 @@ msgstr ""
 msgid "Name (Z-A)"
 msgstr ""
 
-#: lib/mydia_web/components/plugin_instance_components.ex:297
-#, elixir-autogen, elixir-format
-msgid "Needs attention"
-msgstr ""
-
 #: lib/mydia_web/live/downloads_live/issue_list.ex:27
 #, elixir-autogen, elixir-format
 msgid "Needs matching"
-msgstr ""
-
-#: lib/mydia_web/live/integrations_live/index.html.heex:126
-#, elixir-autogen, elixir-format
-msgid "Needs reconnect"
 msgstr ""
 
 #: lib/mydia_web/live/collection_live/index.ex:90
@@ -6182,11 +5952,6 @@ msgstr ""
 msgid "No existing media files found. Please import at least one file first."
 msgstr ""
 
-#: lib/mydia_web/components/plugin_instance_components.ex:256
-#, elixir-autogen, elixir-format
-msgid "No health check"
-msgstr ""
-
 #: lib/mydia_web/live/downloads_live/index.html.heex:253
 #, elixir-autogen, elixir-format
 msgid "No imported downloads"
@@ -6195,16 +5960,6 @@ msgstr ""
 #: lib/mydia_web/live/search_live/index.html.heex:18
 #, elixir-autogen, elixir-format
 msgid "No indexers configured."
-msgstr ""
-
-#: lib/mydia_web/live/integrations_live/index.html.heex:38
-#, elixir-autogen, elixir-format
-msgid "No integrations are available yet. Ask your administrator to install one."
-msgstr ""
-
-#: lib/mydia_web/live/integrations_live/index.html.heex:27
-#, elixir-autogen, elixir-format
-msgid "No integrations yet. Install a plugin that connects to a service."
 msgstr ""
 
 #: lib/mydia_web/live/downloads_live/index.html.heex:239
@@ -6355,12 +6110,12 @@ msgstr ""
 msgid "No results found."
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:465
+#: lib/mydia_web/live/activity_live/index.ex:457
 #, elixir-autogen, elixir-format
 msgid "No season"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:462
+#: lib/mydia_web/live/activity_live/index.ex:454
 #, elixir-autogen, elixir-format
 msgid "No season packs"
 msgstr ""
@@ -6385,12 +6140,12 @@ msgstr ""
 msgid "No thanks"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.html.heex:260
+#: lib/mydia_web/live/dashboard_live/index.html.heex:241
 #, elixir-autogen, elixir-format
 msgid "No trending TV shows available at the moment."
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.html.heex:206
+#: lib/mydia_web/live/dashboard_live/index.html.heex:187
 #, elixir-autogen, elixir-format
 msgid "No trending movies available at the moment."
 msgstr ""
@@ -6410,21 +6165,9 @@ msgstr ""
 msgid "Not available"
 msgstr ""
 
-#: lib/mydia_web/live/components/trending_detail_modal.ex:296
-#: lib/mydia_web/live/dashboard_live/shelf_components.ex:71
-#: lib/mydia_web/live/dashboard_live/shelf_components.ex:72
-#, elixir-autogen, elixir-format
-msgid "Not for me"
-msgstr ""
-
 #: lib/mydia_web/live/downloads_live/components.ex:275
 #, elixir-autogen, elixir-format
 msgid "Not in your library"
-msgstr ""
-
-#: lib/mydia_web/live/plugin_setup_live/modal.ex:222
-#, elixir-autogen, elixir-format
-msgid "Not linked"
 msgstr ""
 
 #: lib/mydia_web/live/downloads_live/components.ex:365
@@ -6461,11 +6204,6 @@ msgstr ""
 #: lib/mydia_web/live/media_live/show/modals.ex:541
 #, elixir-autogen, elixir-format
 msgid "Not verified"
-msgstr ""
-
-#: lib/mydia_web/live/dashboard_live/shelf_feedback.ex:94
-#, elixir-autogen, elixir-format
-msgid "Noted. %{title} won't be suggested again."
 msgstr ""
 
 #: lib/mydia_web/live/discover_live/index.html.heex:336
@@ -6524,11 +6262,6 @@ msgstr ""
 #: lib/mydia_web/live/downloads_live/index.html.heex:245
 #, elixir-autogen, elixir-format
 msgid "Nothing unmanaged"
-msgstr ""
-
-#: lib/mydia_web/live/plugin_page_live/activity.ex:88
-#, elixir-autogen, elixir-format
-msgid "Nothing yet."
 msgstr ""
 
 #: lib/mydia_web/live/discover_live/messages.ex:23
@@ -6630,11 +6363,6 @@ msgstr ""
 msgid "Open in %{client}"
 msgstr ""
 
-#: lib/mydia_web/live/plugin_setup_live/modal.ex:360
-#, elixir-autogen, elixir-format
-msgid "Open the sign-in page"
-msgstr ""
-
 #: lib/mydia_web/live/media_live/show/modals.ex:451
 #, elixir-autogen, elixir-format
 msgid "Opens in your default video app, or paste it into VLC, mpv or Infuse. Anyone with this link can stream the file, so share it like a password."
@@ -6696,18 +6424,6 @@ msgstr ""
 #, elixir-autogen, elixir-format
 msgid "Parsed: %{title}"
 msgstr ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:286
-#, elixir-autogen, elixir-format
-msgid "Partly synced"
-msgstr ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:284
-#, elixir-autogen, elixir-format
-msgid "Partly synced: %{count} error"
-msgid_plural "Partly synced: %{count} errors"
-msgstr[0] ""
-msgstr[1] ""
 
 #: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:69
 #: lib/mydia_web/live/media_live/show/components.ex:246
@@ -6797,11 +6513,6 @@ msgstr ""
 msgid "Pick your streaming services"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:129
-#, elixir-autogen, elixir-format
-msgid "Picked for you"
-msgstr ""
-
 #: lib/mydia_web/live/collection_live/show.ex:203
 #, elixir-autogen, elixir-format
 msgid "Pin to sidebar"
@@ -6822,7 +6533,7 @@ msgstr ""
 msgid "Play Next Episode"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:183
+#: lib/mydia_web/live/activity_live/index.ex:177
 #, elixir-autogen, elixir-format
 msgid "Playback"
 msgstr ""
@@ -6840,23 +6551,6 @@ msgstr ""
 #: lib/mydia_web/live/search_live/index.html.heex:620
 #, elixir-autogen, elixir-format
 msgid "Please use the request system to add media to the library"
-msgstr ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:189
-#, elixir-autogen, elixir-format
-msgid "Plex is now configured as a plugin."
-msgstr ""
-
-#: lib/mydia_web/live/integrations_live/index.html.heex:169
-#, elixir-autogen, elixir-format
-msgid "Plugin permissions"
-msgstr ""
-
-#: lib/mydia_web/admin_nav.ex:82
-#: lib/mydia_web/live/activity_live/index.ex:184
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:116
-#, elixir-autogen, elixir-format
-msgid "Plugins"
 msgstr ""
 
 #: lib/mydia_web/live/admin_import_lists_live/modal_components.ex:13
@@ -6877,7 +6571,7 @@ msgstr ""
 msgid "Poster fields"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:482
+#: lib/mydia_web/live/activity_live/index.ex:474
 #, elixir-autogen, elixir-format
 msgid "Preferred"
 msgstr ""
@@ -7055,11 +6749,6 @@ msgstr ""
 msgid "Quick actions"
 msgstr ""
 
-#: lib/mydia_web/components/plugin_instance_components.ex:290
-#, elixir-autogen, elixir-format
-msgid "Ran"
-msgstr ""
-
 #: lib/mydia_web/live/collection_live/preset_components.ex:178
 #, elixir-autogen, elixir-format
 msgid "Rated 8.0 or better."
@@ -7225,17 +6914,17 @@ msgstr ""
 msgid "Recently Added"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.html.heex:176
+#: lib/mydia_web/live/dashboard_live/index.html.heex:157
 #, elixir-autogen, elixir-format
 msgid "Recently Added Movies"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.html.heex:182
+#: lib/mydia_web/live/dashboard_live/index.html.heex:163
 #, elixir-autogen, elixir-format
 msgid "Recently Added TV Shows"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.html.heex:294
+#: lib/mydia_web/live/dashboard_live/index.html.heex:275
 #, elixir-autogen, elixir-format
 msgid "Recently Aired"
 msgstr ""
@@ -7245,32 +6934,32 @@ msgstr ""
 msgid "Recently added"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:131
+#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:130
 #, elixir-autogen, elixir-format
 msgid "Recently added TV shows"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:157
+#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:153
 #, elixir-autogen, elixir-format
 msgid "Recently added TV shows only"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:130
+#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:129
 #, elixir-autogen, elixir-format
 msgid "Recently added movies"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:148
+#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:147
 #, elixir-autogen, elixir-format
 msgid "Recently added movies and TV shows"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:154
+#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:150
 #, elixir-autogen, elixir-format
 msgid "Recently added movies only"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:166
+#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:162
 #, elixir-autogen, elixir-format
 msgid "Recently aired and coming soon episodes"
 msgstr ""
@@ -7288,13 +6977,6 @@ msgid "Reclassified %{count} item, %{skipped} skipped (category override)"
 msgid_plural "Reclassified %{count} items, %{skipped} skipped (category override)"
 msgstr[0] ""
 msgstr[1] ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:141
-#: lib/mydia_web/components/plugin_instance_components.ex:265
-#: lib/mydia_web/live/integrations_live/index.html.heex:136
-#, elixir-autogen, elixir-format
-msgid "Reconnect"
-msgstr ""
 
 #: lib/mydia_web/live/media_live/show/modals.ex:342
 #, elixir-autogen, elixir-format
@@ -7366,11 +7048,6 @@ msgstr ""
 msgid "Remove Record"
 msgstr ""
 
-#: lib/mydia_web/components/plugin_instance_components.ex:76
-#, elixir-autogen, elixir-format
-msgid "Remove address"
-msgstr ""
-
 #: lib/mydia_web/live/downloads_live/index.html.heex:465
 #, elixir-autogen, elixir-format
 msgid "Remove and find another"
@@ -7422,11 +7099,6 @@ msgstr ""
 #: lib/mydia_web/live/media_live/index/section_components.ex:63
 #, elixir-autogen, elixir-format
 msgid "Remove from sidebar"
-msgstr ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:74
-#, elixir-autogen, elixir-format
-msgid "Remove this address? The plugin will no longer be able to reach it."
 msgstr ""
 
 #: lib/mydia_web/live/downloads_live/components.ex:376
@@ -7490,11 +7162,6 @@ msgstr ""
 #: lib/mydia_web/live/media_live/show.html.heex:191
 #, elixir-autogen, elixir-format
 msgid "Rename files"
-msgstr ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:201
-#, elixir-autogen, elixir-format
-msgid "Rename them to %{name}, %{url} and %{token}, or move them to a %{section} entry with %{plugin}."
 msgstr ""
 
 #: lib/mydia_web/live/media_live/show/rename_events.ex:80
@@ -7723,7 +7390,6 @@ msgid "Review"
 msgstr ""
 
 #: lib/mydia_web/live/admin_api_keys_live/components.ex:73
-#: lib/mydia_web/live/integrations_live/index.html.heex:191
 #, elixir-autogen, elixir-format
 msgid "Revoke"
 msgstr ""
@@ -7754,7 +7420,6 @@ msgid "Save Category"
 msgstr ""
 
 #: lib/mydia_web/live/admin_media_servers_live/account_mapping_components.ex:111
-#: lib/mydia_web/live/plugin_setup_live/modal.ex:400
 #, elixir-autogen, elixir-format
 msgid "Save links"
 msgstr ""
@@ -8101,7 +7766,7 @@ msgstr ""
 msgid "Season Monitoring"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:300
+#: lib/mydia_web/live/activity_live/index.ex:292
 #, elixir-autogen, elixir-format
 msgid "Season Search"
 msgstr ""
@@ -8157,13 +7822,13 @@ msgstr ""
 msgid "See what is in cinemas and on your streaming services where you live."
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:491
+#: lib/mydia_web/live/activity_live/index.ex:483
 #: lib/mydia_web/live/media_live/show/manual_search_components.ex:290
 #, elixir-autogen, elixir-format
 msgid "Seeder penalty"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:478
+#: lib/mydia_web/live/activity_live/index.ex:470
 #: lib/mydia_web/live/downloads_live/detail_drawer.ex:152
 #: lib/mydia_web/live/downloads_live/index.html.heex:520
 #: lib/mydia_web/live/media_live/show/manual_search_components.ex:263
@@ -8183,18 +7848,6 @@ msgstr ""
 #: lib/mydia_web/live/media_live/show/manual_search_components.ex:67
 #, elixir-autogen, elixir-format
 msgid "Seeds"
-msgstr ""
-
-#: lib/mydia_web/live/dashboard_live/shelf_components.ex:63
-#, elixir-autogen, elixir-format
-msgid "Seen it"
-msgstr ""
-
-#: lib/mydia_web/live/components/trending_detail_modal.ex:284
-#: lib/mydia_web/live/dashboard_live/shelf_components.ex:59
-#: lib/mydia_web/live/dashboard_live/shelf_components.ex:60
-#, elixir-autogen, elixir-format
-msgid "Seen it, liked it"
 msgstr ""
 
 #: lib/mydia_web/live/import_media_live/components.ex:362
@@ -8331,30 +7984,9 @@ msgstr ""
 msgid "Server default (%{language})"
 msgstr ""
 
-#: lib/mydia_web/live/plugin_setup_live/modal.ex:46
-#, elixir-autogen, elixir-format
-msgid "Set up"
-msgstr ""
-
 #: lib/mydia_web/live/dashboard_live/regional_components.ex:27
 #, elixir-autogen, elixir-format
 msgid "Set your country to see what's playing near you."
-msgstr ""
-
-#: lib/mydia_web/live/plugin_setup_live/modal.ex:181
-#, elixir-autogen, elixir-format
-msgid "Setup could not start. Try again."
-msgstr ""
-
-#: lib/mydia_web/live/plugin_setup_live/modal.ex:170
-#: lib/mydia_web/live/plugin_setup_live/modal.ex:178
-#, elixir-autogen, elixir-format
-msgid "Setup could not start: %{reason}"
-msgstr ""
-
-#: lib/mydia_web/live/plugin_setup_live/modal.ex:107
-#, elixir-autogen, elixir-format
-msgid "Setup stopped unexpectedly. Try again."
 msgstr ""
 
 #: lib/mydia_web/live/downloads_live/index.html.heex:539
@@ -8371,7 +8003,7 @@ msgstr ""
 msgid "Shared"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:145
+#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:144
 #, elixir-autogen, elixir-format
 msgid "Shortcuts to add, import, or request media"
 msgstr ""
@@ -8418,14 +8050,8 @@ msgstr ""
 msgid "Show subtitles 100 ms later"
 msgstr ""
 
-#: lib/mydia_web/components/plugin_instance_components.ex:253
-#, elixir-autogen, elixir-format
-msgid "Sign-in expired"
-msgstr ""
-
 #: lib/mydia_web/components/library_components.ex:98
-#: lib/mydia_web/live/activity_live/index.ex:479
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:120
+#: lib/mydia_web/live/activity_live/index.ex:471
 #: lib/mydia_web/live/admin_system_live/components.ex:120
 #: lib/mydia_web/live/admin_system_live/components.ex:135
 #: lib/mydia_web/live/downloads_live/detail_drawer.ex:149
@@ -8471,7 +8097,7 @@ msgstr ""
 msgid "Size on disk"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:490
+#: lib/mydia_web/live/activity_live/index.ex:482
 #, elixir-autogen, elixir-format
 msgid "Size penalty"
 msgstr ""
@@ -8481,9 +8107,8 @@ msgstr ""
 msgid "Size:"
 msgstr ""
 
-#: lib/mydia_web/components/plugin_instance_components.ex:288
 #: lib/mydia_web/live/admin_indexers_live/search_stats_components.ex:124
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:314
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:267
 #, elixir-autogen, elixir-format
 msgid "Skipped"
 msgstr ""
@@ -8505,11 +8130,6 @@ msgstr ""
 #: lib/mydia_web/live/collection_live/show.ex:417
 #, elixir-autogen, elixir-format
 msgid "Smart Rules"
-msgstr ""
-
-#: lib/mydia_web/live/plugin_page_live/activity.ex:41
-#, elixir-autogen, elixir-format
-msgid "Some changes could not be undone, and were left as they are."
 msgstr ""
 
 #: lib/mydia_web/live/downloads_live/list_components.ex:105
@@ -8606,11 +8226,9 @@ msgstr ""
 msgid "Start scan"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:78
+#: lib/mydia_web/admin_nav.ex:77
 #: lib/mydia_web/live/activity_live/index.html.heex:315
 #: lib/mydia_web/live/activity_live/index.html.heex:422
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:119
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:117
 #: lib/mydia_web/live/downloads_live/sorting.ex:28
 #: lib/mydia_web/live/media_live/index.html.heex:456
 #: lib/mydia_web/live/media_live/show/modals.ex:663
@@ -8745,11 +8363,6 @@ msgid_plural "Successfully renamed %{count} files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:151
-#, elixir-autogen, elixir-format
-msgid "Suggestions from your plugins, such as the Assistant"
-msgstr ""
-
 #: lib/mydia_web/live/downloads_live/issue_components.ex:170
 #, elixir-autogen, elixir-format
 msgid "Suggestions:"
@@ -8772,8 +8385,7 @@ msgstr ""
 msgid "Switching to %{provider}..."
 msgstr ""
 
-#: lib/mydia_web/components/plugin_instance_components.ex:116
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:176
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:141
 #, elixir-autogen, elixir-format
 msgid "Sync now"
 msgstr ""
@@ -8783,12 +8395,7 @@ msgstr ""
 msgid "Synced automatically"
 msgstr ""
 
-#: lib/mydia_web/components/plugin_instance_components.ex:275
-#, elixir-autogen, elixir-format
-msgid "Synced: pulled %{pulled}, pushed %{pushed}"
-msgstr ""
-
-#: lib/mydia_web/live/components/trending_detail_modal.ex:335
+#: lib/mydia_web/live/components/trending_detail_modal.ex:309
 #, elixir-autogen, elixir-format
 msgid "Synopsis"
 msgstr ""
@@ -8824,7 +8431,7 @@ msgstr ""
 msgid "TBA"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:298
+#: lib/mydia_web/live/activity_live/index.ex:290
 #, elixir-autogen, elixir-format
 msgid "TV Search"
 msgstr ""
@@ -8846,7 +8453,7 @@ msgstr ""
 #: lib/mydia_web/live/media_live/show/category_events.ex:174
 #: lib/mydia_web/live/media_live/show/components.ex:228
 #: lib/mydia_web/live/media_live/show/helpers.ex:501
-#: lib/mydia_web/status_labels.ex:212
+#: lib/mydia_web/status_labels.ex:203
 #, elixir-autogen, elixir-format
 msgid "TV Show"
 msgstr ""
@@ -8861,24 +8468,9 @@ msgstr ""
 msgid "TVDB's %{ordering} is missing %{missing} of this show's episodes, so nothing was changed."
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:481
+#: lib/mydia_web/live/activity_live/index.ex:473
 #, elixir-autogen, elixir-format
 msgid "Tag bonus"
-msgstr ""
-
-#: lib/mydia_web/live/plugin_page_live/activity.ex:57
-#, elixir-autogen, elixir-format
-msgid "That change can no longer be undone."
-msgstr ""
-
-#: lib/mydia_web/live/plugin_page_live/activity.ex:28
-#, elixir-autogen, elixir-format
-msgid "That change is no longer listed."
-msgstr ""
-
-#: lib/mydia_web/live/plugin_page_live/activity.ex:54
-#, elixir-autogen, elixir-format
-msgid "That changed since, so it was left as it is."
 msgstr ""
 
 #: lib/mydia_web/live/downloads_live/index.ex:1498
@@ -8970,7 +8562,7 @@ msgstr ""
 msgid "That library is already being imported."
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.ex:597
+#: lib/mydia_web/live/dashboard_live/index.ex:561
 #: lib/mydia_web/live/helpers/media_add_helpers.ex:41
 #: lib/mydia_web/live/media_live/show/franchise_events.ex:90
 #: lib/mydia_web/live/media_live/show/recommendation_events.ex:125
@@ -8978,7 +8570,7 @@ msgstr ""
 msgid "That library is no longer available. Nothing was added."
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.ex:365
+#: lib/mydia_web/live/dashboard_live/index.ex:345
 #: lib/mydia_web/live/discover_live/index.ex:469
 #, elixir-autogen, elixir-format
 msgid "That media type is not supported."
@@ -9044,17 +8636,6 @@ msgstr ""
 msgid "That torrent is no longer in the client"
 msgstr ""
 
-#: lib/mydia_web/live/plugin_page_live/activity.ex:59
-#, elixir-autogen, elixir-format
-msgid "That was already undone."
-msgstr ""
-
-#: lib/mydia_web/live/integrations_live/index.ex:125
-#: lib/mydia_web/live/integrations_live/index.ex:188
-#, elixir-autogen, elixir-format
-msgid "The code expired. Please try again."
-msgstr ""
-
 #: lib/mydia_web/live/downloads_live/detail_drawer.ex:356
 #, elixir-autogen, elixir-format
 msgid "The download and library folders are on different filesystems, so hardlinks are not possible."
@@ -9115,11 +8696,6 @@ msgstr ""
 msgid "There is no movie or TV library to import yet. Add one under Settings, then come back."
 msgstr ""
 
-#: lib/mydia_web/components/plugin_instance_components.ex:191
-#, elixir-autogen, elixir-format
-msgid "These servers still work, but they are declared through %{env} or %{yaml}, which will stop being read for Plex in a future release:"
-msgstr ""
-
 #: lib/mydia_web/live/downloads_live/index.html.heex:750
 #, elixir-autogen, elixir-format
 msgid "This clears %{count} completed download from the queue and removes it from the download client."
@@ -9130,11 +8706,6 @@ msgstr[1] ""
 #: lib/mydia_web/live/downloads_live/index.html.heex:700
 #, elixir-autogen, elixir-format
 msgid "This client's External torrents setting tells Mydia not to adopt it"
-msgstr ""
-
-#: lib/mydia_web/live/integrations_live/index.html.heex:54
-#, elixir-autogen, elixir-format
-msgid "This connection is managed by the third-party plugin %{name}; it will be able to read your watch history and mark items watched in mydia on your behalf."
 msgstr ""
 
 #: lib/mydia_web/live/downloads_live/messages.ex:51
@@ -9180,11 +8751,6 @@ msgstr ""
 #: lib/mydia_web/live/media_live/show/file_events.ex:509
 #, elixir-autogen, elixir-format
 msgid "This file predates library paths, so it cannot be sent to Review. Use Delete with \"keep file on disk\" instead."
-msgstr ""
-
-#: lib/mydia_web/live/plugin_setup_live/modal.ex:75
-#, elixir-autogen, elixir-format
-msgid "This instance no longer exists."
 msgstr ""
 
 #: lib/mydia_web/live/media_live/show/components.ex:844
@@ -9295,8 +8861,8 @@ msgstr ""
 msgid "Title (Z-A)"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:486
-#: lib/mydia_web/live/activity_live/index.ex:487
+#: lib/mydia_web/live/activity_live/index.ex:478
+#: lib/mydia_web/live/activity_live/index.ex:479
 #: lib/mydia_web/live/media_live/show/manual_search_components.ex:245
 #, elixir-autogen, elixir-format
 msgid "Title match"
@@ -9349,7 +8915,7 @@ msgstr ""
 msgid "Torrents in your download clients that Mydia does not manage. They are not tracked and nothing is imported from them."
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:460
+#: lib/mydia_web/live/activity_live/index.ex:452
 #, elixir-autogen, elixir-format
 msgid "Total"
 msgstr ""
@@ -9378,7 +8944,7 @@ msgid "Track upcoming and past media releases"
 msgstr ""
 
 #: lib/mydia_web/components/trailer_components.ex:41
-#: lib/mydia_web/live/components/trending_detail_modal.ex:321
+#: lib/mydia_web/live/components/trending_detail_modal.ex:295
 #: lib/mydia_web/live/media_live/show/overview_components.ex:51
 #, elixir-autogen, elixir-format
 msgid "Trailer"
@@ -9391,36 +8957,36 @@ msgstr ""
 msgid "Trending"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.html.heex:191
-#: lib/mydia_web/live/dashboard_live/index.html.heex:201
-#: lib/mydia_web/live/dashboard_live/index.html.heex:211
+#: lib/mydia_web/live/dashboard_live/index.html.heex:172
+#: lib/mydia_web/live/dashboard_live/index.html.heex:182
+#: lib/mydia_web/live/dashboard_live/index.html.heex:192
 #, elixir-autogen, elixir-format
 msgid "Trending Movies"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.html.heex:245
-#: lib/mydia_web/live/dashboard_live/index.html.heex:255
-#: lib/mydia_web/live/dashboard_live/index.html.heex:265
+#: lib/mydia_web/live/dashboard_live/index.html.heex:226
+#: lib/mydia_web/live/dashboard_live/index.html.heex:236
+#: lib/mydia_web/live/dashboard_live/index.html.heex:246
 #, elixir-autogen, elixir-format
 msgid "Trending TV Shows"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:133
+#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:132
 #, elixir-autogen, elixir-format
 msgid "Trending TV shows"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:160
+#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:156
 #, elixir-autogen, elixir-format
 msgid "Trending TV shows rail"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:132
+#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:131
 #, elixir-autogen, elixir-format
 msgid "Trending movies"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:159
+#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:155
 #, elixir-autogen, elixir-format
 msgid "Trending movies rail"
 msgstr ""
@@ -9491,27 +9057,9 @@ msgid "Unavailable"
 msgstr ""
 
 #: lib/mydia_web/live/admin_duplicates_live/components.ex:389
-#: lib/mydia_web/live/dashboard_live/index.html.heex:163
 #: lib/mydia_web/live/discover_live/index.html.heex:460
-#: lib/mydia_web/live/plugin_page_live/components.ex:93
 #, elixir-autogen, elixir-format
 msgid "Undo"
-msgstr ""
-
-#: lib/mydia_web/live/plugin_page_live/activity.ex:107
-#, elixir-autogen, elixir-format
-msgid "Undo all"
-msgstr ""
-
-#: lib/mydia_web/live/plugin_page_live/components.ex:99
-#, elixir-autogen, elixir-format
-msgid "Undone"
-msgstr ""
-
-#: lib/mydia_web/live/plugin_page_live/activity.ex:40
-#: lib/mydia_web/live/plugin_page_live/activity.ex:51
-#, elixir-autogen, elixir-format
-msgid "Undone."
 msgstr ""
 
 #: lib/mydia_web/live/downloads_live/components.ex:367
@@ -9542,11 +9090,6 @@ msgstr ""
 #: lib/mydia_web/live/collection_live/show.ex:194
 #, elixir-autogen, elixir-format
 msgid "Unpin from sidebar"
-msgstr ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:254
-#, elixir-autogen, elixir-format
-msgid "Unreachable"
 msgstr ""
 
 #: lib/mydia_web/live/downloads_live/issue_list.ex:28
@@ -9594,8 +9137,7 @@ msgstr ""
 msgid "Use DVD ordering"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:288
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:372
+#: lib/mydia_web/live/activity_live/index.ex:280
 #: lib/mydia_web/live/admin_users_live/components.ex:72
 #: lib/mydia_web/live/admin_users_live/components.ex:221
 #: lib/mydia_web/live/admin_users_live/modal_components.ex:12
@@ -9635,8 +9177,8 @@ msgstr ""
 msgid "Video Codec"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.html.heex:221
-#: lib/mydia_web/live/dashboard_live/index.html.heex:275
+#: lib/mydia_web/live/dashboard_live/index.html.heex:202
+#: lib/mydia_web/live/dashboard_live/index.html.heex:256
 #: lib/mydia_web/live/dashboard_live/regional_components.ex:47
 #, elixir-autogen, elixir-format
 msgid "View All"
@@ -9707,11 +9249,6 @@ msgstr ""
 msgid "Visibility"
 msgstr ""
 
-#: lib/mydia_web/live/integrations_live/index.html.heex:92
-#, elixir-autogen, elixir-format
-msgid "Waiting for authorization..."
-msgstr ""
-
 #: lib/mydia_web/live/media_live/show/modals.ex:982
 #, elixir-autogen, elixir-format
 msgid "We couldn't find any releases matching \"%{query}\""
@@ -9737,7 +9274,7 @@ msgstr ""
 msgid "What happened, what did you expect, or what would make Mydia better?"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:163
+#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:159
 #, elixir-autogen, elixir-format
 msgid "What's in cinemas and on your streaming services"
 msgstr ""
@@ -9758,12 +9295,12 @@ msgstr ""
 msgid "Which downloads to show"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:469
+#: lib/mydia_web/live/activity_live/index.ex:461
 #, elixir-autogen, elixir-format
 msgid "Wrong title"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:470
+#: lib/mydia_web/live/activity_live/index.ex:462
 #, elixir-autogen, elixir-format
 msgid "Wrong year"
 msgstr ""
@@ -9837,17 +9374,17 @@ msgstr ""
 msgid "You haven't submitted any requests yet. Start by searching for media to request!"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.html.heex:285
+#: lib/mydia_web/live/dashboard_live/index.html.heex:266
 #, elixir-autogen, elixir-format
 msgid "Your Activity"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.html.heex:363
+#: lib/mydia_web/live/dashboard_live/index.html.heex:344
 #, elixir-autogen, elixir-format
 msgid "Your Home is empty"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:135
+#: lib/mydia_web/live/dashboard_live/edit_home_components.ex:134
 #, elixir-autogen, elixir-format
 msgid "Your activity"
 msgstr ""
@@ -9863,7 +9400,7 @@ msgstr ""
 msgid "Your media library is empty. Start by adding movies or TV shows!"
 msgstr ""
 
-#: lib/mydia_web/live/dashboard_live/index.html.heex:386
+#: lib/mydia_web/live/dashboard_live/index.html.heex:367
 #, elixir-autogen, elixir-format
 msgid "Your media library is empty. Start by adding movies or TV shows."
 msgstr ""
@@ -9889,14 +9426,9 @@ msgstr ""
 msgid "a removed library"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:454
+#: lib/mydia_web/live/activity_live/index.ex:446
 #, elixir-autogen, elixir-format
 msgid "added"
-msgstr ""
-
-#: lib/mydia_web/live/plugin_setup_live/modal.ex:384
-#, elixir-autogen, elixir-format
-msgid "admin"
 msgstr ""
 
 #: lib/mydia_web/live/collection_live/components.ex:272
@@ -9914,7 +9446,7 @@ msgstr ""
 msgid "all conditions (AND)"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:428
+#: lib/mydia_web/live/activity_live/index.ex:420
 #, elixir-autogen, elixir-format
 msgid "all seasons"
 msgstr ""
@@ -10102,7 +9634,7 @@ msgstr ""
 msgid "is one of"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:347
+#: lib/mydia_web/live/activity_live/index.ex:339
 #: lib/mydia_web/live/downloads_live/format.ex:53
 #: lib/mydia_web/relative_time.ex:35
 #, elixir-autogen, elixir-format
@@ -10152,24 +9684,19 @@ msgstr ""
 msgid "no preference"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:429
+#: lib/mydia_web/live/activity_live/index.ex:421
 #, elixir-autogen, elixir-format
 msgid "no seasons"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:434
-#: lib/mydia_web/live/activity_live/index.ex:437
-#: lib/mydia_web/live/activity_live/index.ex:439
-#: lib/mydia_web/live/activity_live/index.ex:444
-#: lib/mydia_web/live/activity_live/index.ex:449
-#: lib/mydia_web/live/activity_live/index.ex:455
+#: lib/mydia_web/live/activity_live/index.ex:426
+#: lib/mydia_web/live/activity_live/index.ex:429
+#: lib/mydia_web/live/activity_live/index.ex:431
+#: lib/mydia_web/live/activity_live/index.ex:436
+#: lib/mydia_web/live/activity_live/index.ex:441
+#: lib/mydia_web/live/activity_live/index.ex:447
 #, elixir-autogen, elixir-format
 msgid "none"
-msgstr ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:236
-#, elixir-autogen, elixir-format
-msgid "on %{instance} (%{plugin})"
 msgstr ""
 
 #: lib/mydia_web/live/collection_live/components.ex:273
@@ -10190,11 +9717,6 @@ msgstr ""
 #: lib/mydia_web/components/feedback_components.ex:37
 #, elixir-autogen, elixir-format
 msgid "or send feedback directly through this form."
-msgstr ""
-
-#: lib/mydia_web/live/plugin_setup_live/modal.ex:310
-#, elixir-autogen, elixir-format
-msgid "private network"
 msgstr ""
 
 #: lib/mydia_web/live/media_live/show/rescan_results.ex:214
@@ -10410,7 +9932,7 @@ msgid "Completed"
 msgstr ""
 
 #: lib/mydia_web/live/calendar_live/index.html.heex:227
-#: lib/mydia_web/status_labels.ex:35
+#: lib/mydia_web/status_labels.ex:34
 #, elixir-autogen, elixir-format
 msgctxt "download"
 msgid "Downloaded"
@@ -10419,14 +9941,14 @@ msgstr ""
 #: lib/mydia_web/live/calendar_live/index.html.heex:223
 #: lib/mydia_web/live/downloads_live/list_view.ex:27
 #: lib/mydia_web/live/media_live/show/formatters.ex:22
-#: lib/mydia_web/status_labels.ex:38
+#: lib/mydia_web/status_labels.ex:37
 #, elixir-autogen, elixir-format
 msgctxt "download"
 msgid "Downloading"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:322
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:323
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:275
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:276
 #: lib/mydia_web/live/downloads_live/list_view.ex:35
 #: lib/mydia_web/live/media_live/show/formatters.ex:27
 #, elixir-autogen, elixir-format
@@ -10459,8 +9981,8 @@ msgstr ""
 #: lib/mydia_web/live/calendar_live/index.html.heex:231
 #: lib/mydia_web/live/downloads_live/list_view.ex:37
 #: lib/mydia_web/live/media_live/show/formatters.ex:29
-#: lib/mydia_web/status_labels.ex:41
-#: lib/mydia_web/status_labels.ex:112
+#: lib/mydia_web/status_labels.ex:40
+#: lib/mydia_web/status_labels.ex:111
 #, elixir-autogen, elixir-format
 msgctxt "download"
 msgid "Missing"
@@ -10505,37 +10027,31 @@ msgctxt "eta"
 msgid "Now"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:188
+#: lib/mydia_web/live/activity_live/index.ex:181
 #, elixir-autogen, elixir-format
 msgctxt "event category"
 msgid "downloads"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:187
+#: lib/mydia_web/live/activity_live/index.ex:180
 #, elixir-autogen, elixir-format
 msgctxt "event category"
 msgid "media"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:191
+#: lib/mydia_web/live/activity_live/index.ex:184
 #, elixir-autogen, elixir-format
 msgctxt "event category"
 msgid "playback"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:192
-#, elixir-autogen, elixir-format
-msgctxt "event category"
-msgid "plugin"
-msgstr ""
-
-#: lib/mydia_web/live/activity_live/index.ex:189
+#: lib/mydia_web/live/activity_live/index.ex:182
 #, elixir-autogen, elixir-format
 msgctxt "event category"
 msgid "search"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:190
+#: lib/mydia_web/live/activity_live/index.ex:183
 #, elixir-autogen, elixir-format
 msgctxt "event category"
 msgid "system"
@@ -10741,13 +10257,13 @@ msgctxt "monitoring"
 msgid "Unmonitored"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:426
+#: lib/mydia_web/live/activity_live/index.ex:418
 #, elixir-autogen, elixir-format
 msgctxt "monitoring"
 msgid "monitored"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:427
+#: lib/mydia_web/live/activity_live/index.ex:419
 #, elixir-autogen, elixir-format
 msgctxt "monitoring"
 msgid "not monitored"
@@ -10921,52 +10437,6 @@ msgctxt "pause time left"
 msgid "<1m"
 msgstr ""
 
-#: lib/mydia_web/components/plugin_instance_components.ex:98
-#: lib/mydia_web/components/plugin_instance_components.ex:296
-#, elixir-autogen, elixir-format
-msgctxt "plugin instance"
-msgid "Active"
-msgstr ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:152
-#: lib/mydia_web/live/admin_plugins_live/components.ex:245
-#, elixir-autogen, elixir-format
-msgctxt "plugin instance"
-msgid "Disable"
-msgstr ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:255
-#, elixir-autogen, elixir-format
-msgctxt "plugin instance"
-msgid "Disabled"
-msgstr ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:153
-#: lib/mydia_web/live/admin_plugins_live/components.ex:246
-#, elixir-autogen, elixir-format
-msgctxt "plugin instance"
-msgid "Enable"
-msgstr ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:99
-#, elixir-autogen, elixir-format
-msgctxt "plugin instance"
-msgid "Inactive"
-msgstr ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:298
-#, elixir-autogen, elixir-format
-msgctxt "plugin instance"
-msgid "Paused"
-msgstr ""
-
-#: lib/mydia_web/components/plugin_instance_components.ex:123
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:183
-#, elixir-autogen, elixir-format
-msgctxt "plugin instance"
-msgid "Test"
-msgstr ""
-
 #: lib/mydia_web/components/grid_density_components.ex:75
 #, elixir-autogen, elixir-format
 msgctxt "poster field"
@@ -10990,21 +10460,21 @@ msgid "Release"
 msgstr ""
 
 #: lib/mydia_web/components/core_components.ex:687
-#: lib/mydia_web/live/components/trending_detail_modal.ex:508
+#: lib/mydia_web/live/components/trending_detail_modal.ex:474
 #, elixir-autogen, elixir-format
 msgctxt "runtime"
 msgid "%{hours}h"
 msgstr ""
 
 #: lib/mydia_web/components/core_components.ex:684
-#: lib/mydia_web/live/components/trending_detail_modal.ex:505
+#: lib/mydia_web/live/components/trending_detail_modal.ex:471
 #, elixir-autogen, elixir-format
 msgctxt "runtime"
 msgid "%{hours}h %{mins}m"
 msgstr ""
 
 #: lib/mydia_web/components/core_components.ex:690
-#: lib/mydia_web/live/components/trending_detail_modal.ex:511
+#: lib/mydia_web/live/components/trending_detail_modal.ex:477
 #, elixir-autogen, elixir-format
 msgctxt "runtime"
 msgid "%{mins}m"
@@ -11022,7 +10492,7 @@ msgctxt "scan results"
 msgid "Clear"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:181
+#: lib/mydia_web/live/activity_live/index.ex:175
 #: lib/mydia_web/live/components/manual_search_modal_component.ex:62
 #: lib/mydia_web/live/discover_live/index.html.heex:30
 #: lib/mydia_web/live/media_live/show/components.ex:78
@@ -11079,13 +10549,13 @@ msgctxt "selection count"
 msgid "selected"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:196
+#: lib/mydia_web/live/activity_live/index.ex:188
 #, elixir-autogen, elixir-format
 msgctxt "severity"
 msgid "error"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:197
+#: lib/mydia_web/live/activity_live/index.ex:189
 #, elixir-autogen, elixir-format
 msgctxt "severity"
 msgid "warning"
@@ -11153,7 +10623,7 @@ msgctxt "subtitle origin"
 msgid "Uploaded"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:464
+#: lib/mydia_web/live/activity_live/index.ex:456
 #, elixir-autogen, elixir-format
 msgctxt "tv"
 msgid "Episode"
@@ -11295,7 +10765,7 @@ msgstr ""
 msgid "%{completed} / %{total} runs"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:149
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:114
 #, elixir-autogen, elixir-format
 msgid "%{count} account"
 msgid_plural "%{count} accounts"
@@ -11476,26 +10946,14 @@ msgstr ""
 msgid "%{env} (%{url}) - No API Key"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:52
-#, elixir-autogen, elixir-format
-msgid "%{failed} of %{total} source could not be loaded: %{error}"
-msgid_plural "%{failed} of %{total} sources could not be loaded: %{error}"
-msgstr[0] ""
-msgstr[1] ""
-
-#: lib/mydia_web/status_labels.ex:176
+#: lib/mydia_web/status_labels.ex:175
 #, elixir-autogen, elixir-format
 msgid "%{healthy}/%{total} healthy"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:168
+#: lib/mydia_web/status_labels.ex:167
 #, elixir-autogen, elixir-format
 msgid "%{healthy}/%{total} healthy, %{unknown} checking"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:147
-#, elixir-autogen, elixir-format
-msgid "%{host} (private network)"
 msgstr ""
 
 #: lib/mydia_web/live/admin_system_live/index.ex:149
@@ -11514,11 +10972,6 @@ msgstr ""
 msgid "%{label} (%{count})"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:233
-#, elixir-autogen, elixir-format
-msgid "%{list} and %{last}"
-msgstr ""
-
 #: lib/mydia_web/live/admin_system_live/index.ex:152
 #, elixir-autogen, elixir-format
 msgid "%{minutes}m %{seconds}s"
@@ -11534,13 +10987,7 @@ msgstr ""
 msgid "%{name} - Items"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/index.ex:374
-#, elixir-autogen, elixir-format
-msgid "%{name} approved and activated."
-msgstr ""
-
 #: lib/mydia_web/live/admin_import_lists_live/index.ex:314
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:154
 #, elixir-autogen, elixir-format
 msgid "%{name} deleted"
 msgstr ""
@@ -11570,29 +11017,9 @@ msgstr ""
 msgid "%{name} is currently assigned to media items."
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:22
-#, elixir-autogen, elixir-format
-msgid "%{name} logs"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/index.ex:370
-#, elixir-autogen, elixir-format
-msgid "%{name} re-approved. Its newly requested capabilities are now granted."
-msgstr ""
-
 #: lib/mydia_web/live/admin_quality_profiles_live/custom_format_section.ex:69
 #, elixir-autogen, elixir-format
 msgid "%{name} score"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:313
-#, elixir-autogen, elixir-format
-msgid "%{name} settings"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/index.ex:223
-#, elixir-autogen, elixir-format
-msgid "%{name} settings saved."
 msgstr ""
 
 #: lib/mydia_web/live/admin_trash_live/components.ex:414
@@ -11615,27 +11042,7 @@ msgstr ""
 msgid "%{size} · Trashed %{age} · Purges %{due}"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/index.ex:311
-#, elixir-autogen, elixir-format
-msgid "%{slug} has no enabled instance to test."
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/index.ex:319
-#, elixir-autogen, elixir-format
-msgid "%{slug} is not running — enable it first."
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:120
-#, elixir-autogen, elixir-format
-msgid "%{summary}: %{message}"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:126
-#, elixir-autogen, elixir-format
-msgid "%{summary}: %{message}..."
-msgstr ""
-
-#: lib/mydia_web/live/activity_live/index.ex:282
+#: lib/mydia_web/live/activity_live/index.ex:274
 #, elixir-autogen, elixir-format
 msgid "%{title}: %{detail}"
 msgstr ""
@@ -11658,16 +11065,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:393
 #, elixir-autogen, elixir-format
 msgid "(base)"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:364
-#, elixir-autogen, elixir-format
-msgid "(installed v%{version})"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:454
-#, elixir-autogen, elixir-format
-msgid "(new)"
 msgstr ""
 
 #: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:383
@@ -11730,42 +11127,42 @@ msgstr ""
 msgid "A redundant copy, removed in favour of a keeper"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:419
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:372
 #, elixir-autogen, elixir-format
 msgid "A user mapping does not name an account on this server. Press Accounts to fix it."
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:349
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:302
 #, elixir-autogen, elixir-format
 msgid "A user mapping has no token"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:413
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:366
 #, elixir-autogen, elixir-format
 msgid "A user mapping has no token of its own, so the sync would have read the server owner's account. Press Accounts and save the mapping again to mint one."
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:347
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:300
 #, elixir-autogen, elixir-format
 msgid "A user mapping is incomplete"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:403
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:356
 #, elixir-autogen, elixir-format
 msgid "A user mapping is missing its account on this server. Press Accounts to fix it."
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:350
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:303
 #, elixir-autogen, elixir-format
 msgid "A user mapping names no account"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:345
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:298
 #, elixir-autogen, elixir-format
 msgid "A user mapping points at the wrong account"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:400
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:353
 #, elixir-autogen, elixir-format
 msgid "A user mapping points at the wrong account. Press Accounts to fix it."
 msgstr ""
@@ -11783,7 +11180,7 @@ msgstr ""
 msgid "API Key from Dashboard → Advanced → API Keys"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:81
+#: lib/mydia_web/admin_nav.ex:80
 #, elixir-autogen, elixir-format
 msgid "API Keys"
 msgstr ""
@@ -11809,7 +11206,7 @@ msgstr ""
 msgid "Access updated"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:169
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:134
 #, elixir-autogen, elixir-format
 msgid "Account mapping needs a database-managed server"
 msgstr ""
@@ -11819,17 +11216,12 @@ msgstr ""
 msgid "Account mapping needs a database-managed server. Servers configured through env or YAML cannot store account links."
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:162
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:127
 #, elixir-autogen, elixir-format
 msgid "Accounts (%{count})"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:157
-#, elixir-autogen, elixir-format
-msgid "Accounts people link to it"
-msgstr ""
-
-#: lib/mydia_web/admin_nav.ex:112
+#: lib/mydia_web/admin_nav.ex:110
 #, elixir-autogen, elixir-format
 msgid "Accounts, roles and sign-in"
 msgstr ""
@@ -11849,11 +11241,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_import_lists_live/components.ex:64
 #, elixir-autogen, elixir-format
 msgid "Active Lists"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:44
-#, elixir-autogen, elixir-format
-msgid "Activity log"
 msgstr ""
 
 #: lib/mydia_web/live/admin_system_live/components.ex:104
@@ -11926,11 +11313,6 @@ msgstr ""
 msgid "Add Subtitle Provider"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:162
-#, elixir-autogen, elixir-format
-msgid "Add a plugin source"
-msgstr ""
-
 #: lib/mydia_web/live/admin_requests_live/components.ex:408
 #, elixir-autogen, elixir-format
 msgid "Add any additional notes..."
@@ -11951,19 +11333,9 @@ msgstr ""
 msgid "Add mapping"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:108
-#, elixir-autogen, elixir-format
-msgid "Add media"
-msgstr ""
-
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:250
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:213
 #, elixir-autogen, elixir-format
 msgid "Add server"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:100
-#, elixir-autogen, elixir-format
-msgid "Add source"
 msgstr ""
 
 #: lib/mydia_web/live/admin_import_lists_live/components.ex:123
@@ -11995,24 +11367,9 @@ msgstr ""
 msgid "Added to library"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:196
-#, elixir-autogen, elixir-format
-msgid "Adding media"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:210
-#, elixir-autogen, elixir-format
-msgid "Adding this source trusts whoever holds the signing key %{fingerprint}. Mydia has not reviewed its plugins. Compare the fingerprint with the one the publisher gives you before you continue."
-msgstr ""
-
 #: lib/mydia_web/live/admin_download_clients_live/connection_fields_components.ex:228
 #, elixir-autogen, elixir-format
 msgid "Address your browser uses to open this client. Leave blank to use host and port."
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:44
-#, elixir-autogen, elixir-format
-msgid "Adds to Mydia"
 msgstr ""
 
 #: lib/mydia_web/live/admin_requests_live/components.ex:333
@@ -12021,7 +11378,7 @@ msgstr ""
 msgid "Admin Notes (Optional)"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:59
+#: lib/mydia_web/admin_nav.ex:58
 #, elixir-autogen, elixir-format
 msgid "Administration"
 msgstr ""
@@ -12063,7 +11420,7 @@ msgstr ""
 msgid "Affected media items:"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:106
+#: lib/mydia_web/status_labels.ex:105
 #, elixir-autogen, elixir-format
 msgid "Air date to be announced"
 msgstr ""
@@ -12073,24 +11430,24 @@ msgstr ""
 msgid "Airing Today (TV)"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:130
+#: lib/mydia_web/status_labels.ex:129
 #, elixir-autogen, elixir-format
 msgid "Airs %{date}"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:127
+#: lib/mydia_web/status_labels.ex:126
 #, elixir-autogen, elixir-format
 msgid "Airs in %{count} day"
 msgid_plural "Airs in %{count} days"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/status_labels.ex:121
+#: lib/mydia_web/status_labels.ex:120
 #, elixir-autogen, elixir-format
 msgid "Airs today"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:124
+#: lib/mydia_web/status_labels.ex:123
 #, elixir-autogen, elixir-format
 msgid "Airs tomorrow"
 msgstr ""
@@ -12110,7 +11467,7 @@ msgstr ""
 msgid "All States"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:186
+#: lib/mydia_web/status_labels.ex:185
 #, elixir-autogen, elixir-format
 msgid "All ages"
 msgstr ""
@@ -12133,11 +11490,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_import_lists_live/index.ex:555
 #, elixir-autogen, elixir-format
 msgid "Already in your library"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:452
-#, elixir-autogen, elixir-format
-msgid "Also:"
 msgstr ""
 
 #: lib/mydia_web/operation_errors.ex:97
@@ -12171,19 +11523,9 @@ msgstr ""
 msgid "Approve"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:128
-#, elixir-autogen, elixir-format
-msgid "Approve %{name}"
-msgstr ""
-
 #: lib/mydia_web/live/admin_requests_live/components.ex:350
 #, elixir-autogen, elixir-format
 msgid "Approve & Add to Library"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:183
-#, elixir-autogen, elixir-format
-msgid "Approve & activate"
 msgstr ""
 
 #: lib/mydia_web/live/admin_requests_live/components.ex:310
@@ -12191,14 +11533,9 @@ msgstr ""
 msgid "Approve Request"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:105
+#: lib/mydia_web/admin_nav.ex:103
 #, elixir-autogen, elixir-format
 msgid "Approve or reject media requests from guests"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:335
-#, elixir-autogen, elixir-format
-msgid "Approve this plugin before editing its settings"
 msgstr ""
 
 #: lib/mydia_web/live/admin_requests_live/components.ex:195
@@ -12221,7 +11558,7 @@ msgstr ""
 msgid "Are you sure you want to delete this indexer?"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:203
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:168
 #, elixir-autogen, elixir-format
 msgid "Are you sure you want to delete this media server?"
 msgstr ""
@@ -12244,11 +11581,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_path_mappings_live/components.ex:157
 #, elixir-autogen, elixir-format
 msgid "As you type, Mydia suggests matching directories on its own filesystem."
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:365
-#, elixir-autogen, elixir-format
-msgid "Ask every time"
 msgstr ""
 
 #: lib/mydia_web/live/admin_media_servers_live/account_mapping_components.ex:145
@@ -12395,7 +11727,7 @@ msgstr ""
 msgid "Avg: %{duration}"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:74
+#: lib/mydia_web/admin_nav.ex:73
 #: lib/mydia_web/live/jobs_live/index.ex:21
 #, elixir-autogen, elixir-format
 msgid "Background Jobs"
@@ -12462,11 +11794,6 @@ msgstr ""
 msgid "Block this release forever?"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:47
-#, elixir-autogen, elixir-format
-msgid "Both also sync watched status in both directions, mapped separately for each account on the server so nobody inherits anyone else's history."
-msgstr ""
-
 #: lib/mydia_web/live/admin_quality_profiles_live/components.ex:160
 #, elixir-autogen, elixir-format
 msgid "Browse Presets"
@@ -12475,11 +11802,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_quality_profiles_live/presets_components.ex:17
 #, elixir-autogen, elixir-format
 msgid "Browse Quality Profile Presets"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:106
-#, elixir-autogen, elixir-format
-msgid "Browse store"
 msgstr ""
 
 #: lib/mydia_web/live/admin_custom_formats_live/components.ex:39
@@ -12513,30 +11835,9 @@ msgstr ""
 msgid "Built-in value"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/components.ex:384
-#: lib/mydia_web/live/admin_plugins_live/components.ex:486
-#, elixir-autogen, elixir-format
-msgid "Bundled"
-msgstr ""
-
 #: lib/mydia_web/live/admin_quality_profiles_live/profile_form_tabs.ex:114
 #, elixir-autogen, elixir-format
 msgid "Camcorder and pre-release captures. When a film is still in cinemas these are often the only releases that exist, so without this list Mydia will download one rather than wait for a proper release."
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:43
-#, elixir-autogen, elixir-format
-msgid "Can change"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:157
-#, elixir-autogen, elixir-format
-msgid "Can contact: %{hosts}"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:42
-#, elixir-autogen, elixir-format
-msgid "Can see"
 msgstr ""
 
 #: lib/mydia_web/live/jobs_live/components.ex:200
@@ -12584,7 +11885,7 @@ msgstr ""
 msgid "Cannot delete runtime-configured indexers"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:321
+#: lib/mydia_web/live/admin_media_servers_live/index.ex:193
 #, elixir-autogen, elixir-format
 msgid "Cannot delete runtime-configured media server. This server is configured via environment variables and is read-only in the UI."
 msgstr ""
@@ -12614,7 +11915,7 @@ msgstr ""
 msgid "Cannot edit runtime-configured download client. This client is configured via environment variables and is read-only in the UI."
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:244
+#: lib/mydia_web/live/admin_media_servers_live/index.ex:116
 #, elixir-autogen, elixir-format
 msgid "Cannot edit runtime-configured media server. This server is configured via environment variables and is read-only in the UI."
 msgstr ""
@@ -12634,11 +11935,6 @@ msgstr ""
 msgid "Cartoon series"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:174
-#, elixir-autogen, elixir-format
-msgid "Catalog URL"
-msgstr ""
-
 #: lib/mydia_web/live/admin_download_clients_live/category_routing_components.ex:72
 #: lib/mydia_web/live/admin_users_live/modal_components.ex:308
 #, elixir-autogen, elixir-format
@@ -12655,7 +11951,7 @@ msgstr ""
 msgid "Category Subfolders"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:89
+#: lib/mydia_web/live/activity_live/event_text.ex:87
 #, elixir-autogen, elixir-format
 msgid "Category override"
 msgstr ""
@@ -12675,19 +11971,9 @@ msgstr ""
 msgid "Check for updates"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:179
-#, elixir-autogen, elixir-format
-msgid "Check source"
-msgstr ""
-
 #: lib/mydia_web/live/admin_duplicates_live/misfiled_component.ex:258
 #, elixir-autogen, elixir-format
 msgid "Check the item's match before sending anything."
-msgstr ""
-
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:137
-#, elixir-autogen, elixir-format
-msgid "Checking connection..."
 msgstr ""
 
 #: lib/mydia_web/live/admin_users_live/index.ex:405
@@ -12730,7 +12016,7 @@ msgstr ""
 msgid "Click to select and copy"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:67
+#: lib/mydia_web/admin_nav.ex:66
 #, elixir-autogen, elixir-format
 msgid "Clients"
 msgstr ""
@@ -12762,7 +12048,7 @@ msgstr ""
 msgid "Config file"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:58
+#: lib/mydia_web/admin_nav.ex:57
 #: lib/mydia_web/live/admin_system_live/components.ex:155
 #, elixir-autogen, elixir-format
 msgid "Configuration"
@@ -12793,7 +12079,7 @@ msgstr ""
 msgid "Configuration - Library Paths"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:28
+#: lib/mydia_web/live/admin_media_servers_live/index.ex:23
 #, elixir-autogen, elixir-format
 msgid "Configuration - Media Servers"
 msgstr ""
@@ -12801,11 +12087,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_path_mappings_live/index.ex:13
 #, elixir-autogen, elixir-format
 msgid "Configuration - Path Mappings"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/index.ex:48
-#, elixir-autogen, elixir-format
-msgid "Configuration - Plugins"
 msgstr ""
 
 #: lib/mydia_web/live/admin_quality_profiles_live/index.ex:15
@@ -12875,11 +12156,6 @@ msgstr ""
 msgid "Configured"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/components.ex:338
-#, elixir-autogen, elixir-format
-msgid "Configured per server on Media servers"
-msgstr ""
-
 #: lib/mydia_web/components/admin_list_components.ex:174
 #, elixir-autogen, elixir-format
 msgid "Configured via environment variables (read-only)"
@@ -12895,12 +12171,12 @@ msgstr ""
 msgid "Connect a Jellyfin server"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:56
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:43
 #, elixir-autogen, elixir-format
 msgid "Connect a server"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:44
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:31
 #, elixir-autogen, elixir-format
 msgid "Connect a server, or add one from the Add server menu, and Mydia refreshes its library as soon as an import finishes, so new episodes show up without waiting for the server's next scheduled scan."
 msgstr ""
@@ -12928,13 +12204,13 @@ msgstr ""
 msgid "Connection failed: %{error}"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:381
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:456
+#: lib/mydia_web/live/admin_media_servers_live/index.ex:253
+#: lib/mydia_web/live/admin_media_servers_live/index.ex:328
 #, elixir-autogen, elixir-format
 msgid "Connection failed: %{reason}"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:441
+#: lib/mydia_web/live/admin_media_servers_live/index.ex:313
 #, elixir-autogen, elixir-format
 msgid "Connection successful!"
 msgstr ""
@@ -12955,7 +12231,7 @@ msgstr ""
 msgid "Connection successful! Version: %{version}"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:367
+#: lib/mydia_web/live/admin_media_servers_live/index.ex:239
 #, elixir-autogen, elixir-format
 msgid "Connection to %{name} successful!"
 msgstr ""
@@ -12985,11 +12261,6 @@ msgstr ""
 msgid "Copy key"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/index.ex:133
-#, elixir-autogen, elixir-format
-msgid "Could not activate: %{reason}"
-msgstr ""
-
 #: lib/mydia_web/live/admin_api_keys_live/index.ex:132
 #, elixir-autogen, elixir-format
 msgid "Could not create the key"
@@ -13005,12 +12276,12 @@ msgstr ""
 msgid "Could not reach the metadata service, so the request was not approved. Please try again."
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:337
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:290
 #, elixir-autogen, elixir-format
 msgid "Could not reach the server to link users"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:394
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:347
 #, elixir-autogen, elixir-format
 msgid "Could not reach the server to link users. This retries on the next run."
 msgstr ""
@@ -13030,23 +12301,17 @@ msgstr ""
 msgid "Could not restore that file: %{reason}"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:538
+#: lib/mydia_web/live/admin_media_servers_live/index.ex:410
 #, elixir-autogen, elixir-format
 msgid "Could not save account links for %{name}."
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:522
+#: lib/mydia_web/live/admin_media_servers_live/index.ex:394
 #, elixir-autogen, elixir-format
 msgid "Could not save account links for %{name}: %{reason}. The mapping was left unchanged."
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/index.ex:202
-#: lib/mydia_web/live/admin_plugins_live/index.ex:207
-#, elixir-autogen, elixir-format
-msgid "Could not save permissions."
-msgstr ""
-
-#: lib/mydia_web/live/user_auth.ex:390
+#: lib/mydia_web/live/user_auth.ex:389
 #, elixir-autogen, elixir-format
 msgid "Could not save your theme"
 msgstr ""
@@ -13122,7 +12387,7 @@ msgstr ""
 msgid "Credentials"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:66
+#: lib/mydia_web/admin_nav.ex:65
 #: lib/mydia_web/live/admin_custom_formats_live/index.ex:21
 #: lib/mydia_web/live/admin_quality_profiles_live/custom_format_section.ex:40
 #, elixir-autogen, elixir-format
@@ -13164,21 +12429,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_download_clients_live/connection_fields_components.ex:13
 #, elixir-autogen, elixir-format
 msgid "Debrid Service"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:279
-#, elixir-autogen, elixir-format
-msgid "Debug+"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:127
-#, elixir-autogen, elixir-format
-msgid "Declared"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:175
-#, elixir-autogen, elixir-format
-msgid "Decline"
 msgstr ""
 
 #: lib/mydia_web/live/admin_quality_profiles_live/components.ex:18
@@ -13280,7 +12530,7 @@ msgstr[1] ""
 msgid "Deleted %{name} permanently."
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:109
+#: lib/mydia_web/admin_nav.ex:107
 #, elixir-autogen, elixir-format
 msgid "Deleted files waiting to be purged"
 msgstr ""
@@ -13314,7 +12564,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_download_clients_live/built_in_components.ex:214
 #: lib/mydia_web/live/admin_download_clients_live/components.ex:90
 #: lib/mydia_web/live/admin_indexers_live/components.ex:117
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:130
 #: lib/mydia_web/live/admin_settings_live/components.ex:193
 #: lib/mydia_web/live/admin_subtitle_providers_live/components.ex:62
 #, elixir-autogen, elixir-format
@@ -13402,26 +12651,26 @@ msgstr ""
 msgid "Download started"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:78
+#: lib/mydia_web/status_labels.ex:77
 #, elixir-autogen, elixir-format
 msgid "Downloaded (%{count} file • %{quality})"
 msgid_plural "Downloaded (%{count} files • %{quality})"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/status_labels.ex:75
+#: lib/mydia_web/status_labels.ex:74
 #, elixir-autogen, elixir-format
 msgid "Downloaded (%{count} file)"
 msgid_plural "Downloaded (%{count} files)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/status_labels.ex:96
+#: lib/mydia_web/status_labels.ex:95
 #, elixir-autogen, elixir-format
 msgid "Downloading (%{count} active)"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:99
+#: lib/mydia_web/status_labels.ex:98
 #, elixir-autogen, elixir-format
 msgid "Downloading (%{percent}%)"
 msgstr ""
@@ -13451,7 +12700,7 @@ msgstr ""
 msgid "Duplicate pruned"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:76
+#: lib/mydia_web/admin_nav.ex:75
 #, elixir-autogen, elixir-format
 msgid "Duplicates"
 msgstr ""
@@ -13490,11 +12739,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_system_live/components.ex:34
 #, elixir-autogen, elixir-format
 msgid "Each one is holding its replacement and the copy it was meant to replace, so that disk space stays spoken for until the upgrade finishes. This happens when the finalize step never ran or failed after import. Look for failed %{worker} jobs."
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:72
-#, elixir-autogen, elixir-format
-msgid "Each plugin runs with only the capabilities you approve."
 msgstr ""
 
 #: lib/mydia_web/live/admin_custom_formats_live/components.ex:101
@@ -13545,11 +12789,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_users_live/modal_components.ex:121
 #, elixir-autogen, elixir-format
 msgid "Edit User Role"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:109
-#, elixir-autogen, elixir-format
-msgid "Edit collections"
 msgstr ""
 
 #: lib/mydia_web/live/admin_users_live/components.ex:92
@@ -13603,11 +12842,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_import_lists_live/modal_components.ex:199
 #, elixir-autogen, elixir-format
 msgid "Enable automatic syncing"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:176
-#, elixir-autogen, elixir-format
-msgid "Enable this plugin to send it a test event."
 msgstr ""
 
 #: lib/mydia_web/live/admin_media_servers_live/media_server_modal_components.ex:150
@@ -13668,12 +12902,7 @@ msgstr ""
 msgid "Episodes:"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:282
-#, elixir-autogen, elixir-format
-msgid "Error+"
-msgstr ""
-
-#: lib/mydia_web/live/activity_live/event_text.ex:76
+#: lib/mydia_web/live/activity_live/event_text.ex:74
 #, elixir-autogen, elixir-format
 msgid "Event occurred"
 msgstr ""
@@ -13716,17 +12945,12 @@ msgstr ""
 msgid "Every item always keeps at least one file."
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:341
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:294
 #, elixir-autogen, elixir-format
 msgid "Every mapping is paused"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:107
-#, elixir-autogen, elixir-format
-msgid "Every outbound request this plugin made, gated against its %{capability} allowlist."
-msgstr ""
-
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:373
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:326
 #, elixir-autogen, elixir-format
 msgid "Every user mapping on this server was paused, so there was nobody to sync. Press Accounts to review them."
 msgstr ""
@@ -13941,7 +13165,7 @@ msgstr ""
 msgid "Failed to start sync: %{reason}"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:415
+#: lib/mydia_web/live/admin_media_servers_live/index.ex:287
 #, elixir-autogen, elixir-format
 msgid "Failed to start watched sync for %{name}"
 msgstr ""
@@ -13995,11 +13219,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_release_blacklist_live/components.ex:33
 #, elixir-autogen, elixir-format
 msgid "Failure reason"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:107
-#, elixir-autogen, elixir-format
-msgid "Favorite items"
 msgstr ""
 
 #: lib/mydia_web/live/admin_import_lists_live/labels.ex:37
@@ -14095,11 +13314,6 @@ msgstr ""
 msgid "Filters out NZB results posted within this many minutes. Useful for letting indexers complete article propagation. Leave blank to disable."
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:165
-#, elixir-autogen, elixir-format
-msgid "Fires a synthetic event so you can confirm the plugin works without waiting for real media. Watch the Activity tab for the resulting log lines."
-msgstr ""
-
 #: lib/mydia_web/live/admin_indexers_live/index.ex:331
 #, elixir-autogen, elixir-format
 msgid "Fix the highlighted errors before testing the connection"
@@ -14160,12 +13374,6 @@ msgstr ""
 msgid "Grab delayed"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:252
-#, elixir-autogen, elixir-format
-msgid "Granted capabilities"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:373
 #: lib/mydia_web/live/admin_users_live/components.ex:223
 #: lib/mydia_web/live/admin_users_live/modal_components.ex:10
 #, elixir-autogen, elixir-format
@@ -14325,31 +13533,6 @@ msgstr ""
 msgid "Indexer saved successfully"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:280
-#, elixir-autogen, elixir-format
-msgid "Info+"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:415
-#, elixir-autogen, elixir-format
-msgid "Install"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:414
-#, elixir-autogen, elixir-format
-msgid "Install store version"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:384
-#, elixir-autogen, elixir-format
-msgid "Installed"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:376
-#, elixir-autogen, elixir-format
-msgid "Installed from %{source}"
-msgstr ""
-
 #: lib/mydia_web/live/collection_live/rule_labels.ex:67
 #, elixir-autogen, elixir-format
 msgid "Invalid JSON"
@@ -14381,11 +13564,6 @@ msgstr ""
 msgid "Invalid value for %{key}"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:134
-#, elixir-autogen, elixir-format
-msgid "It can't run until you approve. Approval is all-or-nothing."
-msgstr ""
-
 #: lib/mydia_web/live/admin_duplicates_live/components.ex:44
 #, elixir-autogen, elixir-format
 msgid "Items holding more than one file, where every copy is proven to be the same content."
@@ -14401,14 +13579,9 @@ msgstr ""
 msgid "Items will be marked as \"pending\" and you can add them manually."
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:108
+#: lib/mydia_web/admin_nav.ex:106
 #, elixir-autogen, elixir-format
 msgid "Items with more than one file to review"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:163
-#, elixir-autogen, elixir-format
-msgid "Its own page"
 msgstr ""
 
 #: lib/mydia_web/live/admin_media_servers_live/account_mapping_components.ex:136
@@ -14477,11 +13650,6 @@ msgstr ""
 msgid "Keeping all"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:113
-#, elixir-autogen, elixir-format
-msgid "Key"
-msgstr ""
-
 #: lib/mydia_web/live/admin_api_keys_live/index.ex:62
 #, elixir-autogen, elixir-format
 msgid "Key copied to clipboard"
@@ -14502,7 +13670,7 @@ msgstr ""
 msgid "Keys for the Library API at %{path}, sent as the %{header} header. Each key acts as you."
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:113
+#: lib/mydia_web/admin_nav.ex:111
 #, elixir-autogen, elixir-format
 msgid "Keys for the library API and automation"
 msgstr ""
@@ -14517,12 +13685,12 @@ msgstr ""
 msgid "Last scan: %{time}"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:122
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:87
 #, elixir-autogen, elixir-format
 msgid "Last synced %{time}"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:205
+#: lib/mydia_web/status_labels.ex:196
 #, elixir-autogen, elixir-format
 msgid "Latest on %{service}"
 msgstr ""
@@ -14535,11 +13703,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_download_clients_live/seedbox_components.ex:105
 #, elixir-autogen, elixir-format
 msgid "Leave blank unless SFTP is chrooted differently from the torrent client"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:55
-#, elixir-autogen, elixir-format
-msgid "Less"
 msgstr ""
 
 #: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:150
@@ -14573,14 +13736,9 @@ msgstr ""
 msgid "Library access for %{user}"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:94
+#: lib/mydia_web/admin_nav.ex:92
 #, elixir-autogen, elixir-format
 msgid "Library folders for movies and TV"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:97
-#, elixir-autogen, elixir-format
-msgid "Library items"
 msgstr ""
 
 #: lib/mydia_web/live/admin_library_paths_live/index.ex:326
@@ -14620,12 +13778,12 @@ msgid_plural "Linked %{count} accounts on %{name}. Watched sync queued."
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:333
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:286
 #, elixir-autogen, elixir-format
 msgid "Linking accounts to Mydia users"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:379
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:332
 #, elixir-autogen, elixir-format
 msgid "Linking this server's accounts to Mydia users. Sync runs again once that finishes."
 msgstr ""
@@ -14675,11 +13833,6 @@ msgstr ""
 msgid "Location"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/components.ex:267
-#, elixir-autogen, elixir-format
-msgid "Logs"
-msgstr ""
-
 #: lib/mydia_web/live/admin_download_clients_live/download_client_modal_components.ex:80
 #, elixir-autogen, elixir-format
 msgid "Low"
@@ -14721,12 +13874,7 @@ msgstr ""
 msgid "Mark flagged"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:106
-#, elixir-autogen, elixir-format
-msgid "Mark items watched"
-msgstr ""
-
-#: lib/mydia_web/live/activity_live/event_text.ex:71
+#: lib/mydia_web/live/activity_live/event_text.ex:69
 #, elixir-autogen, elixir-format
 msgid "Marked unwatched"
 msgstr ""
@@ -14763,7 +13911,7 @@ msgstr ""
 msgid "Maximum age rating"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:72
+#: lib/mydia_web/admin_nav.ex:71
 #, elixir-autogen, elixir-format
 msgid "Media Servers"
 msgstr ""
@@ -14774,22 +13922,17 @@ msgstr ""
 msgid "Media Type"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:95
-#, elixir-autogen, elixir-format
-msgid "Media items"
-msgstr ""
-
 #: lib/mydia_web/live/admin_library_paths_live/index.ex:308
 #, elixir-autogen, elixir-format
 msgid "Media reclassification started..."
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:330
+#: lib/mydia_web/live/admin_media_servers_live/index.ex:202
 #, elixir-autogen, elixir-format
 msgid "Media server deleted successfully"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:304
+#: lib/mydia_web/live/admin_media_servers_live/index.ex:176
 #, elixir-autogen, elixir-format
 msgid "Media server saved successfully"
 msgstr ""
@@ -14807,11 +13950,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_library_paths_live/components.ex:111
 #, elixir-autogen, elixir-format
 msgid "Metadata source"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:117
-#, elixir-autogen, elixir-format
-msgid "Method"
 msgstr ""
 
 #: lib/mydia_web/live/admin_indexers_live/modal_components.ex:185
@@ -14917,16 +14055,6 @@ msgstr ""
 msgid "Music"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:261
-#, elixir-autogen, elixir-format
-msgid "Mydia plugin index"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:487
-#, elixir-autogen, elixir-format
-msgid "Mydia store"
-msgstr ""
-
 #: lib/mydia_web/live/admin_duplicates_live/review_components.ex:298
 #, elixir-autogen, elixir-format
 msgid "Names disagree"
@@ -14935,16 +14063,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_duplicates_live/review_components.ex:39
 #, elixir-autogen, elixir-format
 msgid "Needs Attention"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:100
-#, elixir-autogen, elixir-format
-msgid "Network"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:105
-#, elixir-autogen, elixir-format
-msgid "Network requests"
 msgstr ""
 
 #: lib/mydia_web/live/admin_quality_profiles_live/profile_form_tabs.ex:106
@@ -14977,7 +14095,7 @@ msgstr ""
 msgid "New items will be automatically added to your library when synced."
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:87
+#: lib/mydia_web/live/activity_live/event_text.ex:85
 #, elixir-autogen, elixir-format
 msgid "New season monitoring"
 msgstr ""
@@ -15002,7 +14120,7 @@ msgstr ""
 msgid "No API keys yet. Create one to use the Library API."
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:342
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:295
 #, elixir-autogen, elixir-format
 msgid "No API token configured"
 msgstr ""
@@ -15013,7 +14131,7 @@ msgstr ""
 msgid "No Approved requests found."
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:369
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:322
 #, elixir-autogen, elixir-format
 msgid "No Mydia users are mapped to accounts on this server. Press Accounts to map them."
 msgstr ""
@@ -15032,16 +14150,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_media_servers_live/messages.ex:34
 #, elixir-autogen, elixir-format
 msgid "No accounts are linked to %{name}."
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:70
-#, elixir-autogen, elixir-format
-msgid "No activity yet — add media or use Run test to confirm it works."
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:259
-#, elixir-autogen, elixir-format
-msgid "No capabilities granted."
 msgstr ""
 
 #: lib/mydia_web/live/admin_system_live/components.ex:182
@@ -15094,11 +14202,6 @@ msgstr ""
 msgid "No indexers found"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/components.ex:183
-#, elixir-autogen, elixir-format
-msgid "No instances configured yet."
-msgstr ""
-
 #: lib/mydia_web/live/admin_duplicates_live/components.ex:66
 #, elixir-autogen, elixir-format
 msgid "No item holds more than one file. There are no duplicates to review."
@@ -15134,7 +14237,7 @@ msgstr ""
 msgid "No maximum"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:42
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:29
 #, elixir-autogen, elixir-format
 msgid "No media servers connected"
 msgstr ""
@@ -15170,21 +14273,6 @@ msgstr ""
 msgid "No pending requests at this time. Great job keeping up!"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:79
-#, elixir-autogen, elixir-format
-msgid "No plugin servers."
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:154
-#, elixir-autogen, elixir-format
-msgid "No plugin sources."
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:81
-#, elixir-autogen, elixir-format
-msgid "No plugins installed yet. Browse the store to add one."
-msgstr ""
-
 #: lib/mydia_web/live/admin_settings_live/language_components.ex:117
 #, elixir-autogen, elixir-format
 msgid "No preference"
@@ -15203,11 +14291,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_quality_profiles_live/components.ex:44
 #, elixir-autogen, elixir-format
 msgid "No quality profiles configured yet. Create one to get started."
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:128
-#, elixir-autogen, elixir-format
-msgid "No recorded requests."
 msgstr ""
 
 #: lib/mydia_web/live/admin_release_blacklist_live/components.ex:124
@@ -15251,7 +14334,7 @@ msgstr ""
 msgid "No users found"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:332
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:285
 #, elixir-autogen, elixir-format
 msgid "No users linked yet"
 msgstr ""
@@ -15286,11 +14369,6 @@ msgstr ""
 msgid "Not modified"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:364
-#, elixir-autogen, elixir-format
-msgid "Nothing"
-msgstr ""
-
 #: lib/mydia_web/live/admin_duplicates_live/components.ex:68
 #, elixir-autogen, elixir-format
 msgid "Nothing can be trashed safely right now. Every item below needs attention first."
@@ -15316,12 +14394,12 @@ msgstr ""
 msgid "Nothing needs attention."
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:334
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:287
 #, elixir-autogen, elixir-format
 msgid "Nothing new to link"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:389
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:342
 #, elixir-autogen, elixir-format
 msgid "Nothing new was linked. Either no account matched a Mydia username, or the ones that did are already mapped. Press Accounts to check."
 msgstr ""
@@ -15372,11 +14450,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:100
 #, elixir-autogen, elixir-format
 msgid "Off (manual only)"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:120
-#, elixir-autogen, elixir-format
-msgid "Official"
 msgstr ""
 
 #: lib/mydia_web/live/admin_import_lists_live/modal_components.ex:16
@@ -15436,14 +14509,9 @@ msgstr ""
 msgid "Options"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:84
+#: lib/mydia_web/live/activity_live/event_text.ex:82
 #, elixir-autogen, elixir-format
 msgid "Original Title"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:122
-#, elixir-autogen, elixir-format
-msgid "Outcome"
 msgstr ""
 
 #: lib/mydia_web/live/admin_release_blacklist_live/components.ex:139
@@ -15486,7 +14554,7 @@ msgstr ""
 msgid "Paste a release title"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:70
+#: lib/mydia_web/admin_nav.ex:69
 #, elixir-autogen, elixir-format
 msgid "Path Mappings"
 msgstr ""
@@ -15526,27 +14594,22 @@ msgstr ""
 msgid "Permanently delete this file? This cannot be undone."
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/index.ex:200
-#, elixir-autogen, elixir-format
-msgid "Permissions saved."
-msgstr ""
-
-#: lib/mydia_web/live/activity_live/event_text.ex:70
+#: lib/mydia_web/live/activity_live/event_text.ex:68
 #, elixir-autogen, elixir-format
 msgid "Playback finished"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:69
+#: lib/mydia_web/live/activity_live/event_text.ex:67
 #, elixir-autogen, elixir-format
 msgid "Playback paused"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:68
+#: lib/mydia_web/live/activity_live/event_text.ex:66
 #, elixir-autogen, elixir-format
 msgid "Playback progressed"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:67
+#: lib/mydia_web/live/activity_live/event_text.ex:65
 #, elixir-autogen, elixir-format
 msgid "Playback started"
 msgstr ""
@@ -15573,39 +14636,9 @@ msgstr ""
 msgid "Please provide a reason for rejecting this request."
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:103
+#: lib/mydia_web/admin_nav.ex:101
 #, elixir-autogen, elixir-format
 msgid "Plex and Jellyfin refresh and watched-status sync"
-msgstr ""
-
-#: lib/mydia_web/live/activity_live/event_text.ex:65
-#, elixir-autogen, elixir-format
-msgid "Plugin request"
-msgstr ""
-
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:64
-#, elixir-autogen, elixir-format
-msgid "Plugin servers"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:91
-#, elixir-autogen, elixir-format
-msgid "Plugin sources"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:37
-#, elixir-autogen, elixir-format
-msgid "Plugin store"
-msgstr ""
-
-#: lib/mydia_web/live/activity_live/event_text.ex:66
-#, elixir-autogen, elixir-format
-msgid "Plugin update available"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:203
-#, elixir-autogen, elixir-format
-msgid "Plugins listed"
 msgstr ""
 
 #: lib/mydia_web/live/admin_settings_live/labels.ex:33
@@ -15676,11 +14709,6 @@ msgstr ""
 msgid "Preview Organization"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:83
-#, elixir-autogen, elixir-format
-msgid "Preview failed: %{reason}"
-msgstr ""
-
 #: lib/mydia_web/live/admin_library_paths_live/index.ex:272
 #, elixir-autogen, elixir-format
 msgid "Preview: %{moved} of %{count} file would be moved to category folders"
@@ -15721,7 +14749,7 @@ msgstr ""
 msgid "Profile imported successfully from URL"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:89
+#: lib/mydia_web/admin_nav.ex:87
 #, elixir-autogen, elixir-format
 msgid "Profiles that decide which releases get grabbed and upgraded"
 msgstr ""
@@ -15806,16 +14834,6 @@ msgstr ""
 msgid "Quick Add"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:183
-#, elixir-autogen, elixir-format
-msgid "Re-approve"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:127
-#, elixir-autogen, elixir-format
-msgid "Re-approve %{name}"
-msgstr ""
-
 #: lib/mydia_web/live/admin_library_paths_live/components.ex:209
 #, elixir-autogen, elixir-format
 msgid "Re-classify All"
@@ -15840,11 +14858,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_trash_live/components.ex:54
 #, elixir-autogen, elixir-format
 msgid "Reading the trash directory..."
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:374
-#, elixir-autogen, elixir-format
-msgid "Readonly"
 msgstr ""
 
 #: lib/mydia_web/live/admin_release_blacklist_live/components.ex:85
@@ -15914,7 +14927,7 @@ msgstr ""
 msgid "Rejection Reason"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:75
+#: lib/mydia_web/admin_nav.ex:74
 #: lib/mydia_web/live/admin_release_blacklist_live/index.ex:26
 #, elixir-autogen, elixir-format
 msgid "Release Blacklist"
@@ -15935,7 +14948,7 @@ msgstr ""
 msgid "Releases are submitted to your chosen provider and downloaded on their infrastructure. Your IP never participates in the swarm."
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:107
+#: lib/mydia_web/admin_nav.ex:105
 #, elixir-autogen, elixir-format
 msgid "Releases blocked from future searches"
 msgstr ""
@@ -15960,18 +14973,6 @@ msgstr ""
 msgid "Remote seedbox (pull over SFTP)"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/components.ex:294
-#, elixir-autogen, elixir-format
-msgid "Remove %{name}? This also deletes its settings, approvals and suggestions, plus %{count} configured server."
-msgid_plural "Remove %{name}? This also deletes its settings, approvals and suggestions, plus %{count} configured servers."
-msgstr[0] ""
-msgstr[1] ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:302
-#, elixir-autogen, elixir-format
-msgid "Remove %{name}? This also deletes its settings, approvals and suggestions."
-msgstr ""
-
 #: lib/mydia_web/live/admin_download_clients_live/download_client_modal_components.ex:345
 #, elixir-autogen, elixir-format
 msgid "Remove After Import"
@@ -15992,20 +14993,10 @@ msgstr ""
 msgid "Remove this release from the blacklist?"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:148
-#, elixir-autogen, elixir-format
-msgid "Remove this source? Plugins installed from it keep running but stop receiving updates."
-msgstr ""
-
 #: lib/mydia_web/live/admin_settings_live/index.ex:351
 #: lib/mydia_web/live/admin_settings_live/index.ex:367
 #, elixir-autogen, elixir-format
 msgid "Removed %{key}"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/index.ex:157
-#, elixir-autogen, elixir-format
-msgid "Removed %{slug}."
 msgstr ""
 
 #: lib/mydia_web/live/activity_live/event_text.ex:25
@@ -16045,11 +15036,6 @@ msgstr ""
 msgid "Reorganizing..."
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/components.ex:409
-#, elixir-autogen, elixir-format
-msgid "Replace"
-msgstr ""
-
 #: lib/mydia_web/live/admin_requests_live/index.ex:269
 #, elixir-autogen, elixir-format
 msgid "Request approved! %{title} has been added to the library."
@@ -16058,11 +15044,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_requests_live/index.ex:193
 #, elixir-autogen, elixir-format
 msgid "Request rejected successfully."
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:265
-#, elixir-autogen, elixir-format
-msgid "Requested but not granted"
 msgstr ""
 
 #: lib/mydia_web/live/admin_quality_profiles_live/standards_tab.ex:426
@@ -16160,16 +15141,6 @@ msgstr ""
 msgid "Returned to review"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/components.ex:233
-#, elixir-autogen, elixir-format
-msgid "Review & approve"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:232
-#, elixir-autogen, elixir-format
-msgid "Review & re-approve"
-msgstr ""
-
 #: lib/mydia_web/live/admin_api_keys_live/components.ex:243
 #, elixir-autogen, elixir-format
 msgid "Revoke '%{name}'?"
@@ -16190,7 +15161,7 @@ msgstr ""
 msgid "Rules must be a map or JSON string"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:91
+#: lib/mydia_web/admin_nav.ex:89
 #, elixir-autogen, elixir-format
 msgid "Rules that score releases"
 msgstr ""
@@ -16200,12 +15171,7 @@ msgstr ""
 msgid "Run it now, outside its schedule"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:161
-#, elixir-autogen, elixir-format
-msgid "Run test"
-msgstr ""
-
-#: lib/mydia_web/admin_nav.ex:111
+#: lib/mydia_web/admin_nav.ex:109
 #, elixir-autogen, elixir-format
 msgid "Runtime server settings"
 msgstr ""
@@ -16265,16 +15231,6 @@ msgstr ""
 msgid "Save Provider"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:399
-#, elixir-autogen, elixir-format
-msgid "Save permissions"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:353
-#, elixir-autogen, elixir-format
-msgid "Save settings"
-msgstr ""
-
 #: lib/mydia_web/live/admin_users_live/modal_components.ex:368
 #, elixir-autogen, elixir-format
 msgid "Save the password below - it won't be shown again."
@@ -16321,7 +15277,7 @@ msgstr ""
 msgid "Scheduled Jobs"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:106
+#: lib/mydia_web/admin_nav.ex:104
 #, elixir-autogen, elixir-format
 msgid "Scheduled jobs and execution history"
 msgstr ""
@@ -16361,11 +15317,6 @@ msgstr ""
 msgid "Search completed"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:49
-#, elixir-autogen, elixir-format
-msgid "Search messages…"
-msgstr ""
-
 #: lib/mydia_web/live/activity_live/event_text.ex:56
 #, elixir-autogen, elixir-format
 msgid "Search started"
@@ -16374,11 +15325,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_users_live/components.ex:49
 #, elixir-autogen, elixir-format
 msgid "Search users"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:154
-#, elixir-autogen, elixir-format
-msgid "Search your library as the person using it"
 msgstr ""
 
 #: lib/mydia_web/live/admin_download_clients_live/components.ex:84
@@ -16472,17 +15418,12 @@ msgstr ""
 msgid "Server URL"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:329
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:282
 #, elixir-autogen, elixir-format
 msgid "Server is disabled"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:66
-#, elixir-autogen, elixir-format
-msgid "Server saved"
-msgstr ""
-
-#: lib/mydia_web/admin_nav.ex:110
+#: lib/mydia_web/admin_nav.ex:108
 #, elixir-autogen, elixir-format
 msgid "Server, database and service health"
 msgstr ""
@@ -16495,16 +15436,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_api_keys_live/components.ex:25
 #, elixir-autogen, elixir-format
 msgid "Set by LIBRARY_API_KEY. Remove the variable and restart to revoke."
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:125
-#, elixir-autogen, elixir-format
-msgid "Set in the environment or config file"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:340
-#, elixir-autogen, elixir-format
-msgid "Set in the environment or config file. Change it there."
 msgstr ""
 
 #: lib/mydia_web/live/admin_users_live/modal_components.ex:335
@@ -16561,16 +15492,6 @@ msgid_plural "Showing %{shown} of %{count} rows"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/live/admin_plugins_live/components.ex:488
-#, elixir-autogen, elixir-format
-msgid "Sideloaded"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:199
-#, elixir-autogen, elixir-format
-msgid "Signing key"
-msgstr ""
-
 #: lib/mydia_web/live/admin_trash_live/index.ex:307
 #, elixir-autogen, elixir-format
 msgid "Skipped %{count}, either too recently written to be safe or not removable."
@@ -16578,7 +15499,7 @@ msgid_plural "Skipped %{count}, either too recently written to be safe or not re
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:351
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:304
 #, elixir-autogen, elixir-format
 msgid "Skipped: %{reason}"
 msgstr ""
@@ -16601,11 +15522,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_quality_profiles_live/standards_tab.ex:191
 #, elixir-autogen, elixir-format
 msgid "Source Preferences"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:494
-#, elixir-autogen, elixir-format
-msgid "Source removed"
 msgstr ""
 
 #: lib/mydia_web/live/admin_quality_profiles_live/presets_components.ex:83
@@ -16654,7 +15570,7 @@ msgstr ""
 msgid "SubDL requires an API key."
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:71
+#: lib/mydia_web/admin_nav.ex:70
 #, elixir-autogen, elixir-format
 msgid "Subtitle Providers"
 msgstr ""
@@ -16687,18 +15603,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_path_mappings_live/components.ex:137
 #, elixir-autogen, elixir-format
 msgid "Suggestions come from downloads that failed to import because their reported path could not be mapped."
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:134
-#, elixir-autogen, elixir-format
-msgid "Suggestions failing for %{count} person"
-msgid_plural "Suggestions failing for %{count} people"
-msgstr[0] ""
-msgstr[1] ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:166
-#, elixir-autogen, elixir-format
-msgid "Suggestions on each person's Home page"
 msgstr ""
 
 #: lib/mydia_web/live/admin_trash_live/components.ex:423
@@ -16761,7 +15665,6 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: lib/mydia_web/live/admin_import_lists_live/index.ex:333
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:124
 #, elixir-autogen, elixir-format
 msgid "Sync started for %{name}"
 msgstr ""
@@ -16771,7 +15674,7 @@ msgstr ""
 msgid "Sync watched status between Mydia and this server every 30 minutes"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:319
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:272
 #, elixir-autogen, elixir-format
 msgid "Synced %{imported} in, %{exported} out"
 msgstr ""
@@ -16791,7 +15694,7 @@ msgstr ""
 msgid "TMDB Airing Today"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:91
+#: lib/mydia_web/live/activity_live/event_text.ex:89
 #, elixir-autogen, elixir-format
 msgid "TMDB ID"
 msgstr ""
@@ -16851,14 +15754,9 @@ msgstr ""
 msgid "TV shows"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:92
+#: lib/mydia_web/live/activity_live/event_text.ex:90
 #, elixir-autogen, elixir-format
 msgid "TVDB ID"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:41
-#, elixir-autogen, elixir-format
-msgid "Talks to"
 msgstr ""
 
 #: lib/mydia_web/live/admin_import_lists_live/modal_components.ex:167
@@ -16866,15 +15764,9 @@ msgstr ""
 msgid "Target Collection (Optional)"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:148
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:153
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:148
 #, elixir-autogen, elixir-format
 msgid "Test"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/index.ex:303
-#, elixir-autogen, elixir-format
-msgid "Test %{event} dispatched to %{slug}."
 msgstr ""
 
 #: lib/mydia_web/live/admin_download_clients_live/download_client_modal_components.ex:388
@@ -16933,15 +15825,9 @@ msgstr ""
 msgid "That library is no longer available. Please try again."
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:385
+#: lib/mydia_web/live/admin_media_servers_live/index.ex:257
 #, elixir-autogen, elixir-format
 msgid "That media server no longer exists"
-msgstr ""
-
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:115
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:682
-#, elixir-autogen, elixir-format
-msgid "That server no longer exists"
 msgstr ""
 
 #: lib/mydia_web/plugs/runtime_ueberauth.ex:52
@@ -16964,18 +15850,6 @@ msgstr ""
 msgid "The password has been updated."
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:16
-#, elixir-autogen, elixir-format
-msgid "The plugin store has no plugins yet (checked %{count} source)."
-msgid_plural "The plugin store has no plugins yet (checked %{count} sources)."
-msgstr[0] ""
-msgstr[1] ""
-
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:22
-#, elixir-autogen, elixir-format
-msgid "The plugin store has no plugins yet."
-msgstr ""
-
 #: lib/mydia_web/operation_errors.ex:82
 #, elixir-autogen, elixir-format
 msgid "The requested item was not found"
@@ -16986,22 +15860,17 @@ msgstr ""
 msgid "The scan failed. Check the server logs, then try again."
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:209
-#, elixir-autogen, elixir-format
-msgid "The server you enter in %{field}"
-msgstr ""
-
 #: lib/mydia_web/live/admin_users_live/modal_components.ex:96
 #, elixir-autogen, elixir-format
 msgid "The user can change it after first login."
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:407
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:360
 #, elixir-autogen, elixir-format
 msgid "The user mapping used for this run was deleted. Press Accounts to map the user again."
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:348
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:301
 #, elixir-autogen, elixir-format
 msgid "The user mapping was deleted"
 msgstr ""
@@ -17031,12 +15900,6 @@ msgstr ""
 msgid "They stay on disk and wait in Review until someone matches them. Nothing is re-attached automatically."
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/components.ex:371
-#: lib/mydia_web/live/admin_plugins_live/components.ex:491
-#, elixir-autogen, elixir-format
-msgid "Third-party · %{name}"
-msgstr ""
-
 #: lib/mydia_web/live/admin_media_servers_live/account_mapping_components.ex:148
 #, elixir-autogen, elixir-format
 msgid "This Jellyfin server reported no accounts, so there is nothing to map yet."
@@ -17062,21 +15925,6 @@ msgstr ""
 msgid "This mapping is configured via environment variables and is read-only in the UI."
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:147
-#, elixir-autogen, elixir-format
-msgid "This plugin comes from %{publisher}, not the Mydia plugin index. Mydia has not reviewed it; you are trusting whoever holds that source's signing key."
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:178
-#, elixir-autogen, elixir-format
-msgid "This plugin does not subscribe to any events, so there is nothing to test."
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:341
-#, elixir-autogen, elixir-format
-msgid "This plugin has no configurable settings"
-msgstr ""
-
 #: lib/mydia_web/live/admin_subtitle_providers_live/components.ex:266
 #, elixir-autogen, elixir-format
 msgid "This provider needs no credentials. Leave these fields blank."
@@ -17097,32 +15945,17 @@ msgstr ""
 msgid "This release did not deliver the quality it claimed"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:209
-#, elixir-autogen, elixir-format
-msgid "This replaces %{name} from %{source}. Future updates will come from %{publisher}."
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:202
-#, elixir-autogen, elixir-format
-msgid "This replaces %{name} from %{source}. Future updates will come from the Mydia plugin index."
-msgstr ""
-
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:397
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:350
 #, elixir-autogen, elixir-format
 msgid "This server has no API token, so sync could not authenticate. Add one and save."
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:676
-#, elixir-autogen, elixir-format
-msgid "This server is configured via environment variables and is read-only in the UI."
-msgstr ""
-
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:360
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:313
 #, elixir-autogen, elixir-format
 msgid "This server is disabled, so sync did not run."
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:365
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:318
 #, elixir-autogen, elixir-format
 msgid "This server type does not support watched sync."
 msgstr ""
@@ -17130,16 +15963,6 @@ msgstr ""
 #: lib/mydia_web/operation_errors.ex:21
 #, elixir-autogen, elixir-format
 msgid "This title is outside what your account is allowed to access."
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:165
-#, elixir-autogen, elixir-format
-msgid "This version asks for more than you approved: %{summary}. Those calls are denied until you re-approve it."
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:271
-#, elixir-autogen, elixir-format
-msgid "This version's manifest asks for these. Calls into them are denied until you re-approve the plugin from its row."
 msgstr ""
 
 #: lib/mydia_web/live/admin_requests_live/components.ex:317
@@ -17157,18 +15980,12 @@ msgstr ""
 msgid "Tick nothing to allow every category."
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:116
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:121
-#, elixir-autogen, elixir-format
-msgid "Time"
-msgstr ""
-
 #: lib/mydia_web/live/admin_import_lists_live/items_components.ex:48
 #, elixir-autogen, elixir-format
 msgid "To add"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:92
+#: lib/mydia_web/admin_nav.ex:90
 #, elixir-autogen, elixir-format
 msgid "Torrent, Usenet and debrid download clients"
 msgstr ""
@@ -17183,7 +16000,7 @@ msgstr ""
 msgid "Tracked"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:97
+#: lib/mydia_web/admin_nav.ex:95
 #, elixir-autogen, elixir-format
 msgid "Translate download client paths to paths this server sees"
 msgstr ""
@@ -17193,7 +16010,7 @@ msgstr ""
 msgid "Translate paths reported by download clients into paths Mydia can see."
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:77
+#: lib/mydia_web/admin_nav.ex:76
 #: lib/mydia_web/live/admin_duplicates_live/components.ex:48
 #: lib/mydia_web/live/admin_duplicates_live/components.ex:269
 #, elixir-autogen, elixir-format
@@ -17273,11 +16090,6 @@ msgstr ""
 msgid "Trigger now"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/sources_component.ex:236
-#, elixir-autogen, elixir-format
-msgid "Trust and add"
-msgstr ""
-
 #: lib/mydia_web/live/admin_users_live/components.ex:112
 #, elixir-autogen, elixir-format
 msgid "Turn off two-factor authentication for this user? This removes their authenticator app and all their passkeys. They will sign in with only their password until they set it up again."
@@ -17331,24 +16143,9 @@ msgstr ""
 msgid "Unknown file"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/components.ex:493
-#, elixir-autogen, elixir-format
-msgid "Unknown source"
-msgstr ""
-
 #: lib/mydia_web/live/admin_import_lists_live/items_components.ex:142
 #, elixir-autogen, elixir-format
 msgid "Unknown year"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:366
-#, elixir-autogen, elixir-format
-msgid "Up to a session"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:367
-#, elixir-autogen, elixir-format
-msgid "Up to always"
 msgstr ""
 
 #: lib/mydia_web/live/admin_import_lists_live/modal_components.ex:14
@@ -17399,16 +16196,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_media_servers_live/media_server_modal_components.ex:39
 #, elixir-autogen, elixir-format
 msgid "Update server configuration"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:412
-#, elixir-autogen, elixir-format
-msgid "Update to v%{version}"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/index.ex:149
-#, elixir-autogen, elixir-format
-msgid "Updated %{slug}."
 msgstr ""
 
 #: lib/mydia_web/live/admin_settings_live/labels.ex:23
@@ -17481,7 +16268,7 @@ msgstr ""
 msgid "User role updated successfully."
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:80
+#: lib/mydia_web/admin_nav.ex:79
 #, elixir-autogen, elixir-format
 msgid "Users"
 msgstr ""
@@ -17527,11 +16314,6 @@ msgstr ""
 msgid "View jobs"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:285
-#, elixir-autogen, elixir-format
-msgid "View logs"
-msgstr ""
-
 #: lib/mydia_web/live/admin_quality_profiles_live/profile_form_tabs.ex:75
 #, elixir-autogen, elixir-format
 msgid "Wait before grabbing (hours)"
@@ -17542,25 +16324,9 @@ msgstr ""
 msgid "Waiting to be added to library"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:281
-#, elixir-autogen, elixir-format
-msgid "Warn+"
-msgstr ""
-
 #: lib/mydia_web/live/admin_download_clients_live/connection_fields_components.ex:95
 #, elixir-autogen, elixir-format
 msgid "Watch Folder"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:101
-#: lib/mydia_web/status_labels.ex:193
-#, elixir-autogen, elixir-format
-msgid "Watch history"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:96
-#, elixir-autogen, elixir-format
-msgid "Watch progress"
 msgstr ""
 
 #: lib/mydia_web/live/admin_media_servers_live/media_server_modal_components.ex:124
@@ -17568,27 +16334,27 @@ msgstr ""
 msgid "Watched Status Sync"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:120
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:85
 #, elixir-autogen, elixir-format
 msgid "Watched sync enabled"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:330
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:283
 #, elixir-autogen, elixir-format
 msgid "Watched sync is off"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:362
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:315
 #, elixir-autogen, elixir-format
 msgid "Watched sync is turned off for this server."
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:331
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:284
 #, elixir-autogen, elixir-format
 msgid "Watched sync not supported"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/index.ex:407
+#: lib/mydia_web/live/admin_media_servers_live/index.ex:279
 #, elixir-autogen, elixir-format
 msgid "Watched sync queued for %{name}"
 msgstr ""
@@ -17603,11 +16369,6 @@ msgstr ""
 msgid "What Mydia does with torrents already in this client that it did not add. Anything Mydia does not adopt stays visible under Downloads, External, where you can match it by hand."
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:389
-#, elixir-autogen, elixir-format
-msgid "What each role may allow without asking"
-msgstr ""
-
 #: lib/mydia_web/live/admin_duplicates_live/review_components.ex:257
 #, elixir-autogen, elixir-format
 msgid "What to do with %{path}"
@@ -17618,12 +16379,12 @@ msgstr ""
 msgid "Where Mydia writes files pulled from the debrid provider before importing them into your library. Defaults to %{default_dir} when the standard %{data_dir} volume is mounted, otherwise the system temp directory. Override only if you need a specific filesystem (e.g., a faster disk or one with more headroom)."
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:93
+#: lib/mydia_web/admin_nav.ex:91
 #, elixir-autogen, elixir-format
 msgid "Where searches look for releases"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:100
+#: lib/mydia_web/admin_nav.ex:98
 #, elixir-autogen, elixir-format
 msgid "Where subtitles are searched and downloaded"
 msgstr ""
@@ -17715,11 +16476,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_api_keys_live/components.ex:146
 #, elixir-autogen, elixir-format
 msgid "Your new API key"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:204
-#, elixir-autogen, elixir-format
-msgid "also reacts to %{events}"
 msgstr ""
 
 #: lib/mydia_web/live/admin_users_live/components.ex:206
@@ -17872,24 +16628,9 @@ msgstr ""
 msgid "expired"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:119
-#, elixir-autogen, elixir-format
-msgid "failed downloads"
-msgstr ""
-
 #: lib/mydia_web/live/admin_duplicates_live/review_components.ex:223
 #, elixir-autogen, elixir-format
 msgid "file %{id}"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:118
-#, elixir-autogen, elixir-format
-msgid "finished downloads"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:123
-#, elixir-autogen, elixir-format
-msgid "finished playback"
 msgstr ""
 
 #: lib/mydia_web/live/admin_release_blacklist_live/components.ex:164
@@ -17940,16 +16681,6 @@ msgid_plural "in %{count} years"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:124
-#, elixir-autogen, elixir-format
-msgid "items marked unwatched"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:181
-#, elixir-autogen, elixir-format
-msgid "keeps its own storage"
-msgstr ""
-
 #: lib/mydia_web/live/collection_live/rule_labels.ex:81
 #, elixir-autogen, elixir-format
 msgid "limit must be a positive integer"
@@ -17965,21 +16696,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_indexers_live/search_stats_components.ex:214
 #, elixir-autogen, elixir-format
 msgid "n/a"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:221
-#, elixir-autogen, elixir-format
-msgid "needs re-approval"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:117
-#, elixir-autogen, elixir-format
-msgid "new imports"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:114
-#, elixir-autogen, elixir-format
-msgid "new titles"
 msgstr ""
 
 #: lib/mydia_web/live/admin_trash_live/components.ex:492
@@ -18008,26 +16724,6 @@ msgstr ""
 msgid "path is not a directory"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:122
-#, elixir-autogen, elixir-format
-msgid "paused playback"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:121
-#, elixir-autogen, elixir-format
-msgid "playback progress"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:120
-#, elixir-autogen, elixir-format
-msgid "playback starting"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:201
-#, elixir-autogen, elixir-format
-msgid "reacts to %{events}"
-msgstr ""
-
 #: lib/mydia_web/live/admin_settings_live/proxy_components.ex:175
 #, elixir-autogen, elixir-format
 msgid "read-only (set via environment)"
@@ -18036,16 +16732,6 @@ msgstr ""
 #: lib/mydia_web/live/admin_users_live/components.ex:211
 #, elixir-autogen, elixir-format
 msgid "rejected"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:116
-#, elixir-autogen, elixir-format
-msgid "removed titles"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:178
-#, elixir-autogen, elixir-format
-msgid "runs on a schedule"
 msgstr ""
 
 #: lib/mydia_web/live/collection_live/rule_labels.ex:78
@@ -18063,11 +16749,6 @@ msgstr ""
 msgid "sort.field '%{value}' is invalid"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/index.ex:336
-#, elixir-autogen, elixir-format
-msgid "store lookup failed"
-msgstr ""
-
 #: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:338
 #, elixir-autogen, elixir-format
 msgid "subfolder path"
@@ -18078,29 +16759,9 @@ msgstr ""
 msgid "submitted"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/logs_modal_components.ex:88
-#, elixir-autogen, elixir-format
-msgid "test"
-msgstr ""
-
 #: lib/mydia_web/live/admin_media_servers_live/messages.ex:53
 #, elixir-autogen, elixir-format
 msgid "the mapping could not be saved"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/index.ex:679
-#, elixir-autogen, elixir-format
-msgid "the plugin could not be saved"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/index.ex:678
-#, elixir-autogen, elixir-format
-msgid "the plugin source was removed. Reopen the store and try again"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/capability_summary.ex:115
-#, elixir-autogen, elixir-format
-msgid "title updates"
 msgstr ""
 
 #: lib/mydia_web/live/admin_trash_live/components.ex:486
@@ -18120,18 +16781,6 @@ msgstr ""
 msgid "unknown"
 msgstr ""
 
-#: lib/mydia_web/live/admin_plugins_live/components.ex:214
-#, elixir-autogen, elixir-format
-msgid "update available"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/modal_components.ex:191
-#, elixir-autogen, elixir-format
-msgid "v%{version} asks for %{count} thing you haven't approved. It keeps running on the old grant until you re-approve."
-msgid_plural "v%{version} asks for %{count} things you haven't approved. It keeps running on the old grant until you re-approve."
-msgstr[0] ""
-msgstr[1] ""
-
 #: lib/mydia_web/live/admin_trash_live/components.ex:487
 #, elixir-autogen, elixir-format
 msgid "yesterday"
@@ -18143,105 +16792,105 @@ msgctxt "api key"
 msgid "New"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:31
-#: lib/mydia_web/status_labels.ex:65
+#: lib/mydia_web/status_labels.ex:30
+#: lib/mydia_web/status_labels.ex:64
 #, elixir-autogen, elixir-format
 msgctxt "availability"
 msgid "%{status} · Not monitored"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:44
+#: lib/mydia_web/status_labels.ex:43
 #, elixir-autogen, elixir-format
 msgctxt "availability"
 msgid "Partial"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:49
+#: lib/mydia_web/status_labels.ex:48
 #, elixir-autogen, elixir-format
 msgctxt "availability"
 msgid "TBA"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:47
+#: lib/mydia_web/status_labels.ex:46
 #, elixir-autogen, elixir-format
 msgctxt "availability"
 msgid "Upcoming"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:95
+#: lib/mydia_web/live/activity_live/event_text.ex:93
 #, elixir-autogen, elixir-format
 msgctxt "changed field"
 msgid "Backdrop"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:100
+#: lib/mydia_web/live/activity_live/event_text.ex:98
 #, elixir-autogen, elixir-format
 msgctxt "changed field"
 msgid "Cast"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:88
+#: lib/mydia_web/live/activity_live/event_text.ex:86
 #, elixir-autogen, elixir-format
 msgctxt "changed field"
 msgid "Category"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:101
+#: lib/mydia_web/live/activity_live/event_text.ex:99
 #, elixir-autogen, elixir-format
 msgctxt "changed field"
 msgid "Crew"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:93
+#: lib/mydia_web/live/activity_live/event_text.ex:91
 #, elixir-autogen, elixir-format
 msgctxt "changed field"
 msgid "Description"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:99
+#: lib/mydia_web/live/activity_live/event_text.ex:97
 #, elixir-autogen, elixir-format
 msgctxt "changed field"
 msgid "Genres"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:86
+#: lib/mydia_web/live/activity_live/event_text.ex:84
 #, elixir-autogen, elixir-format
 msgctxt "changed field"
 msgid "Monitoring"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:90
-#: lib/mydia_web/live/activity_live/event_text.ex:94
+#: lib/mydia_web/live/activity_live/event_text.ex:88
+#: lib/mydia_web/live/activity_live/event_text.ex:92
 #, elixir-autogen, elixir-format
 msgctxt "changed field"
 msgid "Poster"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:97
+#: lib/mydia_web/live/activity_live/event_text.ex:95
 #, elixir-autogen, elixir-format
 msgctxt "changed field"
 msgid "Rating"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:98
+#: lib/mydia_web/live/activity_live/event_text.ex:96
 #, elixir-autogen, elixir-format
 msgctxt "changed field"
 msgid "Runtime"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:96
+#: lib/mydia_web/live/activity_live/event_text.ex:94
 #, elixir-autogen, elixir-format
 msgctxt "changed field"
 msgid "Tagline"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:83
+#: lib/mydia_web/live/activity_live/event_text.ex:81
 #, elixir-autogen, elixir-format
 msgctxt "changed field"
 msgid "Title"
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/event_text.ex:85
+#: lib/mydia_web/live/activity_live/event_text.ex:83
 #, elixir-autogen, elixir-format
 msgctxt "changed field"
 msgid "Year"
@@ -18265,56 +16914,56 @@ msgctxt "event title"
 msgid "Updated"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:223
+#: lib/mydia_web/status_labels.ex:214
 #, elixir-autogen, elixir-format
 msgctxt "failure reason"
 msgid "client reported failure"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:229
+#: lib/mydia_web/status_labels.ex:220
 #, elixir-autogen, elixir-format
 msgctxt "failure reason"
 msgid "missing files"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:226
+#: lib/mydia_web/status_labels.ex:217
 #, elixir-autogen, elixir-format
 msgctxt "failure reason"
 msgid "no peers"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:235
+#: lib/mydia_web/status_labels.ex:226
 #, elixir-autogen, elixir-format
 msgctxt "failure reason"
 msgid "provider error"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:232
+#: lib/mydia_web/status_labels.ex:223
 #, elixir-autogen, elixir-format
 msgctxt "failure reason"
 msgid "rejected content"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:305
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:258
 #, elixir-autogen, elixir-format
 msgctxt "health status"
 msgid "Disabled"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:302
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:255
 #: lib/mydia_web/live/admin_subtitle_providers_live/components.ex:66
 #, elixir-autogen, elixir-format
 msgctxt "health status"
 msgid "Healthy"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:303
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:256
 #, elixir-autogen, elixir-format
 msgctxt "health status"
 msgid "Unhealthy"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:304
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:257
 #, elixir-autogen, elixir-format
 msgctxt "health status"
 msgid "Unknown"
@@ -18416,40 +17065,28 @@ msgctxt "library type"
 msgid "Type"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:210
+#: lib/mydia_web/status_labels.ex:201
 #, elixir-autogen, elixir-format
 msgctxt "media category"
 msgid "Anime Movie"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:213
+#: lib/mydia_web/status_labels.ex:204
 #, elixir-autogen, elixir-format
 msgctxt "media category"
 msgid "Anime Series"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:211
+#: lib/mydia_web/status_labels.ex:202
 #, elixir-autogen, elixir-format
 msgctxt "media category"
 msgid "Cartoon Movie"
 msgstr ""
 
-#: lib/mydia_web/status_labels.ex:214
+#: lib/mydia_web/status_labels.ex:205
 #, elixir-autogen, elixir-format
 msgctxt "media category"
 msgid "Cartoon Series"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:205
-#, elixir-autogen, elixir-format
-msgctxt "plugin status"
-msgid "active"
-msgstr ""
-
-#: lib/mydia_web/live/admin_plugins_live/components.ex:206
-#, elixir-autogen, elixir-format
-msgctxt "plugin status"
-msgid "inactive"
 msgstr ""
 
 #: lib/mydia_web/live/admin_requests_live/components.ex:33
@@ -18494,13 +17131,13 @@ msgctxt "selection"
 msgid "None"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:137
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:102
 #, elixir-autogen, elixir-format
 msgctxt "server status"
 msgid "Active"
 msgstr ""
 
-#: lib/mydia_web/live/admin_media_servers_live/components.ex:138
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:103
 #, elixir-autogen, elixir-format
 msgctxt "server status"
 msgid "Inactive"
@@ -20177,7 +18814,7 @@ msgstr ""
 msgid "You do not have permission to change this poster."
 msgstr ""
 
-#: lib/mydia_web/live/activity_live/index.ex:432
+#: lib/mydia_web/live/activity_live/index.ex:424
 #, elixir-autogen, elixir-format
 msgid "custom poster"
 msgstr ""
@@ -20217,12 +18854,12 @@ msgstr ""
 msgid "Torrent engine settings"
 msgstr ""
 
-#: lib/mydia_web/admin_nav.ex:114
-#, elixir-autogen, elixir-format
-msgid "Sandboxed extensions and their capabilities"
-msgstr ""
-
 #: lib/mydia_web/live/admin_library_paths_live/library_path_modal_components.ex:74
 #, elixir-autogen, elixir-format
 msgid "A folder on this server."
+msgstr ""
+
+#: lib/mydia_web/live/admin_media_servers_live/components.ex:34
+#, elixir-autogen, elixir-format
+msgid "It also syncs watched status in both directions, mapped separately for each account on the server so nobody inherits anyone else's history."
 msgstr ""

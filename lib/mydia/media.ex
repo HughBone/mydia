@@ -11,8 +11,6 @@ defmodule Mydia.Media do
   defdelegate list_media_items(scope, opts \\ []), to: Mydia.Media.Items
   defdelegate media_items_query(scope, opts \\ []), to: Mydia.Media.Items
   defdelegate get_media_item!(scope, id, opts \\ []), to: Mydia.Media.Items
-  defdelegate list_items_page(scope, opts \\ []), to: Mydia.Media.Items
-  defdelegate list_library_items_page(scope, opts \\ []), to: Mydia.Media.Items
   defdelegate find_by_external_ids(scope, ids, opts \\ []), to: Mydia.Media.Items
   defdelegate find_episode(scope, show_id, season_number, episode_number), to: Mydia.Media.Items
   defdelegate writable?(scope, attrs), to: Mydia.Media.Items

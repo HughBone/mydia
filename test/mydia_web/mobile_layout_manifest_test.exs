@@ -44,6 +44,6 @@ defmodule MydiaWeb.MobileLayoutManifestTest do
     assert "/downloads" in routes
     assert "/admin/users" in routes
     assert "/media/:id" in routes
-    assert length(routes) >= 45
+    assert length(routes) >= 42
   end
 end

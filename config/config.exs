@@ -241,9 +241,9 @@ config :logger, :default_formatter,
 config :phoenix, :json_library, Jason
 
 # Phoenix's default is ["password"]. Keys are matched by substring, so this
-# also keeps a plugin page's `frame_token` query parameter out of the logs, and
-# a storage backend form's `secret_access_key` out of the LiveView event log.
-config :phoenix, :filter_parameters, ["password", "frame_token", "secret_access_key"]
+# also keeps a storage backend form's `secret_access_key` out of the LiveView
+# event log.
+config :phoenix, :filter_parameters, ["password", "secret_access_key"]
 
 # Configure Guardian for JWT authentication
 config :mydia, Mydia.Auth.Guardian,
@@ -274,11 +274,6 @@ config :mydia, Oban,
     maintenance: 1,
     import_lists: 2,
     integrations: 2,
-    plugins: 1,
-    # Mydia.Jobs.ShelfFill. A fill can hold a slot for two minutes, so it gets
-    # its own queue rather than blocking the scheduler tick on :plugins. Two
-    # slots: fills for different users are independent.
-    shelves: 2,
     # A user-started import can run for hours over a large library. It gets its
     # own single slot so it can never starve :media, which is only concurrency
     # 3 and also carries library, music and book scans.
@@ -301,9 +296,6 @@ config :mydia, Oban,
     # Scheduled jobs
     {Oban.Plugins.Cron,
      crontab: [
-       # Tick scheduled plugins every minute (each plugin's manifest interval is
-       # checked inside the job; due plugins get on-schedule). U4.
-       {"* * * * *", Mydia.Jobs.PluginScheduler},
        # Monitor downloads every 2 minutes
        {"*/2 * * * *", Mydia.Jobs.DownloadMonitor},
        # Search for monitored movies every hour
@@ -342,13 +334,9 @@ config :mydia, Oban,
        # classified. Every 5 minutes is enough; the only thing waiting on it is
        # the movie page's file list.
        {"*/5 * * * *", Mydia.Jobs.ExtraClassification},
-       # Check installed plugins for newer versions daily at 7 AM
-       {"0 7 * * *", Mydia.Jobs.PluginUpdateCheck},
        # Ask the relay for the newest Mydia release weekly. The job spreads the
        # actual check across the following day.
        {"0 6 * * 1", Mydia.Jobs.UpdateCheck},
-       # Prune per-invocation plugin debug logs daily at 4:30 AM (U5)
-       {"30 4 * * *", Mydia.Jobs.PluginLogCleanup},
        # Look for quality upgrades to existing files daily at 1 AM. Deliberately
        # slower than the missing-file searches: this can touch the whole library.
        {"0 1 * * *", Mydia.Jobs.UpgradeSweep},

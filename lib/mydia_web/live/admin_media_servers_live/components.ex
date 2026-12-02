@@ -3,32 +3,19 @@ defmodule MydiaWeb.AdminMediaServersLive.Components do
   use MydiaWeb, :html
 
   alias Mydia.Settings
-  alias MydiaWeb.PluginInstanceComponents
 
   @doc """
-  Renders the Media Servers tab content: the Plex deprecation banner, the
-  Jellyfin servers and the plugin-backed servers.
+  Renders the Media Servers tab content: the Jellyfin servers.
   """
   attr :display, Mydia.TimeDisplay, required: true
   attr :media_servers, :list, required: true
   attr :media_server_health, :map, required: true
   attr :last_runs, :map, default: %{}
   attr :link_counts, :map, default: %{}
-  attr :plex_deprecations, :list, default: []
-  attr :plugin_instances, :list, default: []
-  attr :plugin_instance_health, :map, default: %{}
-  attr :plugin_instance_runs, :map, default: %{}
-  attr :plugin_instance_links, :map, default: %{}
 
   def media_servers_tab(assigns) do
     ~H"""
-    <PluginInstanceComponents.plex_deprecation_banner declarations={@plex_deprecations} />
-
-    <.admin_list
-      :if={@media_servers != [] or @plugin_instances == []}
-      id="media-servers"
-      items={@media_servers}
-    >
+    <.admin_list id="media-servers" items={@media_servers}>
       <:row :let={server}>
         <.media_server_row
           server={server}
@@ -45,7 +32,7 @@ defmodule MydiaWeb.AdminMediaServersLive.Components do
             "Connect a server, or add one from the Add server menu, and Mydia refreshes its library as soon as an import finishes, so new episodes show up without waiting for the server's next scheduled scan."
           )}
           {gettext(
-            "Both also sync watched status in both directions, mapped separately for each account on the server so nobody inherits anyone else's history."
+            "It also syncs watched status in both directions, mapped separately for each account on the server so nobody inherits anyone else's history."
           )}
         </span>
         <button
@@ -57,28 +44,6 @@ defmodule MydiaWeb.AdminMediaServersLive.Components do
         </button>
       </:empty>
     </.admin_list>
-
-    <.admin_section
-      :if={@plugin_instances != []}
-      id="plugin-servers"
-      title={gettext("Plugin servers")}
-      icon="hero-puzzle-piece"
-      count={length(@plugin_instances)}
-    >
-      <.admin_list id="plugin-media-servers" items={@plugin_instances}>
-        <:row :let={{plugin, instance}}>
-          <PluginInstanceComponents.plugin_instance_row
-            plugin={plugin}
-            display={@display}
-            instance={instance}
-            health={Map.get(@plugin_instance_health, instance.id, %{status: :unknown})}
-            last_run={Map.get(@plugin_instance_runs, instance.id)}
-            links={Map.get(@plugin_instance_links, instance.id, [])}
-          />
-        </:row>
-        <:empty>{gettext("No plugin servers.")}</:empty>
-      </.admin_list>
-    </.admin_section>
     """
   end
 
@@ -180,7 +145,7 @@ defmodule MydiaWeb.AdminMediaServersLive.Components do
           <% end %>
           <.row_action
             icon="hero-signal"
-            title={pgettext("plugin instance", "Test")}
+            title={gettext("Test")}
             phx-click="test_media_server"
             phx-value-id={@server.id}
           />
@@ -237,11 +202,9 @@ defmodule MydiaWeb.AdminMediaServersLive.Components do
   end
 
   @doc """
-  The page header's Add server menu: the native Jellyfin form plus one entry per
-  media server plugin. The Jellyfin entry keeps the `new-media-server` id the
-  page has always had.
+  The page header's Add server menu. The Jellyfin entry keeps the
+  `new-media-server` id the page has always had.
   """
-  attr :media_server_plugins, :list, default: []
 
   def header_actions(assigns) do
     ~H"""
@@ -253,16 +216,6 @@ defmodule MydiaWeb.AdminMediaServersLive.Components do
         tabindex="0"
         class="dropdown-content menu bg-base-100 rounded-box z-10 w-56 p-2 shadow border border-base-300"
       >
-        <li :for={plugin <- @media_server_plugins}>
-          <button
-            id={"add-server-plugin-#{plugin.slug}"}
-            phx-click="add_plugin_server"
-            phx-value-slug={plugin.slug}
-            onclick="document.activeElement && document.activeElement.blur()"
-          >
-            {plugin.name}
-          </button>
-        </li>
         <li>
           <button
             id="new-media-server"

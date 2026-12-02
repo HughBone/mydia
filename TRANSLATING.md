@@ -54,7 +54,6 @@ before changing a term everywhere.
 | Request | Solicitud | Solicitação |
 | Subtitle | Subtítulo | Legenda |
 | Device | Dispositivo | Dispositivo |
-| Plugin | Complemento | Plugin |
 | Settings | Ajustes | Configurações |
 | Search | Buscar | Buscar |
 | Seeders | Semillas | Seeders |

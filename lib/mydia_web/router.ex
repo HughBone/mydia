@@ -13,13 +13,6 @@ defmodule MydiaWeb.Router do
     plug :put_secure_browser_headers
   end
 
-  # Plugin page frames: authenticated by a signed frame token, not the session.
-  # No session, CSRF or default browser headers: the controller sets its own
-  # CSP and CORS for the sandboxed, opaque-origin iframe.
-  pipeline :plugin_frame do
-    plug :fetch_query_params
-  end
-
   pipeline :api do
     plug :accepts, ["json"]
     plug :fetch_session
@@ -135,17 +128,6 @@ defmodule MydiaWeb.Router do
     post "/:provider/callback", AuthController, :callback
   end
 
-  scope "/plugins/:slug/app", MydiaWeb do
-    pipe_through :plugin_frame
-
-    options "/", PluginPageController, :preflight
-    options "/*path", PluginPageController, :preflight
-    get "/", PluginPageController, :serve
-    post "/", PluginPageController, :serve
-    get "/*path", PluginPageController, :serve
-    post "/*path", PluginPageController, :serve
-  end
-
   # Authenticated redirect routes
   scope "/", MydiaWeb do
     pipe_through [:browser, :auth, :require_authenticated]
@@ -198,13 +180,6 @@ defmodule MydiaWeb.Router do
 
       # Bundled release notes
       live "/changelog", ChangelogLive.Index, :index
-
-      # Integrations (third-party plugin connections)
-      live "/integrations", IntegrationsLive.Index, :index
-
-      # Plugin pages (surfaces:page)
-      live "/plugins/:slug", PluginPageLive.Show, :show
-      live "/plugins/:slug/activity", PluginPageLive.Activity, :index
     end
   end
 
@@ -241,7 +216,6 @@ defmodule MydiaWeb.Router do
       live "/duplicates", AdminDuplicatesLive.Index, :index
       live "/trash", AdminTrashLive.Index, :index
       live "/media-servers", AdminMediaServersLive.Index, :index
-      live "/plugins", AdminPluginsLive.Index, :index
       live "/path-mappings", AdminPathMappingsLive.Index, :index
       live "/api-keys", AdminApiKeysLive.Index, :index
       live "/import-lists", AdminImportListsLive.Index, :index

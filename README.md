@@ -36,16 +36,14 @@ while remaining settings stay editable in the browser.
   approve.
 - **Import lists.** Syncs TMDB watchlists, popular and trending lists
   (experimental).
-- **Plugins.** Runs WebAssembly plugins in a sandbox with explicit user
-  approval for network hosts, events and library access.
 - **Database.** Uses SQLite by default, with optional PostgreSQL support.
 - **Themes and localization.** Includes 14 light and dark themes and
   community-maintained translations.
 
 ## Development
 
-Mydia is an Elixir/Phoenix application. Native helpers and plugins are written
-in Rust (`native/`, `plugins/`). Development runs natively on Debian/Ubuntu.
+Mydia is an Elixir/Phoenix application. Native helpers are written in Rust
+(`native/`). Development runs natively on Debian/Ubuntu.
 Install the toolchain once (it uses `sudo` for apt and for `/opt`/`/usr/local`):
 
 ```bash
@@ -58,12 +56,11 @@ This installs:
   `.elixir-version`. They are checksum-verified prebuilt builds from
   `builds.hex.pm`, installed under `/opt` and linked into `/usr/local/bin`.
   Ubuntu's own packages are too old.
-- **Rust**, through apt's `rustup`, at the version in `rust-toolchain.toml`,
-  with the `wasm32-wasip2` target.
+- **Rust**, through apt's `rustup`, at the version in `rust-toolchain.toml`.
 - **System packages from apt:** Node, sqlite, ffmpeg, chromaprint (`fpcalc`),
   inotify-tools, vainfo, fonts, and a C build toolchain.
-- **`rqbit`** (the built-in torrent client) and **`wasm-tools`**, from their
-  GitHub releases into `/usr/local/bin`.
+- **`rqbit`** (the built-in torrent client), from its GitHub releases into
+  `/usr/local/bin`.
 - **The project itself:** Mix and npm dependencies, plus the git hooks
   (`core.hooksPath=.githooks`).
 
@@ -113,11 +110,10 @@ host for media analysis.
 ### Build
 
 With the dev toolchain installed (`scripts/setup-dev.sh`) and the dev
-environment loaded, the build has what it needs. `WASMEX_BUILD=1` builds the
-patched Wasmex NIF from source; the first build takes several minutes.
+environment loaded, the build has what it needs.
 
 ```bash
-. scripts/dev-env.sh     # sets WASMEX_BUILD=1
+. scripts/dev-env.sh
 MIX_ENV=prod mix deps.get --only prod
 MIX_ENV=prod mix compile
 MIX_ENV=prod mix assets.deploy

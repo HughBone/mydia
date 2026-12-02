@@ -199,15 +199,6 @@ defmodule MydiaWeb.SidebarComponents do
                 <.icon name="hero-user-circle" class="w-4 h-4" /> {gettext("Profile")}
               </.link>
             </li>
-            <li>
-              <.link
-                id="user-menu-integrations"
-                navigate={~p"/integrations"}
-                class={[nav_active?(@current_path, "/integrations", false) && "menu-active"]}
-              >
-                <.icon name="hero-puzzle-piece" class="w-4 h-4" /> {gettext("Integrations")}
-              </.link>
-            </li>
             <%!-- phx-update="ignore": the hook removes `hidden` client-side, and
                  without it any re-render of the account menu (e.g. the
                  changelog badge) would patch `hidden` back on. --%>

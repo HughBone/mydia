@@ -148,8 +148,6 @@ wrong selector produces no error, which is why
   `MydiaWeb.Layouts.theme_html_attrs/1` (server render), the inline script in
   `layouts/root.html.heex` (applies the localStorage mirror before paint) and
   `assets/js/theme.mjs` (live changes).
-- Plugin frames are told only `mydia-dark` or `mydia-light`, chosen from
-  `data-color-scheme` (`assets/js/hooks/plugin_frame_theme.mjs`).
 
 Tailwind utilities beat daisyUI's component rules, so `dark:hover:bg-base-300`
 overrides `background-color: var(--btn-bg)`. Tailwind emits utilities directly
@@ -586,7 +584,7 @@ row) carries `data-scroll-rail` on its scrolling element: `poster_rail/1` in
 
 A new `live` route fails `test/mydia_web/mobile_layout_manifest_test.exs`
 until it is added to the manifest or excluded with a reason. `/review` (a
-redirect), `/plugins/:slug`, `/plugins/:slug/activity`, `/setup`,
+redirect), `/setup`,
 `/play/:type/:id` and the ErrorTracker dashboard (`/admin/errors` and its
 detail pages) are excluded. Every page must pass at 320px.
 

@@ -234,7 +234,7 @@ defmodule MydiaWeb.ActivityLive.IndexTest do
     test "an admin keeps every chip", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/activity")
 
-      for category <- ~w(all media downloads search system playback plugin errors) do
+      for category <- ~w(all media downloads search system playback errors) do
         assert has_element?(view, "button[phx-value-category='#{category}']"),
                "#{category} chip is missing for an admin"
       end
@@ -278,49 +278,6 @@ defmodule MydiaWeb.ActivityLive.IndexTest do
       refute html =~ "download.stalled"
     end
 
-    test "excludes the plugin request audit trail from the feed", %{conn: conn} do
-      {:ok, _} =
-        Events.create_event(%{
-          category: "plugin",
-          type: "plugin.http_request",
-          actor_type: :system,
-          actor_id: "tmdb-art",
-          metadata: %{
-            "slug" => "tmdb-art",
-            "method" => "GET",
-            "host" => "api.themoviedb.org",
-            "status" => 200
-          }
-        })
-
-      {:ok, _view, html} = live(conn, ~p"/activity")
-
-      refute html =~ "api.themoviedb.org"
-      assert html =~ "No events found"
-    end
-
-    test "excludes the plugin request audit trail from live inserts", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/activity")
-
-      {:ok, event} =
-        Events.create_event(%{
-          category: "plugin",
-          type: "plugin.http_request",
-          actor_type: :system,
-          actor_id: "tmdb-art",
-          metadata: %{
-            "slug" => "tmdb-art",
-            "method" => "GET",
-            "host" => "api.themoviedb.org",
-            "status" => 200
-          }
-        })
-
-      send(view.pid, {:event_created, event})
-
-      refute render(view) =~ "api.themoviedb.org"
-    end
-
     test "offers a playback filter chip that filters to playback events", %{conn: conn} do
       {:ok, _} =
         Events.create_event(%{
@@ -349,30 +306,6 @@ defmodule MydiaWeb.ActivityLive.IndexTest do
 
       assert html =~ "Playback finished"
       refute html =~ "Arrival"
-    end
-
-    test "offers a plugins filter chip", %{conn: conn} do
-      {:ok, _} =
-        Events.create_event(%{
-          category: "plugin",
-          type: "plugin.update_available",
-          actor_type: :system,
-          actor_id: "tmdb-art",
-          metadata: %{
-            "slug" => "tmdb-art",
-            "current_version" => "1.0.0",
-            "latest_version" => "1.2.0"
-          }
-        })
-
-      {:ok, view, _html} = live(conn, ~p"/activity")
-
-      html =
-        view
-        |> element("button[phx-value-category='plugin']")
-        |> render_click()
-
-      assert html =~ "Plugin update available: tmdb-art 1.0.0 to 1.2.0"
     end
 
     test "expands a monitored change with humanized field and values", %{conn: conn} do
@@ -692,7 +625,7 @@ defmodule MydiaWeb.ActivityLive.IndexTest do
                "#{category} chip is missing"
       end
 
-      for category <- ~w(downloads search system plugin errors) do
+      for category <- ~w(downloads search system errors) do
         refute has_element?(view, "button[phx-value-category='#{category}']"),
                "#{category} chip can never match but is still rendered"
       end

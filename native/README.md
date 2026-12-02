@@ -40,7 +40,7 @@ applies.
 
 ## Rust rules
 
-Every first-party crate (`native/`, `plugins/`, `plugins-extra/`) uses one
+Every first-party crate (`native/`) uses one
 lint set: clippy pedantic, no `dbg!` or printing, no
 `unsafe` outside generated code, no `unwrap`, `expect`, `panic!`, `todo!` or
 `unimplemented!` in non-test code, and a `reason` on every lint exception.
@@ -64,14 +64,7 @@ lint set: clippy pedantic, no `dbg!` or printing, no
   `#![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, reason = "...")]`.
   That allow is for test crates only, never for production code.
 - Adding a crate: copy the tables from `rust-lints.toml` into its `Cargo.toml`.
-  Crates under `native/`, `plugins/` and `plugins-extra/` are
-  linted automatically by the pre-commit hooks.
+  Crates under `native/` are linted automatically by the pre-commit hooks.
 
-Each group has its own gate, all running clippy with `-D warnings`:
-
-- `scripts/check-rust.sh` covers `native/*` with
-  `--all-targets --all-features`.
-- `scripts/check-plugins.sh` covers the plugins against `wasm32-wasip2`, test
-  code included, and reports every failing crate instead of stopping at the first.
-- `scripts/test-plugins.sh` runs the plugin tests on the host, which clippy only
-  type-checks.
+`scripts/check-rust.sh` runs clippy with `-D warnings` over `native/*` with
+`--all-targets --all-features`.

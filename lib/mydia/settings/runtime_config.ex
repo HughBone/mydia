@@ -428,17 +428,6 @@ defmodule Mydia.Settings.RuntimeConfig do
     paths
   end
 
-  @doc "Plugin instances declared in YAML/env (`Mydia.Config.Schema.PluginInstanceDecl`)."
-  def get_runtime_plugin_instances do
-    runtime_config = get_runtime_config()
-
-    if is_struct(runtime_config) and Map.has_key?(runtime_config, :plugin_instances) do
-      runtime_config.plugin_instances
-    else
-      []
-    end
-  end
-
   @doc """
   Tracker rules declared in YAML/env, as `TrackerRuleConfig` structs with a
   `runtime::tracker_rule::<key>` id so the admin UI can tell them from rows.
@@ -461,28 +450,6 @@ defmodule Mydia.Settings.RuntimeConfig do
           query_limit: rule.query_limit
         }
       end)
-    else
-      []
-    end
-  end
-
-  @doc "Plugin sources declared in YAML/env (`Mydia.Config.Schema.PluginSourceDecl`)."
-  def get_runtime_plugin_sources do
-    runtime_config = get_runtime_config()
-
-    if is_struct(runtime_config) and Map.has_key?(runtime_config, :plugin_sources) do
-      runtime_config.plugin_sources
-    else
-      []
-    end
-  end
-
-  @doc "Plugin settings declared in YAML/env (`Mydia.Config.Schema.PluginSettingsDecl`)."
-  def get_runtime_plugin_settings do
-    runtime_config = get_runtime_config()
-
-    if is_struct(runtime_config) and Map.has_key?(runtime_config, :plugin_settings) do
-      runtime_config.plugin_settings
     else
       []
     end

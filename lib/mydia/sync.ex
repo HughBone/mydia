@@ -2,8 +2,8 @@ defmodule Mydia.Sync do
   @moduledoc """
   Audit trail for external sync attempts, across every provider.
 
-  Deliberately provider-agnostic: Plex and Jellyfin media servers, Trakt user
-  integrations, and plugins all record here, so the admin UI has one place to
+  Deliberately provider-agnostic: Jellyfin media servers and user
+  integrations all record here, so the admin UI has one place to
   answer "did this actually run".
   """
 
@@ -30,8 +30,7 @@ defmodule Mydia.Sync do
   end
 
   @doc """
-  Records a run that already finished, in one insert. Plugins report their runs
-  this way through the `report-sync-run` host import, after the work is done.
+  Records a run that already finished, in one insert.
   """
   @spec record_run(map()) :: {:ok, Run.t()} | {:error, Ecto.Changeset.t()}
   def record_run(attrs) do

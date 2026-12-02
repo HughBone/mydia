@@ -19,17 +19,13 @@ let
   });
 
   # Pinned Rust toolchain (rust-overlay, same construction as the dev
-  # shells, pinned by flake.lock) with the wasm32-wasip2 std, so the
-  # release build compiles both the subsync NIF and the bundled wasip2 plugin
-  # guests under plugins/*/ (the guest's WASI world tracks the Rust
-  # version; see rust-toolchain.toml).
+  # shells, pinned by flake.lock), which the release build uses for the
+  # subsync NIF.
   rustPkgs = import inputs.nixpkgs {
     inherit system;
     overlays = [ inputs.rust-overlay.overlays.default ];
   };
-  rustToolchain = rustPkgs.rust-bin.stable.latest.minimal.override {
-    targets = [ "wasm32-wasip2" ];
-  };
+  rustToolchain = rustPkgs.rust-bin.stable.latest.minimal;
 
 in
 { inherit beamPin beamPackages rustToolchain; }

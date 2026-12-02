@@ -29,7 +29,6 @@ let
     (fs.unions [
       (maybe "priv/native")
       (maybe "priv/static/assets")
-      (fs.fileFilter (file: file.hasExt "wasm") (at "priv/plugins"))
     ]);
 
   # package.json, the lock, js/, css/ and vendor/. node_modules is never
@@ -39,23 +38,13 @@ let
   # The subsync NIF crate.
   subsyncCrate = fs.unions [ (at "native/mydia_subsync") toolchainFiles ];
 
-  # Plugin guests path-depend on the plugin SDK and its proc-macro crate.
-  plugins = fs.unions [
-    (at "plugins")
-    (at "native/mydia_plugin_sdk")
-    (at "native/mydia_plugin_macros")
-    toolchainFiles
-  ];
-
   # The app, its assets, the Rustler NIF `mix compile` builds
-  # (lib/mydia/subsync.ex), the bundled plugin guests and their SDK (the
-  # `:plugins` compiler), and the root .cargo/config.toml every crate build
+  # (lib/mydia/subsync.ex), and the root .cargo/config.toml every crate build
   # walks up to.
   mydiaPackage = fs.unions [
     elixirApp
     assets
     subsyncCrate
-    plugins
     (maybe ".cargo/config.toml")
   ];
 in

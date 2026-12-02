@@ -17,11 +17,8 @@ defmodule MydiaWeb.DashboardLive.Index do
   alias Mydia.Downloads
   alias Mydia.Metadata
   alias Mydia.Metadata.Ref
-  alias Mydia.Plugins.Shelves
   alias Mydia.Accounts.Authorization
   alias MydiaWeb.DashboardLive.Components
-  alias MydiaWeb.DashboardLive.ShelfComponents
-  alias MydiaWeb.DashboardLive.{ShelfFeedback, ShelfRail}
   alias MydiaWeb.DashboardLive.HomeOrder
   alias MydiaWeb.DashboardLive.HealthComponents
   alias MydiaWeb.DashboardLive.SystemHealth
@@ -65,7 +62,6 @@ defmodule MydiaWeb.DashboardLive.Index do
     socket =
       if connected?(socket) do
         Phoenix.PubSub.subscribe(Mydia.PubSub, "downloads")
-        if user, do: Shelves.subscribe(user)
 
         Enum.reduce(home_widgets, socket, fn key, acc ->
           load_widget(acc, key)
@@ -97,7 +93,6 @@ defmodule MydiaWeb.DashboardLive.Index do
     |> assign(:regional_selected, nil)
     |> assign(:regional_status, :idle)
     |> assign(:regional_items, [])
-    |> ShelfFeedback.init()
     |> assign(:pending_requests_count, socket.assigns[:pending_requests_count] || 0)
     |> assign(:clients_rollup, %Rollup{
       healthy: 0,
@@ -240,21 +235,6 @@ defmodule MydiaWeb.DashboardLive.Index do
     socket
     |> assign(:recent_episodes, Enum.take(recent_episodes, 10))
     |> assign(:upcoming_episodes, Enum.take(upcoming_episodes, 10))
-  end
-
-  # Renders what is stored and asks for a fill of anything stale. The fill runs
-  # in a job; its result arrives as `{:shelf_updated, _}`.
-  defp load_widget(socket, :shelves) do
-    case socket.assigns[:current_user] do
-      nil ->
-        socket
-
-      user ->
-        socket = ensure_trending_prerequisites(socket)
-        views = Shelves.list_for(user, :home)
-        Shelves.refresh_stale(views)
-        assign_shelves(socket, views)
-    end
   end
 
   defp load_widget(socket, _unknown), do: socket
@@ -402,11 +382,6 @@ defmodule MydiaWeb.DashboardLive.Index do
   def handle_event("close_details", _, socket) do
     {:noreply, DetailModal.close(socket)}
   end
-
-  def handle_event("rate_shelf_item", params, socket),
-    do: {:noreply, ShelfFeedback.rate(socket, params)}
-
-  def handle_event("undo_shelf_rating", _, socket), do: {:noreply, ShelfFeedback.undo(socket)}
 
   def handle_event("open_edit_home", _params, socket) do
     {:noreply, assign(socket, :editing_home, true)}
@@ -559,17 +534,6 @@ defmodule MydiaWeb.DashboardLive.Index do
     end
   end
 
-  def handle_info({:shelf_updated, _shelf_id}, socket) do
-    if :shelves in socket.assigns.home_widgets do
-      user = socket.assigns.current_user
-
-      {:noreply,
-       socket |> ensure_trending_prerequisites() |> assign_shelves(Shelves.list_for(user, :home))}
-    else
-      {:noreply, socket}
-    end
-  end
-
   def handle_info({:download_updated, _download_id}, socket) do
     # Just trigger a re-render to update the downloads counter in the sidebar
     # The counter will be recalculated when the layout renders
@@ -688,9 +652,7 @@ defmodule MydiaWeb.DashboardLive.Index do
          |> assign(:trending_movies, trending_movies)
          |> assign(:trending_tv, trending_tv)
          |> assign(:regional_items, regional_items)
-         |> reenrich_shelves()
          |> PersonModal.refresh_titles()
-         |> ShelfFeedback.record_add(ref, media_type)
          |> then(&DetailModal.refresh_selected(&1, rail_lists(&1.assigns)))
          |> put_flash(:info, MediaAddHelpers.added_message(media_item))}
 
@@ -720,7 +682,6 @@ defmodule MydiaWeb.DashboardLive.Index do
          |> assign(:trending_movies, trending_movies)
          |> assign(:trending_tv, trending_tv)
          |> assign(:regional_items, regional_items)
-         |> reenrich_shelves()
          |> PersonModal.refresh_titles()
          |> then(&DetailModal.refresh_selected(&1, rail_lists(&1.assigns)))
          |> put_flash(
@@ -796,9 +757,7 @@ defmodule MydiaWeb.DashboardLive.Index do
         |> assign(:trending_movies, trending_movies)
         |> assign(:trending_tv, trending_tv)
         |> assign(:regional_items, regional_items)
-        |> reenrich_shelves()
         |> PersonModal.refresh_titles()
-        |> ShelfFeedback.record_add(Ref.from_search_result(item), media_type)
         |> then(&DetailModal.refresh_selected(&1, rail_lists(&1.assigns)))
         |> put_flash(
           :info,
@@ -819,30 +778,8 @@ defmodule MydiaWeb.DashboardLive.Index do
   defp parse_event_media_type("tv_show"), do: {:ok, :tv_show}
   defp parse_event_media_type(_), do: :error
 
-  defp assign_shelves(socket, views) do
-    assign(
-      socket,
-      :shelves,
-      ShelfRail.build(views, socket.assigns.library_status_map, socket.assigns.request_status_map)
-    )
-  end
-
-  # Called after the status maps on the socket changed (an add, a request).
-  defp reenrich_shelves(socket) do
-    assign(
-      socket,
-      :shelves,
-      ShelfRail.reenrich(
-        socket.assigns.shelves,
-        socket.assigns.library_status_map,
-        socket.assigns.request_status_map
-      )
-    )
-  end
-
   # The person's titles come first. A lookup carries an id and a type but no
-  # provider, and a shelf can hold a TVDB show whose id equals a TMDB show's,
-  # so searched later a person's poster could open the shelf title. While the
+  # provider, so a later rail could hold a title whose id equals another's. While the
   # person popup is open its posters are the only ones reachable, and closing
   # it empties the list, so putting it first never shadows a page card.
   defp rail_lists(assigns),
@@ -850,8 +787,7 @@ defmodule MydiaWeb.DashboardLive.Index do
       PersonModal.titles(assigns),
       assigns.trending_movies,
       assigns.trending_tv,
-      assigns.regional_items,
-      ShelfRail.items(assigns.shelves)
+      assigns.regional_items
     ]
 
   defp find_trending_item(socket, id, media_type),

@@ -11,9 +11,6 @@ defmodule Mydia.Config.Schema do
 
   alias Mydia.Config.Schema.{DownloadClientChangeset, PathMappingChangeset}
   alias Mydia.Indexers.NewznabEndpoint
-  alias Mydia.Plugins.Index.Signature
-
-  @default_index_url "https://plugins.mydia.dev/index.json"
 
   @primary_key false
 
@@ -57,16 +54,12 @@ defmodule Mydia.Config.Schema do
           upgrades: __MODULE__.Upgrades.t() | nil,
           logging: __MODULE__.Logging.t() | nil,
           oban: __MODULE__.Oban.t() | nil,
-          plugins: __MODULE__.Plugins.t() | nil,
           proxy: __MODULE__.Proxy.t() | nil,
           built_in_torrent: __MODULE__.BuiltInTorrent.t() | nil,
           download_clients: [__MODULE__.DownloadClient.t()],
           indexers: [__MODULE__.Indexer.t()],
           media_servers: [__MODULE__.MediaServer.t()],
           library_paths: [__MODULE__.LibraryPath.t()],
-          plugin_settings: [__MODULE__.PluginSettingsDecl.t()],
-          plugin_instances: [__MODULE__.PluginInstanceDecl.t()],
-          plugin_sources: [__MODULE__.PluginSourceDecl.t()],
           path_mappings: [__MODULE__.PathMapping.t()],
           tracker_rules: [__MODULE__.TrackerRule.t()]
         }
@@ -184,44 +177,6 @@ defmodule Mydia.Config.Schema do
     embeds_one :logging, Mydia.Config.Schema.Logging, on_replace: :update
     embeds_one :oban, Mydia.Config.Schema.Oban, on_replace: :update
 
-    embeds_one :plugins, Plugins, on_replace: :update, primary_key: false do
-      @type t :: %__MODULE__{}
-      # WASM plugin runtime sandbox limits (KTD4). Fuel metering defaults OFF
-      # for raw speed; the event-dispatch path forces it ON regardless (the
-      # safety floor against a hung guest draining the pool).
-      field :fuel_enabled, :boolean, default: false
-      field :fuel_limit, :integer, default: 10_000_000_000
-      field :memory_limit_bytes, :integer, default: 67_108_864
-      field :invocation_timeout_ms, :integer, default: 5000
-      # on-schedule gets its own (larger) budget than on-event: a sync chunks and
-      # checkpoints across this window, with wall-clock kill as the only guard
-      # (no fuel metering on component stores).
-      field :schedule_timeout_ms, :integer, default: 60_000
-      # setup-step calls may probe several candidate endpoints sequentially, so
-      # they get their own budget between the event and schedule timeouts.
-      field :setup_timeout_ms, :integer, default: 30_000
-      field :pool_size, :integer, default: 4
-      # Per-instance plugin store quotas (contract 1.5). Operator-raisable for a
-      # plugin that keeps a large mapping cache (a 10k-item media server).
-      field :store_max_keys, :integer, default: 1_000_000
-      field :store_max_bytes, :integer, default: 268_435_456
-      # Page (`on-http`) invocations wait on a user-facing upstream, so they get
-      # their own budgets: the whole invocation, and each outbound request in it.
-      field :page_timeout_ms, :integer, default: 120_000
-      field :page_http_timeout_ms, :integer, default: 90_000
-      # Official plugin index (R13). Every catalog is minisign-signed; the
-      # official key is compiled into Mydia.Plugins.Index. Overriding the URL
-      # (a staging index) requires the key that signs it.
-      field :index_url, :string, default: "https://plugins.mydia.dev/index.json"
-      field :index_public_key, :string
-      # Filesystem override directory (PLUGINS_OVERRIDE_DIR). When set, a
-      # `<slug>.wasm` dropped here takes precedence over the DB blob and the
-      # image-bundled artifact at activation (layered artifact resolution).
-      # Overrides the bytes of a known/bundled slug; capability approval still
-      # gates what the plugin may do.
-      field :override_dir, :string
-    end
-
     embeds_one :proxy, Mydia.Config.Schema.Proxy, on_replace: :update
     embeds_one :built_in_torrent, Mydia.Config.Schema.BuiltInTorrent, on_replace: :update
     embeds_one :ui, Mydia.Config.Schema.Ui, on_replace: :update
@@ -313,36 +268,6 @@ defmodule Mydia.Config.Schema do
       field :default_for_series, :boolean, default: false
     end
 
-    # Env/YAML settings for installed plugins (PLUGIN_<N>_SLUG + PLUGIN_<N>_SETTINGS,
-    # `plugin_settings:`). Mydia.Plugins.DeclaredSettings writes them onto the
-    # installed plugin's row. They never install, approve or enable a plugin.
-    embeds_many :plugin_settings, PluginSettingsDecl, on_replace: :delete, primary_key: false do
-      @type t :: %__MODULE__{}
-      field :slug, :string
-      field :settings, :map, default: %{}
-    end
-
-    # Env/YAML-declared plugin instances (PLUGIN_<SLUG>_<N>_*, `plugin_instances:`).
-    # Mydia.Plugins.RuntimeInstances persists them as read-only DB rows at boot.
-    # `legacy_source` marks entries translated from the deprecated Plex form of
-    # MEDIA_SERVER_<N>_* / `media_servers:`.
-    embeds_many :plugin_instances, PluginInstanceDecl, on_replace: :delete, primary_key: false do
-      @type t :: %__MODULE__{}
-      field :plugin, :string
-      field :name, :string
-      field :enabled, :boolean, default: true
-      field :settings, :map, default: %{}
-      field :legacy_source, :string
-    end
-
-    # Env/YAML-declared plugin catalogs (PLUGINS_SOURCE_<N>_*, `plugin_sources:`).
-    # Mydia.Plugins.DeclaredSources persists them as read-only rows at boot.
-    embeds_many :plugin_sources, PluginSourceDecl, on_replace: :delete, primary_key: false do
-      @type t :: %__MODULE__{}
-      field :url, :string
-      field :public_key, :string
-    end
-
     embeds_many :path_mappings, PathMapping, on_replace: :delete, primary_key: false do
       @type t :: %__MODULE__{}
       field :remote_prefix, :string
@@ -369,7 +294,6 @@ defmodule Mydia.Config.Schema do
     |> cast_embed(:upgrades, with: &upgrades_changeset/2)
     |> cast_embed(:logging)
     |> cast_embed(:oban)
-    |> cast_embed(:plugins, with: &plugins_changeset/2)
     |> cast_embed(:proxy)
     |> cast_embed(:built_in_torrent)
     |> cast_embed(:download_clients, with: &DownloadClientChangeset.changeset/2)
@@ -377,9 +301,6 @@ defmodule Mydia.Config.Schema do
     |> cast_embed(:subtitle_providers, with: &subtitle_provider_changeset/2)
     |> cast_embed(:media_servers, with: &media_server_changeset/2)
     |> cast_embed(:library_paths, with: &library_path_changeset/2)
-    |> cast_embed(:plugin_settings, with: &plugin_settings_changeset/2)
-    |> cast_embed(:plugin_instances, with: &plugin_instance_changeset/2)
-    |> cast_embed(:plugin_sources, with: &plugin_source_changeset/2)
     |> cast_embed(:path_mappings, with: &PathMappingChangeset.changeset/2)
     |> cast_embed(:tracker_rules)
     |> validate_configuration()
@@ -513,83 +434,6 @@ defmodule Mydia.Config.Schema do
         add_error(changeset, :subtitle_language, "must be a list of language codes")
     end
   end
-
-  defp plugins_changeset(schema, attrs) do
-    schema
-    |> cast(attrs, [
-      :fuel_enabled,
-      :fuel_limit,
-      :memory_limit_bytes,
-      :invocation_timeout_ms,
-      :schedule_timeout_ms,
-      :setup_timeout_ms,
-      :pool_size,
-      :store_max_keys,
-      :store_max_bytes,
-      :page_timeout_ms,
-      :page_http_timeout_ms,
-      :index_url,
-      :index_public_key,
-      :override_dir
-    ])
-    |> validate_required([:fuel_enabled])
-    |> validate_positive(
-      ~w(fuel_limit memory_limit_bytes invocation_timeout_ms schedule_timeout_ms setup_timeout_ms)a ++
-        ~w(pool_size store_max_keys store_max_bytes page_timeout_ms page_http_timeout_ms)a
-    )
-    |> validate_https_source(:index_url)
-    |> validate_index_public_key()
-  end
-
-  defp validate_index_public_key(changeset) do
-    url = get_field(changeset, :index_url)
-    key = get_field(changeset, :index_public_key)
-
-    cond do
-      key not in [nil, ""] and match?({:error, _}, Signature.parse_public_key(key)) ->
-        add_error(changeset, :index_public_key, "is not a minisign public key")
-
-      url not in [nil, "", @default_index_url] and key in [nil, ""] ->
-        add_error(changeset, :index_public_key, "is required when index_url is overridden")
-
-      true ->
-        changeset
-    end
-  end
-
-  defp plugin_source_changeset(schema, attrs) do
-    schema
-    |> cast(attrs, [:url, :public_key])
-    |> validate_required([:url, :public_key])
-    |> validate_https_source(:url)
-    |> validate_change(:public_key, fn :public_key, key ->
-      case Signature.parse_public_key(key) do
-        {:ok, _} -> []
-        {:error, _} -> [public_key: "is not a minisign public key"]
-      end
-    end)
-  end
-
-  # KTD10: the index/source transport is the v1 trust anchor, so a non-HTTPS
-  # source URL is rejected at config-validation time (no downgrade).
-  defp validate_https_source(changeset, field) do
-    case get_field(changeset, field) do
-      nil ->
-        changeset
-
-      "" ->
-        changeset
-
-      url ->
-        if https?(url), do: changeset, else: add_error(changeset, field, "must be an https URL")
-    end
-  end
-
-  defp https?(url) when is_binary(url), do: URI.parse(url).scheme == "https"
-  defp https?(_), do: false
-
-  defp validate_positive(changeset, fields),
-    do: Enum.reduce(fields, changeset, &validate_number(&2, &1, greater_than: 0))
 
   defp indexer_changeset(schema, attrs) do
     schema
@@ -744,25 +588,6 @@ defmodule Mydia.Config.Schema do
     end
   end
 
-  defp plugin_instance_changeset(schema, attrs) do
-    schema
-    |> cast(attrs, [:plugin, :name, :enabled, :settings, :legacy_source])
-    # The YAML loader atomizes keys; instance settings are string-keyed everywhere else.
-    |> update_change(:settings, fn settings ->
-      Map.new(settings, fn {key, value} -> {to_string(key), value} end)
-    end)
-    |> validate_required([:plugin, :name])
-    |> validate_format(:plugin, ~r/^[a-z][a-z0-9_]*$/,
-      message: "must be a plugin slug (lowercase letters, digits, underscores)"
-    )
-  end
-
-  defp plugin_settings_changeset(schema, attrs) do
-    schema
-    |> cast(attrs, [:slug, :settings])
-    |> validate_required([:slug])
-  end
-
   defp validate_oidc_config(changeset) do
     oidc_enabled = get_field(changeset, :oidc_enabled)
 
@@ -833,7 +658,6 @@ defmodule Mydia.Config.Schema do
       upgrades: %__MODULE__.Upgrades{},
       logging: %__MODULE__.Logging{},
       oban: %__MODULE__.Oban{},
-      plugins: %__MODULE__.Plugins{},
       proxy: %__MODULE__.Proxy{},
       built_in_torrent: %__MODULE__.BuiltInTorrent{}
     }

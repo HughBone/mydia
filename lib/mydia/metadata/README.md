@@ -180,30 +180,6 @@ raising, which turns a genre lookup into a silent empty result.
 Use `genre.id` and `genre.name`. When mapping TMDB `genre_ids` to names, build the
 index as `Map.new(genres, &{&1.id, &1.name})`.
 
-## plex.tv Home switching keys on uuid
-
-`GET https://plex.tv/api/v2/home/users` returns each Home account with both an
-`id` (numeric) and a `uuid` (hex string). The profile-switch endpoint that mints a
-per-user token accepts only the uuid:
-
-```
-POST /api/v2/home/users/14861644/switch          -> 404 {"errors": [...]}
-POST /api/v2/home/users/2ed8d606cadd57f0/switch  -> 201 + authToken
-POST /api/home/users/14861644/switch   (v1, XML) -> 201   # v1 does take the id
-```
-
-Verified live 2026-08-12, fixed in PR #427. `Home.parse_user/1` stores the uuid in
-`plex_account_id`.
-
-Two related traps in the same payload. `username` is null for managed and guest
-profiles, where only `title` is set, and on a typical household that is most of
-the profiles, so anything matching on username must fall back to title. And a
-successful switch answers 201 rather than 200, so status checks need
-`status in 200..299`.
-
-The failure was silent for a long time, because `seed_links/2` logs "could not
-mint a per-user token" and skips the profile. The symptom was an empty
-`media_server_user_links` table rather than an error anywhere.
 
 ## Unannounced episodes arrive as placeholders
 

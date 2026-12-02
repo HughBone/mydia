@@ -20,9 +20,7 @@ defmodule MydiaWeb.AdminPageConventionsTest do
 
   # Single files outside a page directory that hold migrated admin markup,
   # relative to the live root.
-  @enforced_files [
-    "../components/plugin_instance_components.ex"
-  ]
+  @enforced_files []
 
   @bare_events ~w(new edit save cancel close close_modal delete remove test validate filter)
 
@@ -42,7 +40,7 @@ defmodule MydiaWeb.AdminPageConventionsTest do
     pages = admin_pages()
     keys = Enum.map(pages, & &1.key)
 
-    assert length(keys) >= 19
+    assert length(keys) >= 18
     assert "jobs_live" in keys
     assert "admin_subtitle_providers_live" in keys
     assert Enum.all?(pages, &(&1.files != [])), "a page resolved to no files"

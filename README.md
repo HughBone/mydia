@@ -1,5 +1,7 @@
 # Mydia
 
+> **tl;dr:** this was forked from the [Mydia project](https://github.com/getmydia/mydia) and vibecoded to remove a lot of the stuff I don't need (streaming, built-in torrents, etc.).
+
 Mydia is a self-hosted library manager and automated downloader for movies and
 TV shows. It replaces a separate Sonarr, Radarr and Overseerr setup with a
 single application.

@@ -307,7 +307,8 @@ defmodule Mydia.Jobs.MovieSearch do
 
     case Indexers.search_all(
            query,
-           [min_seeders: min_seeders] ++ Indexers.background_search_opts()
+           [min_seeders: min_seeders] ++
+             Indexers.background_search_opts() ++ Indexers.library_search_opts(movie)
          ) do
       {:ok, %{results: []} = res} ->
         # A UI search takes no backoff, and one every indexer's rate limit
@@ -507,7 +508,8 @@ defmodule Mydia.Jobs.MovieSearch do
 
     case Indexers.search_all(
            query,
-           [min_seeders: min_seeders] ++ Indexers.background_search_opts()
+           [min_seeders: min_seeders] ++
+             Indexers.background_search_opts() ++ Indexers.library_search_opts(movie)
          ) do
       {:ok, %{results: []} = res} ->
         unless RateLimitDeferral.deferred?(res,

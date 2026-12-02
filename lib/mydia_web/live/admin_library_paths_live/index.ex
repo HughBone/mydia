@@ -19,6 +19,7 @@ defmodule MydiaWeb.AdminLibraryPathsLive.Index do
      |> assign(:page_title, gettext("Configuration - Library Paths"))
      |> assign(:reorganizing_library_ids, MapSet.new())
      |> assign(:reclassifying_library_ids, MapSet.new())
+     |> assign(:selectable_indexers, nil)
      |> load_data()}
   end
 
@@ -114,6 +115,15 @@ defmodule MydiaWeb.AdminLibraryPathsLive.Index do
     {:noreply, socket}
   end
 
+  @impl true
+  def handle_async(:selectable_indexers, {:ok, indexers}, socket) do
+    {:noreply, assign(socket, :selectable_indexers, indexers)}
+  end
+
+  def handle_async(:selectable_indexers, {:exit, _reason}, socket) do
+    {:noreply, assign(socket, :selectable_indexers, [])}
+  end
+
   ## Library Path Events
 
   @impl true
@@ -124,7 +134,8 @@ defmodule MydiaWeb.AdminLibraryPathsLive.Index do
      socket
      |> assign(:show_library_path_modal, true)
      |> assign(:library_path_form, to_form(changeset))
-     |> assign(:library_path_mode, :new)}
+     |> assign(:library_path_mode, :new)
+     |> load_selectable_indexers()}
   end
 
   @impl true
@@ -146,7 +157,8 @@ defmodule MydiaWeb.AdminLibraryPathsLive.Index do
        |> assign(:show_library_path_modal, true)
        |> assign(:library_path_form, to_form(changeset))
        |> assign(:library_path_mode, :edit)
-       |> assign(:editing_library_path, path)}
+       |> assign(:editing_library_path, path)
+       |> load_selectable_indexers()}
     end
   end
 
@@ -313,6 +325,14 @@ defmodule MydiaWeb.AdminLibraryPathsLive.Index do
   end
 
   ## Private Helpers
+
+  # Listing Prowlarr's indexers is a network call, so the modal opens at once
+  # and the indexer section fills in when it answers.
+  defp load_selectable_indexers(socket) do
+    socket
+    |> assign(:selectable_indexers, nil)
+    |> start_async(:selectable_indexers, fn -> Mydia.Indexers.selectable_indexers() end)
+  end
 
   # Runtime (env/YAML) rows have no database row to change.
   defp runtime_library_path?(%{} = library_path),

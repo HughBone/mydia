@@ -91,6 +91,8 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
         end
 
       lv = self()
+      # Searches only the indexers chosen for this media's library.
+      scope = Indexers.library_search_opts(socket.assigns.media_item)
       search_id = socket.assigns.search_id + 1
 
       {:noreply,
@@ -121,7 +123,7 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
        |> assign(:prior_attempts_checked, MapSet.new())
        |> stream(:search_results, [], reset: true)
        |> start_async(:search, fn ->
-         perform_search(search_query, 0, lv, search_id)
+         perform_search(search_query, 0, lv, search_id, nil, scope)
        end)}
     else
       {:unauthorized, socket} -> {:noreply, socket}
@@ -196,6 +198,8 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
       "#{media_item.title} S#{String.pad_leading(to_string(episode.season_number), 2, "0")}E#{String.pad_leading(to_string(episode.episode_number), 2, "0")}"
 
     lv = self()
+    # Searches only the indexers chosen for this media's library.
+    scope = Indexers.library_search_opts(socket.assigns.media_item)
     search_id = socket.assigns.search_id + 1
 
     {:noreply,
@@ -228,7 +232,7 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
      |> assign(:prior_attempts_checked, MapSet.new())
      |> stream(:search_results, [], reset: true)
      |> start_async(:search, fn ->
-       perform_search(search_query, 0, lv, search_id)
+       perform_search(search_query, 0, lv, search_id, nil, scope)
      end)}
   end
 
@@ -240,6 +244,8 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
       "#{media_item.title} S#{String.pad_leading(to_string(season_num), 2, "0")}"
 
     lv = self()
+    # Searches only the indexers chosen for this media's library.
+    scope = Indexers.library_search_opts(socket.assigns.media_item)
     search_id = socket.assigns.search_id + 1
 
     {:noreply,
@@ -264,7 +270,7 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
      |> assign(:prior_attempts_checked, MapSet.new())
      |> stream(:search_results, [], reset: true)
      |> start_async(:search, fn ->
-       perform_search(search_query, 0, lv, search_id)
+       perform_search(search_query, 0, lv, search_id, nil, scope)
      end)}
   end
 
@@ -353,6 +359,8 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
       retest_paused? = Keyword.get(opts, :retest_paused, false)
       query = socket.assigns.manual_search_query
       lv = self()
+      # Searches only the indexers chosen for this media's library.
+      scope = Indexers.library_search_opts(socket.assigns.media_item)
       search_id = socket.assigns.search_id
 
       # Map.replace_lazy/3 no-ops when indexer_id isn't a key in the map, rather
@@ -377,7 +385,7 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
 
          # min_seeders is 0, as on every manual search: the slider filters
          # at display time, so the pool must keep low-seeder releases.
-         perform_search(query, 0, lv, search_id, [indexer_id])
+         perform_search(query, 0, lv, search_id, [indexer_id], scope)
        end)}
     else
       {:unauthorized, socket} -> {:noreply, socket}

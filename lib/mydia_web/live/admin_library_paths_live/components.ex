@@ -126,6 +126,14 @@ defmodule MydiaWeb.AdminLibraryPathsLive.Components do
         >
           {gettext("Default")}
         </span>
+        <span
+          :if={Map.get(@library_path, :indexer_selection) not in [nil, %{}]}
+          class="badge badge-sm badge-outline gap-1"
+          title={gettext("Searches only the indexers selected for this library")}
+        >
+          <.icon name="hero-funnel" class="w-3 h-3" />
+          {gettext("Selected indexers")}
+        </span>
         <span class={[
           "badge badge-sm",
           if(@library_path.monitored, do: "badge-success", else: "badge-ghost")

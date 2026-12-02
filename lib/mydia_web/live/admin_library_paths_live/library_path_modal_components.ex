@@ -9,6 +9,7 @@ defmodule MydiaWeb.AdminLibraryPathsLive.LibraryPathModalComponents do
   """
   attr :library_path_form, :any, required: true
   attr :library_path_mode, :atom, required: true
+  attr :selectable_indexers, :list, default: nil
 
   def library_path_modal(assigns) do
     ~H"""
@@ -270,6 +271,13 @@ defmodule MydiaWeb.AdminLibraryPathsLive.LibraryPathModalComponents do
 
           <%!-- Category Paths (only shown when auto-organize is enabled) --%>
           <.auto_organize_paths form={@library_path_form} />
+
+          <div class="divider my-1"></div>
+
+          <MydiaWeb.AdminLibraryPathsLive.IndexerSelectionComponents.indexer_selection
+            form={@library_path_form}
+            selectable_indexers={@selectable_indexers}
+          />
         </div>
 
         <.admin_modal_actions>

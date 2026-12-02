@@ -21,11 +21,14 @@ defmodule Mydia.Indexers.ManualSearch do
   `[indexer_id]` so retrying one failed indexer does not re-run (and re-set to
   `:pending`) every other one. `Indexers.search_all/2` treats a `nil` value the
   same as the option being absent.
+
+  `extra_opts` go to `Indexers.search_all/2` as well, such as the library's
+  indexer scope from `Indexers.library_search_opts/1`.
   """
-  @spec run(String.t(), non_neg_integer(), pid(), term(), [term()] | nil) ::
+  @spec run(String.t(), non_neg_integer(), pid(), term(), [term()] | nil, keyword()) ::
           {:ok, list(), list()}
-  def run(query, min_seeders, notify, search_id, indexer_ids \\ nil) do
-    opts = [
+  def run(query, min_seeders, notify, search_id, indexer_ids \\ nil, extra_opts \\ []) do
+    opts = extra_opts ++ [
       min_seeders: min_seeders,
       deduplicate: true,
       indexer_ids: indexer_ids,

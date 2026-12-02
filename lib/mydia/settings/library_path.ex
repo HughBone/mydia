@@ -31,6 +31,8 @@ defmodule Mydia.Settings.LibraryPath do
           default_for_movies: boolean(),
           default_for_series: boolean(),
           default_for_anime: boolean(),
+          indexer_selection: %{optional(String.t()) => [String.t()]},
+          indexer_scope: String.t() | nil,
           quality_profile:
             Mydia.Settings.QualityProfile.t() | nil | Ecto.Association.NotLoaded.t(),
           quality_profile_id: binary() | nil,
@@ -90,6 +92,11 @@ defmodule Mydia.Settings.LibraryPath do
     field :default_for_movies, :boolean, default: false
     field :default_for_series, :boolean, default: false
     field :default_for_anime, :boolean, default: false
+    # Which indexers searches for this library's media use, see
+    # `normalize_indexer_selection/1`. Empty means every enabled indexer.
+    field :indexer_selection, :map, default: %{}
+    # Form-only switch between "all" indexers and the "selected" ones above.
+    field :indexer_scope, :string, virtual: true
 
     belongs_to :quality_profile, Mydia.Settings.QualityProfile
     belongs_to :updated_by, Mydia.Accounts.User
@@ -125,6 +132,7 @@ defmodule Mydia.Settings.LibraryPath do
       :default_for_series,
       :default_for_anime
     ])
+    |> cast_indexer_selection(attrs)
     |> validate_required([:path, :type])
     |> normalize_name()
     |> validate_length(:name, max: 60)
@@ -206,6 +214,67 @@ defmodule Mydia.Settings.LibraryPath do
         changeset
     end
   end
+
+  @doc """
+  Normalizes an indexer selection into its stored shape.
+
+  The stored shape is `%{indexer_config_id => prowlarr_indexer_ids}`, where the
+  list holds Prowlarr's own integer indexer ids as strings. An empty list means
+  everything that indexer config searches (all of a Prowlarr's indexers, or a
+  Jackett/Newznab feed as a whole). A config missing from a non-empty map is not
+  searched for the library; an empty map means every enabled indexer.
+
+  Accepts the form's raw shape too, where a config's list may hold `"*"` (the
+  whole config) and blank strings from hidden inputs.
+  """
+  @spec normalize_indexer_selection(term()) :: %{optional(String.t()) => [String.t()]}
+  def normalize_indexer_selection(selection) when is_map(selection) do
+    for {config_id, ids} <- selection,
+        config_id = to_string(config_id),
+        config_id not in ["", "_"],
+        ids = ids |> List.wrap() |> Enum.map(&to_string/1) |> Enum.reject(&(&1 == "")),
+        ids != [],
+        into: %{} do
+      if "*" in ids, do: {config_id, []}, else: {config_id, ids |> Enum.uniq() |> Enum.sort()}
+    end
+  end
+
+  def normalize_indexer_selection(_selection), do: %{}
+
+  # The form sends `indexer_scope` ("all" or "selected") with the checked
+  # indexers; other callers may pass `indexer_selection` directly.
+  defp cast_indexer_selection(changeset, attrs) do
+    scope = attr(attrs, :indexer_scope)
+    raw = attr(attrs, :indexer_selection)
+
+    case scope do
+      "all" ->
+        changeset
+        |> put_change(:indexer_scope, "all")
+        |> put_change(:indexer_selection, %{})
+
+      "selected" ->
+        selection = normalize_indexer_selection(raw)
+
+        changeset
+        |> put_change(:indexer_scope, "selected")
+        |> put_change(:indexer_selection, selection)
+        |> then(fn cs ->
+          if selection == %{},
+            do: add_error(cs, :indexer_selection, "select at least one indexer"),
+            else: cs
+        end)
+
+      _ when is_nil(raw) ->
+        changeset
+
+      _ ->
+        put_change(changeset, :indexer_selection, normalize_indexer_selection(raw))
+    end
+  end
+
+  defp attr(attrs, key) when is_map(attrs),
+    do: Map.get(attrs, key, Map.get(attrs, Atom.to_string(key)))
 
   @doc """
   Validates that category_paths keys are valid MediaCategory values.

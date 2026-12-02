@@ -30,6 +30,7 @@ defmodule Mydia.Indexers do
   alias Mydia.Indexers.ReleaseRanker
   alias Mydia.Indexers.Structs.IndexerProgress
   alias Mydia.Indexers.Structs.PausedIndexer
+  alias Mydia.Indexers.Structs.SelectableIndexer
   alias Mydia.Settings
 
   @doc """
@@ -130,6 +131,12 @@ defmodule Mydia.Indexers do
         for a library type (e.g., `:movies`, `:series`, `:anime`)
       - `:indexer_ids` - List of indexer config IDs to search (default: all enabled)
         When provided, only the specified indexers will be searched.
+      - `:indexer_selection` - A library's indexer selection
+        (`Mydia.Settings.LibraryPath.indexer_selection`, see
+        `library_search_opts/1`). A non-empty map limits the search to the
+        configs it names, and narrows a Prowlarr config to the Prowlarr
+        indexer ids listed for it. Empty or absent searches every enabled
+        indexer.
       - `:report_paused` - Fill `IndexerProgress.paused` for Prowlarr configs
         by reading Prowlarr's indexer status after each search (default: false).
         Manual search only; automatic search never pays for the extra request.
@@ -187,6 +194,7 @@ defmodule Mydia.Indexers do
       else
         enabled_indexers
       end
+      |> apply_indexer_selection(Keyword.get(opts, :indexer_selection))
 
     if all_indexers == [] do
       Logger.info("No enabled indexers found for query: #{query}")
@@ -365,6 +373,52 @@ defmodule Mydia.Indexers do
     [max_concurrency: concurrency, deadline_ms: deadline_ms, skip_capped_trackers: true]
   end
 
+  @doc """
+  The `search_all/2` options that scope a search to the indexers chosen for
+  the library holding `media_item` (its `library_path_id`).
+
+  Returns `[]`, meaning every enabled indexer, when the item has no library,
+  the library is a runtime (env/YAML) one, or it selects no indexers.
+  """
+  @spec library_search_opts(map() | nil) :: keyword()
+  def library_search_opts(%{library_path_id: library_path_id}) do
+    case Settings.library_indexer_selection(library_path_id) do
+      selection when map_size(selection) > 0 -> [indexer_selection: selection]
+      _ -> []
+    end
+  end
+
+  def library_search_opts(_media_item), do: []
+
+  # Keeps the configs a library selected. A Prowlarr config with listed
+  # Prowlarr indexer ids searches only those, intersected with the config's own
+  # scope when it has one; a config left with no indexers is skipped.
+  defp apply_indexer_selection(configs, selection)
+       when is_map(selection) and map_size(selection) > 0 do
+    Enum.flat_map(configs, fn config ->
+      case Map.fetch(selection, to_string(config.id)) do
+        :error -> []
+        {:ok, []} -> [config]
+        {:ok, ids} -> narrow_to_indexer_ids(config, ids)
+      end
+    end)
+  end
+
+  defp apply_indexer_selection(configs, _selection), do: configs
+
+  defp narrow_to_indexer_ids(%{type: :prowlarr} = config, ids) do
+    scope = Enum.map(Map.get(config, :indexer_ids) || [], &to_string/1)
+
+    case if(scope == [], do: ids, else: Enum.filter(ids, &(&1 in scope))) do
+      [] -> []
+      narrowed -> [%{config | indexer_ids: narrowed}]
+    end
+  end
+
+  # Only Prowlarr fronts selectable sub-indexers; anything else listed with
+  # ids is searched whole.
+  defp narrow_to_indexer_ids(config, _ids), do: [config]
+
   @default_search_timeout_ms 100_000
 
   @doc """
@@ -425,6 +479,58 @@ defmodule Mydia.Indexers do
       adapter.get_capabilities(config)
     end
   end
+
+  @doc """
+  The enabled indexers a library can be limited to, with the indexers behind
+  each Prowlarr config (only those the config itself searches, and only
+  enabled ones). Prowlarr instances are queried concurrently; one that cannot
+  be reached is returned with an `error` and no indexer list.
+  """
+  @spec selectable_indexers() :: [SelectableIndexer.t()]
+  def selectable_indexers do
+    Settings.list_indexer_configs()
+    |> Enum.filter(& &1.enabled)
+    |> Task.async_stream(&selectable_indexer/1,
+      timeout: 15_000,
+      on_timeout: :kill_task,
+      zip_input_on_exit: true
+    )
+    |> Enum.map(fn
+      {:ok, selectable} ->
+        selectable
+
+      {:exit, {config, _reason}} ->
+        %{selectable_base(config) | error: "Timed out listing Prowlarr indexers"}
+    end)
+  end
+
+  defp selectable_indexer(%{type: :prowlarr} = config) do
+    base = selectable_base(config)
+    scope = Enum.map(config.indexer_ids || [], &to_string/1)
+
+    case list_prowlarr_indexers(config) do
+      {:ok, indexers} ->
+        listed =
+          indexers
+          |> Enum.filter(& &1.enabled)
+          |> Enum.filter(&(scope == [] or to_string(&1.id) in scope))
+          |> Enum.map(&Map.take(&1, [:id, :name, :protocol]))
+
+        %{base | prowlarr_indexers: listed}
+
+      {:error, error} ->
+        %{base | error: format_list_error(error)}
+    end
+  end
+
+  defp selectable_indexer(config), do: selectable_base(config)
+
+  defp selectable_base(config) do
+    %SelectableIndexer{config_id: to_string(config.id), name: config.name, type: config.type}
+  end
+
+  defp format_list_error(%Adapter.Error{message: message}), do: message
+  defp format_list_error(error), do: inspect(error)
 
   @doc """
   Lists all indexers available in a Prowlarr instance.

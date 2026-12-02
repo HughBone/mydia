@@ -133,7 +133,7 @@ defmodule MydiaWeb.MediaLive.Show.SearchHelpers do
   end
 
   @doc "Runs a manual search, streaming per-indexer progress back to `lv`."
-  defdelegate perform_search(query, min_seeders, lv, search_id, indexer_ids \\ nil),
+  defdelegate perform_search(query, min_seeders, lv, search_id, indexer_ids \\ nil, opts \\ []),
     to: Mydia.Indexers.ManualSearch,
     as: :run
 

@@ -352,3 +352,17 @@ including tasks the deadline killed (`outcome: :deadline`). `SearchStats.Recorde
 page reads `SearchStats.summary/2`, and `/metrics` (when
 `MYDIA_METRICS_ENABLED=true`) exports `mydia_indexer_search_total` and
 `mydia_indexer_search_duration_milliseconds`.
+
+## Per-library indexers
+
+`LibraryPath.indexer_selection` limits searches for a library's media to some
+indexers: `%{indexer_config_id => prowlarr_indexer_ids}`. An empty list means
+the whole config; an empty map (the default) means every enabled indexer.
+Because one Prowlarr config fronts many trackers, the Prowlarr ids are what let
+a library use some trackers and not others. They are intersected with the
+config's own `indexer_ids` scope, and a config left with none is skipped.
+
+`Indexers.library_search_opts/1` turns a media item's library into the
+`:indexer_selection` option of `search_all/2`. The movie and TV search jobs and
+the media page's manual search pass it; the global search page has no library
+and searches everything.

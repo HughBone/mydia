@@ -645,6 +645,10 @@ defmodule Mydia.Settings do
   @spec get_library_path!(binary() | integer(), keyword()) :: LibraryPath.t()
   defdelegate get_library_path!(id, opts \\ []), to: Mydia.Settings.LibraryPaths
 
+  @doc "See `Mydia.Settings.LibraryPaths.library_indexer_selection/1`."
+  @spec library_indexer_selection(term()) :: map()
+  defdelegate library_indexer_selection(library_path_id), to: Mydia.Settings.LibraryPaths
+
   @doc """
   Creates a library path.
   """

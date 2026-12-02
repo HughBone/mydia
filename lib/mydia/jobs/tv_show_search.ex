@@ -841,7 +841,8 @@ defmodule Mydia.Jobs.TVShowSearch do
 
     case Indexers.search_all(
            query,
-           [min_seeders: get_min_seeders()] ++ Indexers.background_search_opts()
+           [min_seeders: get_min_seeders()] ++
+             Indexers.background_search_opts() ++ Indexers.library_search_opts(media_item)
          ) do
       {:ok, %{results: []} = res} ->
         if RateLimitDeferral.deferred?(res,
@@ -1190,7 +1191,8 @@ defmodule Mydia.Jobs.TVShowSearch do
 
     case Indexers.search_all(
            query,
-           [min_seeders: get_min_seeders()] ++ Indexers.background_search_opts()
+           [min_seeders: get_min_seeders()] ++
+             Indexers.background_search_opts() ++ Indexers.library_search_opts(episode.media_item)
          ) do
       {:ok, %{results: []} = res} ->
         unless RateLimitDeferral.deferred?(res,
@@ -1871,7 +1873,8 @@ defmodule Mydia.Jobs.TVShowSearch do
 
     case Indexers.search_all(
            query,
-           [min_seeders: get_min_seeders()] ++ Indexers.background_search_opts()
+           [min_seeders: get_min_seeders()] ++
+             Indexers.background_search_opts() ++ Indexers.library_search_opts(media_item)
          ) do
       {:ok, %{results: []} = res} ->
         # Every indexer rate-limited: no miss to record, and the episode
@@ -2071,7 +2074,8 @@ defmodule Mydia.Jobs.TVShowSearch do
 
     case Indexers.search_all(
            query,
-           [min_seeders: get_min_seeders()] ++ Indexers.background_search_opts()
+           [min_seeders: get_min_seeders()] ++
+             Indexers.background_search_opts() ++ Indexers.library_search_opts(episode.media_item)
          ) do
       {:ok, %{results: []} = res} ->
         if RateLimitDeferral.deferred?(res, episode_id: episode.id, query: query) do

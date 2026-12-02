@@ -298,6 +298,48 @@ defmodule MydiaWeb.AdminLibraryPathsLiveTest do
       assert saved_path(dir).scan_interval == nil
     end
 
+    test "limits a library to selected Prowlarr indexers", %{view: view} do
+      bypass = Bypass.open()
+
+      Mydia.IndexerMock.mock_prowlarr_indexers(bypass,
+        indexers: [
+          %{"id" => 4, "name" => "Alpha", "enable" => true, "protocol" => "torrent"},
+          %{"id" => 9, "name" => "Beta", "enable" => true, "protocol" => "usenet"}
+        ]
+      )
+
+      config =
+        Mydia.SettingsFixtures.indexer_config_fixture(%{
+          name: "prowlarr-#{System.unique_integer([:positive])}",
+          base_url: "http://localhost:#{bypass.port}"
+        })
+
+      dir = tmp_library_dir()
+      open_new_form(view)
+      render_async(view)
+
+      view
+      |> form("#library-path-form", library_path: %{indexer_scope: "selected"})
+      |> render_change()
+
+      assert has_element?(view, "#library-indexer-#{config.id}-4")
+      assert has_element?(view, "#library-indexer-#{config.id}-9")
+
+      view
+      |> form("#library-path-form",
+        library_path: %{
+          path: dir,
+          type: "movies",
+          monitored: "true",
+          indexer_scope: "selected",
+          indexer_selection: %{config.id => ["9"]}
+        }
+      )
+      |> render_submit()
+
+      assert saved_path(dir).indexer_selection == %{config.id => ["9"]}
+    end
+
     test "the editor is the shared modal with Monitored in the header", %{view: view} do
       open_new_form(view)
 

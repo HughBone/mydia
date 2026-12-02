@@ -87,12 +87,9 @@ defmodule Mydia.Downloads.ObservedSeedTime do
   need one. A row is tracked when its seeding goal applies and its client
   reports no seed time. Writes only rows whose entry changed.
 
-  Returns the rows, each tracked one carrying its new entry in `metadata`, so
-  the policies run on the same poll see it. The first poll that tracks a row
-  therefore reads 0 observed seconds, not the time since completion: seed
-  time counts from when Mydia started observing, so a seed-time target set
-  long after a torrent finished is not met at once. A row whose write failed
-  is returned as it was.
+  Returns the rows, each tracked one carrying its new entry in `metadata`.
+  The first poll that tracks a row therefore reads 0 observed seconds, not
+  the time since completion. A row whose write failed is returned as it was.
   """
   @spec record([map()], DateTime.t()) :: [map()]
   def record(rows, now \\ DateTime.utc_now()) do

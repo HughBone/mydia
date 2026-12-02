@@ -138,7 +138,7 @@ defmodule Mydia.Downloads.ClientRemoval do
   Whether `download` has met its seeding goal (the tracker's terms), given
   the client's current
   `status`. True for a download with no goal, so removal without terms
-  behaves as before. See `Mydia.Downloads.SeedingGoal.goal_met?/4`.
+  behaves as before. See `Mydia.Downloads.SeedingGoal.goal_met?/3`.
   """
   @spec terms_met?(Download.t(), DownloadStatus.t() | nil) :: boolean()
   def terms_met?(%Download{} = download, status) do
@@ -157,7 +157,7 @@ defmodule Mydia.Downloads.ClientRemoval do
             DateTime.utc_now()
           )
 
-        SeedingGoal.goal_met?(download, status.ratio, seeding_time, counted_seed_time: counted)
+        SeedingGoal.goal_met?(download, status.ratio, seeding_time)
 
       nil ->
         SeedingGoal.goal_met?(download, nil, nil)

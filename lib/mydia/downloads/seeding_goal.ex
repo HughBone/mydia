@@ -14,15 +14,6 @@ defmodule Mydia.Downloads.SeedingGoal do
   - Private with no known ratio or seed time: never met. Keeping a file is
     the safe wrong answer; the operator can still remove it by hand.
 
-  A caller may also pass an operator seeding target (`opts[:target]`). The
-  goal is then a conjunction:
-  the tracker terms above must be met and, separately, the target (by either
-  its ratio or its seed time). Neither can lower the other, and a target can
-  never release a private torrent whose rules are unknown. `goal_applies?/2`
-  and `goal_met?/4` are the decision. The struct from `for_download/2` keeps
-  the two apart for display: `required_*` are the tracker's minimums and
-  `target_*` the operator's target.
-
   `Mydia.Downloads.ClientRemoval.terms_met?/2` applies this before automatic
   removal, and the Downloads page shows `for_download/2`.
   """
@@ -35,12 +26,8 @@ defmodule Mydia.Downloads.SeedingGoal do
           private?: boolean() | nil,
           required_ratio: float() | nil,
           required_seed_time: non_neg_integer() | nil,
-          target_ratio: float() | nil,
-          target_seed_time: non_neg_integer() | nil,
           ratio: float() | nil,
           seeding_time: non_neg_integer() | nil,
-          target_seeding_time: non_neg_integer() | nil,
-          target_met?: boolean(),
           met?: boolean()
         }
 
@@ -49,12 +36,8 @@ defmodule Mydia.Downloads.SeedingGoal do
     :private?,
     :required_ratio,
     :required_seed_time,
-    :target_ratio,
-    :target_seed_time,
     :ratio,
     :seeding_time,
-    :target_seeding_time,
-    target_met?: true,
     met?: false
   ]
 
@@ -70,41 +53,19 @@ defmodule Mydia.Downloads.SeedingGoal do
 
   @doc """
   True when the download has a seeding goal: its frozen tracker terms ask it
-  to keep seeding (`applies?/1`), or `opts[:target]` is a seeding target.
+  to keep seeding (`applies?/1`).
   """
-  @spec goal_applies?(map(), keyword()) :: boolean()
-  def goal_applies?(download, opts \\ []) do
-    applies?(terms(download)) or not is_nil(target(download, opts))
-  end
+  @spec goal_applies?(map()) :: boolean()
+  def goal_applies?(download), do: applies?(terms(download))
 
   @doc """
-  Whether `ratio` and `seeding_time` (seconds) meet the download's goal. Both
-  halves must hold:
-
-  - the tracker terms, under `met?/3` (met when they ask for nothing, never
-    when the tracker is private with no known minimum), and
-  - the operator's seeding target (`opts[:target]`), when given: met when
-    either its ratio or its seed time is reached.
-
-  So a tracker minimum never lowers the operator target, and the operator
-  target never lowers a tracker minimum. Options as in `goal_applies?/2`,
-  plus `:counted_seed_time`.
-
-  `seeding_time` may include the wall-clock fallback of `seeding_time/5`,
-  and the tracker terms accept it. The target's seed time does not: it is
-  judged on `opts[:counted_seed_time]`, seed time the client reported or
-  Mydia observed (`counted_seed_time/1` of the download when not given).
-  With neither known, the target's seed time is unreached, so a torrent that
-  finished long ago never meets a new target at once (for example after the
-  first observation failed to write).
+  Whether `ratio` and `seeding_time` (seconds) meet the download's tracker
+  terms, under `met?/3` (met when they ask for nothing, never when the tracker
+  is private with no known minimum).
   """
-  @spec goal_met?(map(), number() | nil, non_neg_integer() | nil, keyword()) :: boolean()
-  def goal_met?(download, ratio, seeding_time, opts \\ []) do
-    counted = Keyword.get_lazy(opts, :counted_seed_time, fn -> counted_seed_time(download) end)
-
-    met?(terms(download), ratio, seeding_time) and
-      target_met?(target(download, opts), ratio, counted)
-  end
+  @spec goal_met?(map(), number() | nil, non_neg_integer() | nil) :: boolean()
+  def goal_met?(download, ratio, seeding_time),
+    do: met?(terms(download), ratio, seeding_time)
 
   @doc """
   Seed time the client reported (`:seeding_time` on a polled row) or Mydia
@@ -114,20 +75,6 @@ defmodule Mydia.Downloads.SeedingGoal do
   @spec counted_seed_time(map()) :: non_neg_integer() | nil
   def counted_seed_time(download),
     do: Map.get(download, :seeding_time) || ObservedSeedTime.seconds(download)
-
-  defp target_met?(nil, _ratio, _seeding_time), do: true
-
-  defp target_met?(%{ratio: required_ratio, seed_time: required_time}, ratio, seeding_time),
-    do: reached?(ratio, required_ratio) or reached?(seeding_time, required_time)
-
-  # The operator target comes only from `opts[:target]`. A target asking for
-  # nothing is no target.
-  defp target(_download, opts) do
-    case Keyword.get(opts, :target) do
-      %{ratio: nil, seed_time: nil} -> nil
-      target -> target
-    end
-  end
 
   @doc "True when the terms ask the download to keep seeding."
   @spec applies?(TrackerTerms.t() | nil) :: boolean()
@@ -195,16 +142,10 @@ defmodule Mydia.Downloads.SeedingGoal do
   map with `:metadata`, `:indexer`, `:status`, `:ratio`, `:seeding_time`,
   `:client_completed_at`, `:db_completed_at` and `:in_client?`), read the same
   way as `Mydia.Downloads.ClientRemoval.terms_met?/2`. Nil when no goal applies.
-  The second argument is a `DateTime` (now) or options `:now` and `:target`.
-  `met?` is `goal_met?/4`. `required_ratio` and `required_seed_time` are the
-  tracker's minimums (nil when it states none, as for a private tracker with
-  unknown rules); `target_ratio` and `target_seed_time` are the operator's
-  target (nil when there is none). They are never merged.
-  `target_met?` is the operator target alone (true when there is none), so a
-  pending tracker minimum never reads as an unmet target. `seeding_time`
-  includes the wall-clock fallback the tracker terms accept;
-  `target_seeding_time` is `counted_seed_time/1`, the seed time the target
-  is judged on.
+  The second argument is a `DateTime` (now) or options `:now`. `met?` is
+  `goal_met?/3`. `required_ratio` and `required_seed_time` are the tracker's
+  minimums (nil when it states none, as for a private tracker with unknown
+  rules). `seeding_time` includes the wall-clock fallback the terms accept.
   """
   @spec for_download(map(), DateTime.t() | keyword()) :: t() | nil
   def for_download(download, opts \\ [])
@@ -213,17 +154,13 @@ defmodule Mydia.Downloads.SeedingGoal do
 
   def for_download(download, opts) do
     now = Keyword.get_lazy(opts, :now, &DateTime.utc_now/0)
-    # Resolved once; every check below reuses it.
-    target = target(download, Keyword.take(opts, [:target]))
 
-    if goal_applies?(download, target: target) do
-      terms = terms(download) || %TrackerTerms{}
-      counted = counted_seed_time(download)
-      goal_opts = [target: target, counted_seed_time: counted]
+    if goal_applies?(download) do
+      terms = terms(download)
 
       seeding_time =
         seeding_time(
-          counted,
+          counted_seed_time(download),
           currently_seeding?(download),
           Map.get(download, :client_completed_at),
           Map.get(download, :db_completed_at),
@@ -237,13 +174,9 @@ defmodule Mydia.Downloads.SeedingGoal do
         private?: terms.private?,
         required_ratio: terms.minimum_ratio,
         required_seed_time: terms.minimum_seed_time,
-        target_ratio: target && target.ratio,
-        target_seed_time: target && target.seed_time,
         ratio: ratio,
         seeding_time: seeding_time,
-        target_seeding_time: counted,
-        target_met?: target_met?(target, ratio, counted),
-        met?: goal_met?(download, ratio, seeding_time, goal_opts)
+        met?: goal_met?(download, ratio, seeding_time)
       }
     end
   end

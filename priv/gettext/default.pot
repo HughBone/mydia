@@ -1901,7 +1901,7 @@ msgid_plural "%{count} upcoming"
 msgstr[0] ""
 msgstr[1] ""
 
-#: lib/mydia_web/components/seeding_components.ex:242
+#: lib/mydia_web/components/seeding_components.ex:184
 #: lib/mydia_web/live/admin_indexers_live/tracker_terms_components.ex:264
 #: lib/mydia_web/live/downloads_live/format.ex:40
 #: lib/mydia_web/live/media_live/show/formatters.ex:47
@@ -1914,7 +1914,7 @@ msgstr ""
 msgid "%{count}d ago"
 msgstr ""
 
-#: lib/mydia_web/components/seeding_components.ex:243
+#: lib/mydia_web/components/seeding_components.ex:185
 #: lib/mydia_web/live/admin_indexers_live/tracker_terms_components.ex:267
 #: lib/mydia_web/live/downloads_live/format.ex:39
 #: lib/mydia_web/live/media_live/show/formatters.ex:46
@@ -1927,7 +1927,7 @@ msgstr ""
 msgid "%{count}h ago"
 msgstr ""
 
-#: lib/mydia_web/components/seeding_components.ex:244
+#: lib/mydia_web/components/seeding_components.ex:186
 #: lib/mydia_web/live/admin_indexers_live/tracker_terms_components.ex:269
 #: lib/mydia_web/live/downloads_live/format.ex:38
 #: lib/mydia_web/live/media_live/show/formatters.ex:45
@@ -1945,8 +1945,8 @@ msgstr ""
 msgid "%{count}mo"
 msgstr ""
 
-#: lib/mydia_web/components/seeding_components.ex:238
-#: lib/mydia_web/components/seeding_components.ex:245
+#: lib/mydia_web/components/seeding_components.ex:180
+#: lib/mydia_web/components/seeding_components.ex:187
 #: lib/mydia_web/live/admin_indexers_live/tracker_terms_components.ex:261
 #: lib/mydia_web/live/downloads_live/format.ex:37
 #, elixir-autogen, elixir-format
@@ -17925,73 +17925,72 @@ msgstr ""
 msgid "daily grab limit reached (%{count}/%{limit})"
 msgstr ""
 
-#: lib/mydia_web/components/seeding_components.ex:149
+#: lib/mydia_web/components/seeding_components.ex:117
 #, elixir-autogen, elixir-format
 msgid "%{tracker} is a private tracker and its seeding rules are unknown."
 msgstr ""
 
-#: lib/mydia_web/components/seeding_components.ex:164
+#: lib/mydia_web/components/seeding_components.ex:130
 #, elixir-autogen, elixir-format
 msgid "%{tracker} requires %{time} of seeding."
 msgstr ""
 
-#: lib/mydia_web/components/seeding_components.ex:171
+#: lib/mydia_web/components/seeding_components.ex:137
 #, elixir-autogen, elixir-format
 msgid "%{tracker} requires a ratio of %{ratio} or %{time} of seeding."
 msgstr ""
 
-#: lib/mydia_web/components/seeding_components.ex:157
+#: lib/mydia_web/components/seeding_components.ex:123
 #, elixir-autogen, elixir-format
 msgid "%{tracker} requires a ratio of %{ratio}."
 msgstr ""
 
-#: lib/mydia_web/components/seeding_components.ex:130
+#: lib/mydia_web/components/seeding_components.ex:106
 #, elixir-autogen, elixir-format
 msgid "%{tracker}'s seeding goal is met"
 msgstr ""
 
-#: lib/mydia_web/components/seeding_components.ex:133
+#: lib/mydia_web/components/seeding_components.ex:110
 #, elixir-autogen, elixir-format
 msgid "Kept in the download client until %{tracker}'s seeding goal is met"
 msgstr ""
 
-#: lib/mydia_web/components/seeding_components.ex:202
+#: lib/mydia_web/components/seeding_components.ex:144
 #, elixir-autogen, elixir-format
 msgid "Mydia cannot read this download's ratio or seed time right now."
 msgstr ""
 
-#: lib/mydia_web/components/seeding_components.ex:86
-#: lib/mydia_web/components/seeding_components.ex:93
+#: lib/mydia_web/components/seeding_components.ex:87
 #, elixir-autogen, elixir-format
 msgid "Private, kept seeding"
 msgstr ""
 
-#: lib/mydia_web/components/seeding_components.ex:68
+#: lib/mydia_web/components/seeding_components.ex:67
 #, elixir-autogen, elixir-format
 msgid "Removing it now risks a hit-and-run."
 msgstr ""
 
-#: lib/mydia_web/components/seeding_components.ex:82
+#: lib/mydia_web/components/seeding_components.ex:79
 #, elixir-autogen, elixir-format
 msgid "Seeding goal met"
 msgstr ""
 
-#: lib/mydia_web/components/seeding_components.ex:223
+#: lib/mydia_web/components/seeding_components.ex:165
 #, elixir-autogen, elixir-format
 msgid "The tracker"
 msgstr ""
 
-#: lib/mydia_web/components/seeding_components.ex:206
+#: lib/mydia_web/components/seeding_components.ex:148
 #, elixir-autogen, elixir-format
 msgid "This download has seeded for %{time}; its ratio is unknown."
 msgstr ""
 
-#: lib/mydia_web/components/seeding_components.ex:215
+#: lib/mydia_web/components/seeding_components.ex:157
 #, elixir-autogen, elixir-format
 msgid "This download is at a ratio of %{ratio} after %{time} of seeding."
 msgstr ""
 
-#: lib/mydia_web/components/seeding_components.ex:211
+#: lib/mydia_web/components/seeding_components.ex:153
 #, elixir-autogen, elixir-format
 msgid "This download is at a ratio of %{ratio}."
 msgstr ""
@@ -18184,11 +18183,6 @@ msgstr ""
 msgid "Keep at least one video file."
 msgstr ""
 
-#: lib/mydia_web/components/seeding_components.ex:127
-#, elixir-autogen, elixir-format
-msgid "Kept in the download client until the seeding target is met"
-msgstr ""
-
 #: lib/mydia_web/live/downloads_live/issue_components.ex:228
 #: lib/mydia_web/live/downloads_live/issue_components.ex:229
 #: lib/mydia_web/live/downloads_live/remove_confirm.ex:140
@@ -18201,34 +18195,9 @@ msgstr ""
 msgid "Save selection"
 msgstr ""
 
-#: lib/mydia_web/components/seeding_components.ex:124
-#, elixir-autogen, elixir-format
-msgid "The seeding target is met"
-msgstr ""
-
-#: lib/mydia_web/components/seeding_components.ex:189
-#, elixir-autogen, elixir-format
-msgid "The seeding target of %{time} of seeding is not yet reached."
-msgstr ""
-
-#: lib/mydia_web/components/seeding_components.ex:183
-#, elixir-autogen, elixir-format
-msgid "The seeding target of a ratio of %{ratio} is not yet reached."
-msgstr ""
-
-#: lib/mydia_web/components/seeding_components.ex:195
-#, elixir-autogen, elixir-format
-msgid "The seeding target of a ratio of %{ratio} or %{time} of seeding is not yet reached."
-msgstr ""
-
 #: lib/mydia_web/live/downloads_live/files_panel.ex:51
 #, elixir-autogen, elixir-format
 msgid "This download was already imported."
-msgstr ""
-
-#: lib/mydia_web/components/seeding_components.ex:103
-#, elixir-autogen, elixir-format
-msgid "target %{progress}"
 msgstr ""
 
 #: lib/mydia_web/live/downloads_live/files_panel.ex:112

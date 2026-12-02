@@ -63,7 +63,6 @@ defmodule MydiaWeb.SeedingComponents do
   def goal_warning_text(%SeedingGoal{met?: false} = goal) do
     [
       requirement(goal),
-      target_requirement(goal),
       standing(goal),
       gettext("Removing it now risks a hit-and-run.")
     ]
@@ -74,36 +73,21 @@ defmodule MydiaWeb.SeedingComponents do
   def goal_warning_text(_none_or_met), do: nil
 
   @doc """
-  The chip's text, such as "0.42 / 1.0 · 1d / 3d" or "Seeding goal met". The
-  tracker's requirement and the operator's target are separate parts, the
-  latter marked "target", e.g. "0.42 / 1.0 · target 0.42 / 2.0".
+  The chip's text, such as "0.42 / 1.0 · 1d / 3d" or "Seeding goal met".
   """
   @spec chip_text(SeedingGoal.t()) :: String.t()
   def chip_text(%SeedingGoal{met?: true}), do: gettext("Seeding goal met")
 
   def chip_text(%SeedingGoal{} = goal) do
-    case Enum.reject([tracker_chip(goal), target_chip(goal)], &is_nil/1) do
-      [] -> gettext("Private, kept seeding")
-      parts -> Enum.join(parts, " · ")
-    end
+    tracker_chip(goal)
   end
 
   # Private with no known minimum: nothing to count toward, but not nothing.
-  defp tracker_chip(%SeedingGoal{required_ratio: nil, required_seed_time: nil} = goal),
-    do: if(goal.private? == true, do: gettext("Private, kept seeding"))
+  defp tracker_chip(%SeedingGoal{required_ratio: nil, required_seed_time: nil}),
+    do: gettext("Private, kept seeding")
 
   defp tracker_chip(goal),
     do: progress(goal, goal.seeding_time, goal.required_ratio, goal.required_seed_time)
-
-  defp target_chip(%SeedingGoal{target_ratio: nil, target_seed_time: nil}), do: nil
-
-  # The target counts only reported or observed seed time.
-  defp target_chip(goal),
-    do:
-      gettext("target %{progress}",
-        progress:
-          progress(goal, goal.target_seeding_time, goal.target_ratio, goal.target_seed_time)
-      )
 
   defp progress(goal, seeding_time, required_ratio, required_seed_time) do
     [
@@ -116,41 +100,23 @@ defmodule MydiaWeb.SeedingComponents do
     |> Enum.join(" · ")
   end
 
-  @doc "The chip's tooltip. A row held only by the operator's target names the target."
+  @doc "The chip's tooltip."
   @spec chip_title(SeedingGoal.t()) :: String.t()
-  def chip_title(%SeedingGoal{} = goal) do
-    case {target_only?(goal), goal.met?} do
-      {true, true} ->
-        gettext("The seeding target is met")
+  def chip_title(%SeedingGoal{met?: true} = goal),
+    do: gettext("%{tracker}'s seeding goal is met", tracker: tracker(goal))
 
-      {true, false} ->
-        gettext("Kept in the download client until the seeding target is met")
-
-      {false, true} ->
-        gettext("%{tracker}'s seeding goal is met", tracker: tracker(goal))
-
-      {false, false} ->
-        gettext("Kept in the download client until %{tracker}'s seeding goal is met",
-          tracker: tracker(goal)
-        )
-    end
-  end
-
-  # No tracker requirement (and not a private tracker): only the target applies.
-  defp target_only?(%SeedingGoal{} = goal),
+  def chip_title(goal),
     do:
-      is_nil(goal.required_ratio) and is_nil(goal.required_seed_time) and
-        goal.private? != true and
-        not (is_nil(goal.target_ratio) and is_nil(goal.target_seed_time))
+      gettext("Kept in the download client until %{tracker}'s seeding goal is met",
+        tracker: tracker(goal)
+      )
 
-  # A target with no tracker terms at all has no tracker sentence.
-  defp requirement(%SeedingGoal{required_ratio: nil, required_seed_time: nil} = goal) do
-    if goal.private? == true or (is_nil(goal.target_ratio) and is_nil(goal.target_seed_time)) do
+  # Private with no known minimum (the only goal without one).
+  defp requirement(%SeedingGoal{required_ratio: nil, required_seed_time: nil} = goal),
+    do:
       gettext("%{tracker} is a private tracker and its seeding rules are unknown.",
         tracker: tracker(goal)
       )
-    end
-  end
 
   defp requirement(%SeedingGoal{required_seed_time: nil} = goal),
     do:
@@ -172,30 +138,6 @@ defmodule MydiaWeb.SeedingComponents do
         tracker: tracker(goal),
         ratio: format_required_ratio(goal.required_ratio),
         time: format_time(goal.required_seed_time)
-      )
-
-  # A met target is not mentioned: only the tracker's minimum is pending.
-  defp target_requirement(%SeedingGoal{target_met?: true}), do: nil
-  defp target_requirement(%SeedingGoal{target_ratio: nil, target_seed_time: nil}), do: nil
-
-  defp target_requirement(%SeedingGoal{target_seed_time: nil} = goal),
-    do:
-      gettext("The seeding target of a ratio of %{ratio} is not yet reached.",
-        ratio: format_required_ratio(goal.target_ratio)
-      )
-
-  defp target_requirement(%SeedingGoal{target_ratio: nil} = goal),
-    do:
-      gettext("The seeding target of %{time} of seeding is not yet reached.",
-        time: format_time(goal.target_seed_time)
-      )
-
-  defp target_requirement(goal),
-    do:
-      gettext(
-        "The seeding target of a ratio of %{ratio} or %{time} of seeding is not yet reached.",
-        ratio: format_required_ratio(goal.target_ratio),
-        time: format_time(goal.target_seed_time)
       )
 
   defp standing(%SeedingGoal{ratio: nil, seeding_time: nil}),

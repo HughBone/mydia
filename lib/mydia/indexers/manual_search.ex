@@ -23,20 +23,24 @@ defmodule Mydia.Indexers.ManualSearch do
   same as the option being absent.
 
   `extra_opts` go to `Indexers.search_all/2` as well, such as the library's
-  indexer scope from `Indexers.library_search_opts/1`.
+  indexer scope from `Indexers.SearchScope.library_opts/1`.
   """
   @spec run(String.t(), non_neg_integer(), pid(), term(), [term()] | nil, keyword()) ::
           {:ok, list(), list()}
   def run(query, min_seeders, notify, search_id, indexer_ids \\ nil, extra_opts \\ []) do
-    opts = extra_opts ++ [
-      min_seeders: min_seeders,
-      deduplicate: true,
-      indexer_ids: indexer_ids,
-      report_paused: true,
-      interactive: true,
-      on_start: fn pending -> send(notify, {:indexer_search_started, search_id, pending}) end,
-      on_indexer_result: fn progress -> send(notify, {:indexer_progress, search_id, progress}) end
-    ]
+    opts =
+      extra_opts ++
+        [
+          min_seeders: min_seeders,
+          deduplicate: true,
+          indexer_ids: indexer_ids,
+          report_paused: true,
+          interactive: true,
+          on_start: fn pending -> send(notify, {:indexer_search_started, search_id, pending}) end,
+          on_indexer_result: fn progress ->
+            send(notify, {:indexer_progress, search_id, progress})
+          end
+        ]
 
     {:ok, %{results: results, indexer_errors: indexer_errors}} = Indexers.search_all(query, opts)
 

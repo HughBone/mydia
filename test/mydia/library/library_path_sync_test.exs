@@ -138,4 +138,15 @@ defmodule Mydia.Library.LibraryPathSyncTest do
       assert Repo.get_by!(LibraryPath, path: path).scan_interval == nil
     end
   end
+
+  describe "indexer names" do
+    test "config owns them: written on sync, deduplicated, and cleared when unset" do
+      path = "/media/anime"
+      sync!([runtime_path(path, %{indexer_names: ["Nyaa.si", " 1337x ", "nyaa.si"]})])
+      assert Repo.get_by!(LibraryPath, path: path).indexer_names == ["Nyaa.si", "1337x"]
+
+      sync!([runtime_path(path)])
+      assert Repo.get_by!(LibraryPath, path: path).indexer_names == []
+    end
+  end
 end

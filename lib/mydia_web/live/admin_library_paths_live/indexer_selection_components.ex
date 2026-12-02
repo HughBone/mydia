@@ -120,11 +120,17 @@ defmodule MydiaWeb.AdminLibraryPathsLive.IndexerSelectionComponents do
   defp selectable_indexer(assigns) do
     assigns =
       assigns
-      |> assign(:field_name, "#{assigns.form[:indexer_selection].name}[#{assigns.indexer.config_id}][]")
+      |> assign(
+        :field_name,
+        "#{assigns.form[:indexer_selection].name}[#{assigns.indexer.config_id}][]"
+      )
       |> assign(:whole?, assigns.selected == [])
 
     ~H"""
-    <div id={"library-indexer-#{@indexer.config_id}"} class="bg-base-200 rounded-lg px-4 py-3 space-y-2">
+    <div
+      id={"library-indexer-#{@indexer.config_id}"}
+      class="bg-base-200 rounded-lg px-4 py-3 space-y-2"
+    >
       <label class="flex items-center gap-3 cursor-pointer">
         <input
           id={"library-indexer-#{@indexer.config_id}-all"}
@@ -181,7 +187,9 @@ defmodule MydiaWeb.AdminLibraryPathsLive.IndexerSelectionComponents do
   defp missing_config_ids(selection, nil), do: selection |> Map.keys() |> Enum.sort()
 
   defp missing_config_ids(selection, selectable) do
-    known = MapSet.new(selectable, & &1.config_id)
+    known =
+      MapSet.new(selectable, & &1.config_id) |> MapSet.union(MapSet.new(selectable, & &1.name))
+
     selection |> Map.keys() |> Enum.reject(&MapSet.member?(known, &1)) |> Enum.sort()
   end
 

@@ -179,7 +179,10 @@ defmodule Mydia.Library.LibraryPathSync do
       monitored: runtime_path.monitored,
       quality_profile_id: runtime_path.quality_profile_id,
       from_env: true,
-      disabled: false
+      disabled: false,
+      # Config owns this for env/YAML libraries (the UI cannot edit them), so
+      # an unset value clears it rather than leaving stale names.
+      indexer_names: runtime_path.indexer_names || []
     }
 
     # Only let the config source drive scan_interval when it actually set one.

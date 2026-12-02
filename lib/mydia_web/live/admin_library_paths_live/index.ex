@@ -331,7 +331,9 @@ defmodule MydiaWeb.AdminLibraryPathsLive.Index do
   defp load_selectable_indexers(socket) do
     socket
     |> assign(:selectable_indexers, nil)
-    |> start_async(:selectable_indexers, fn -> Mydia.Indexers.selectable_indexers() end)
+    |> start_async(:selectable_indexers, fn ->
+      Mydia.Indexers.SearchScope.selectable_indexers()
+    end)
   end
 
   # Runtime (env/YAML) rows have no database row to change.

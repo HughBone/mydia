@@ -92,7 +92,7 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
 
       lv = self()
       # Searches only the indexers chosen for this media's library.
-      scope = Indexers.library_search_opts(socket.assigns.media_item)
+      scope = Indexers.SearchScope.library_opts(socket.assigns.media_item)
       search_id = socket.assigns.search_id + 1
 
       {:noreply,
@@ -199,7 +199,7 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
 
     lv = self()
     # Searches only the indexers chosen for this media's library.
-    scope = Indexers.library_search_opts(socket.assigns.media_item)
+    scope = Indexers.SearchScope.library_opts(socket.assigns.media_item)
     search_id = socket.assigns.search_id + 1
 
     {:noreply,
@@ -245,7 +245,7 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
 
     lv = self()
     # Searches only the indexers chosen for this media's library.
-    scope = Indexers.library_search_opts(socket.assigns.media_item)
+    scope = Indexers.SearchScope.library_opts(socket.assigns.media_item)
     search_id = socket.assigns.search_id + 1
 
     {:noreply,
@@ -360,7 +360,7 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
       query = socket.assigns.manual_search_query
       lv = self()
       # Searches only the indexers chosen for this media's library.
-      scope = Indexers.library_search_opts(socket.assigns.media_item)
+      scope = Indexers.SearchScope.library_opts(socket.assigns.media_item)
       search_id = socket.assigns.search_id
 
       # Map.replace_lazy/3 no-ops when indexer_id isn't a key in the map, rather

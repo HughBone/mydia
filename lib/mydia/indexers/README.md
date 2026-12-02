@@ -362,7 +362,19 @@ Because one Prowlarr config fronts many trackers, the Prowlarr ids are what let
 a library use some trackers and not others. They are intersected with the
 config's own `indexer_ids` scope, and a config left with none is skipped.
 
-`Indexers.library_search_opts/1` turns a media item's library into the
-`:indexer_selection` option of `search_all/2`. The movie and TV search jobs and
-the media page's manual search pass it; the global search page has no library
-and searches everything.
+Keys are indexer config ids; it is set in the admin UI.
+
+Env/YAML libraries name their indexers instead: `LIBRARY_PATH_<N>_INDEXERS`
+(comma-separated, YAML `indexer_names:`), resolved by
+`Mydia.Indexers.IndexerNames`. A name is a Mydia indexer (searched whole), an
+indexer behind Prowlarr (`/api/v1/indexer` name or id, searched via
+`indexerIds`), or an indexer behind Jackett (`t=indexers` title or id, searched
+through its own `/api/v2.0/indexers/{id}/results/torznab` feed instead of
+`all`). Names match case-insensitively; an aggregator with no matching indexer
+is skipped. Env/YAML libraries are synced to rows at boot, and config owns
+their names.
+
+`Indexers.SearchScope` resolves it. The movie and TV search jobs pass the media
+item to `Indexers.background_search_opts/1`, and the media page's manual search
+uses `SearchScope.library_opts/1`; the global search page has no library and
+searches everything.

@@ -495,6 +495,11 @@ defmodule Mydia.Config.Loader do
         System.get_env("#{prefix}DEFAULT_FOR_ANIME"),
         &parse_boolean/1
       )
+      |> put_if_present(
+        :indexer_names,
+        System.get_env("#{prefix}INDEXERS"),
+        &parse_string_list/1
+      )
     end)
     |> Enum.reject(&(&1 == %{}))
   end

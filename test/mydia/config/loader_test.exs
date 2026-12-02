@@ -303,6 +303,17 @@ defmodule Mydia.Config.LoaderTest do
       assert path.name == "Kids Movies"
     end
 
+    test "loads LIBRARY_PATH_<N>_INDEXERS as a comma-separated list" do
+      System.put_env("LIBRARY_PATH_1_PATH", "/media/anime")
+      System.put_env("LIBRARY_PATH_1_TYPE", "anime")
+      System.put_env("LIBRARY_PATH_1_INDEXERS", "Nyaa.si, 1337x")
+
+      {:ok, config} = Loader.load(config_file: "nonexistent.yml")
+
+      assert [path] = config.library_paths
+      assert path.indexer_names == ["Nyaa.si", "1337x"]
+    end
+
     test "truncates a LIBRARY_PATH_<N>_NAME longer than 60 characters" do
       System.put_env("LIBRARY_PATH_1_PATH", "/media/second_library")
       System.put_env("LIBRARY_PATH_1_TYPE", "movies")

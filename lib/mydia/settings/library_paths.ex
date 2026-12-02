@@ -143,21 +143,26 @@ defmodule Mydia.Settings.LibraryPaths do
   end
 
   @doc """
-  The indexer selection of the database library `library_path_id`, or `%{}`
-  (every enabled indexer) for nil, runtime or unknown ids.
+  The indexer selection and indexer names of the database library
+  `library_path_id`, or `{%{}, []}` (every enabled indexer) for nil, runtime
+  or unknown ids.
   """
-  @spec library_indexer_selection(term()) :: map()
-  def library_indexer_selection(library_path_id) when is_binary(library_path_id) do
+  @spec library_indexer_scope(term()) :: {map(), [String.t()]}
+  def library_indexer_scope(library_path_id) when is_binary(library_path_id) do
     with {:ok, uuid} <- Ecto.UUID.cast(library_path_id),
-         selection when is_map(selection) <-
-           Repo.one(from l in LibraryPath, where: l.id == ^uuid, select: l.indexer_selection) do
-      selection
+         %LibraryPath{} = library <-
+           Repo.one(
+             from l in LibraryPath,
+               where: l.id == ^uuid,
+               select: struct(l, [:indexer_selection, :indexer_names])
+           ) do
+      {library.indexer_selection || %{}, library.indexer_names || []}
     else
-      _ -> %{}
+      _ -> {%{}, []}
     end
   end
 
-  def library_indexer_selection(_library_path_id), do: %{}
+  def library_indexer_scope(_library_path_id), do: {%{}, []}
 
   def get_library_path!(id, opts \\ [])
 

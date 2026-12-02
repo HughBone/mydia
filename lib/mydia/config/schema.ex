@@ -255,6 +255,9 @@ defmodule Mydia.Config.Schema do
       field :default_for_movies, :boolean, default: false
       field :default_for_series, :boolean, default: false
       field :default_for_anime, :boolean, default: false
+      # Indexer names (Prowlarr/Jackett indexers, or a Mydia indexer for all of
+      # it) the library searches. Unset or empty means every enabled indexer.
+      field :indexer_names, {:array, :string}
     end
 
     embeds_many :path_mappings, PathMapping, on_replace: :delete, primary_key: false do
@@ -496,7 +499,8 @@ defmodule Mydia.Config.Schema do
       :scan_interval,
       :default_for_movies,
       :default_for_series,
-      :default_for_anime
+      :default_for_anime,
+      :indexer_names
     ])
     |> validate_required([:path, :type])
     |> validate_inclusion(:type, [:movies, :series, :anime, :mixed, :music, :books, :adult])

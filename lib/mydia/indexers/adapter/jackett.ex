@@ -22,6 +22,13 @@ defmodule Mydia.Indexers.Adapter.Jackett do
 
   The special "all" indexer queries all configured indexers and returns combined results.
 
+  ## Named indexers
+
+  A library limited to named indexers (`Mydia.Indexers.IndexerNames`) searches
+  each matching indexer's own feed (`/api/v2.0/indexers/{id}/results/torznab`)
+  instead of "all". Names resolve against Jackett's configured indexers
+  (`t=indexers`) by title or id, case-insensitively.
+
   ## Example Usage
 
       config = %{
@@ -43,6 +50,7 @@ defmodule Mydia.Indexers.Adapter.Jackett do
 
   alias Mydia.Indexers.{SearchResult, QualityParser}
   alias Mydia.Indexers.Adapter.Error
+  alias Mydia.Indexers.IndexerNames
   alias Mydia.Indexers.SearchStats.Network
   alias Mydia.Downloads.Client.Helpers
   alias Mydia.Indexers.Structs.TrackerTerms
@@ -84,7 +92,84 @@ defmodule Mydia.Indexers.Adapter.Jackett do
 
   @impl true
   def search(config, query, opts \\ []) do
-    url = build_search_url(config, query, opts)
+    names = opts[:indexer_names]
+
+    if IndexerNames.whole?(config, names) do
+      search_feed(config, "all", config.name, query, opts)
+    else
+      with {:ok, indexers} <- list_indexers(config) do
+        indexers
+        |> Enum.filter(&IndexerNames.listed?(names, [&1.id, &1.title]))
+        |> search_feeds(config, query, opts)
+      end
+    end
+  end
+
+  # The matched indexers' feeds, concurrently. Results from those that answer
+  # are kept; only when every one fails is the search an error.
+  defp search_feeds([], _config, _query, _opts), do: {:ok, []}
+
+  defp search_feeds(indexers, config, query, opts) do
+    indexers
+    |> Task.async_stream(&search_feed(config, &1.id, &1.title, query, opts),
+      timeout: :infinity,
+      ordered: false
+    )
+    |> Enum.map(fn {:ok, result} -> result end)
+    |> Enum.split_with(&match?({:ok, _}, &1))
+    |> case do
+      {[], [error | _]} -> error
+      {oks, _errors} -> {:ok, Enum.flat_map(oks, fn {:ok, results} -> results end)}
+    end
+  end
+
+  @doc """
+  Jackett's configured indexers as `%{id: id, title: title}`, from the
+  Torznab `t=indexers` listing.
+  """
+  @spec list_indexers(map()) :: {:ok, [map()]} | {:error, Error.t()}
+  def list_indexers(config) do
+    url =
+      build_url(config, "/api/v2.0/indexers/all/results/torznab/api") <>
+        "?" <> URI.encode_query(apikey: config.api_key, t: "indexers", configured: "true")
+
+    case Req.get(url,
+           receive_timeout: 10_000,
+           connect_options: [timeout: @connect_timeout],
+           retry: false
+         ) do
+      {:ok, %Req.Response{status: 200, body: body}} when is_binary(body) ->
+        parse_indexer_list(body)
+
+      {:ok, %Req.Response{status: 403}} ->
+        {:error, Error.connection_failed("Authentication failed")}
+
+      {:ok, %Req.Response{status: status}} ->
+        {:error, Error.connection_failed("Listing indexers failed: HTTP #{status}")}
+
+      {:error, reason} ->
+        {:error, Error.connection_failed("Listing indexers failed: #{inspect(reason)}")}
+    end
+  end
+
+  defp parse_indexer_list(body) do
+    indexers =
+      body
+      |> xpath(~x"//indexer"l,
+        id: ~x"./@id"s,
+        title: ~x"./title/text()"s,
+        configured: ~x"./@configured"s
+      )
+      |> Enum.filter(&(&1.id != "" and &1.configured != "false"))
+      |> Enum.map(&Map.take(&1, [:id, :title]))
+
+    {:ok, indexers}
+  rescue
+    _error -> {:error, Error.parse_error("Failed to parse Jackett indexer list")}
+  end
+
+  defp search_feed(config, indexer_id, name, query, opts) do
+    url = build_search_url(config, indexer_id, query, opts)
     timeout = get_in(config, [:options, :timeout]) || Mydia.Indexers.default_search_timeout_ms()
 
     Logger.debug("Jackett search: #{Helpers.redact_url(url)}")
@@ -101,7 +186,7 @@ defmodule Mydia.Indexers.Adapter.Jackett do
 
     case response do
       {:ok, %Req.Response{status: 200, body: body}} ->
-        parse_search_response(body, config.name)
+        parse_search_response(body, name)
 
       {:ok, %Req.Response{status: 403}} ->
         {:error, Error.connection_failed("Authentication failed")}
@@ -146,7 +231,7 @@ defmodule Mydia.Indexers.Adapter.Jackett do
     "#{scheme}://#{config.host}:#{config.port}#{base_path}#{path}"
   end
 
-  defp build_search_url(config, query, opts) do
+  defp build_search_url(config, indexer_id, query, opts) do
     categories = opts[:categories] || get_in(config, [:options, :categories]) || []
     limit = opts[:limit] || 100
 
@@ -159,7 +244,9 @@ defmodule Mydia.Indexers.Adapter.Jackett do
       |> maybe_add_param("limit", limit)
       |> maybe_add_list_param("cat", categories)
 
-    base_url = build_url(config, "/api/v2.0/indexers/all/results/torznab/api")
+    base_url =
+      build_url(config, "/api/v2.0/indexers/#{URI.encode(indexer_id)}/results/torznab/api")
+
     query_string = URI.encode_query(params)
 
     "#{base_url}?#{query_string}"

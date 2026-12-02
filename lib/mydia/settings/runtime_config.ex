@@ -624,6 +624,7 @@ defmodule Mydia.Settings.RuntimeConfig do
       type: Map.get(map, :type),
       monitored: Map.get(map, :monitored, true),
       scan_interval: Map.get(map, :scan_interval),
+      indexer_names: Map.get(map, :indexer_names) || [],
       last_scan_at: nil,
       last_scan_status: nil,
       last_scan_error: nil,

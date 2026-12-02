@@ -4,6 +4,7 @@ defmodule Mydia.Indexers.LibraryIndexerSelectionTest do
   import Mydia.SettingsFixtures
 
   alias Mydia.Indexers
+  alias Mydia.Indexers.SearchScope
   alias Mydia.IndexerMock
   alias Mydia.Settings
   alias Mydia.Settings.LibraryPath
@@ -11,7 +12,7 @@ defmodule Mydia.Indexers.LibraryIndexerSelectionTest do
   describe "LibraryPath indexer selection" do
     test "normalizes the form's raw shape" do
       assert LibraryPath.normalize_indexer_selection(%{
-               "a" => ["*", "3"],
+               ~s(a) => ["*", "3"],
                "b" => ["7", "", "3", "7"],
                "c" => [""],
                "_" => [""]
@@ -20,7 +21,7 @@ defmodule Mydia.Indexers.LibraryIndexerSelectionTest do
       assert LibraryPath.normalize_indexer_selection(nil) == %{}
     end
 
-    test "\"all\" clears the selection and \"selected\" requires one indexer" do
+    test "scope all clears the selection and scope selected requires one indexer" do
       library = library_path_fixture(%{indexer_selection: %{"a" => ["1"]}})
       assert library.indexer_selection == %{"a" => ["1"]}
 
@@ -48,19 +49,19 @@ defmodule Mydia.Indexers.LibraryIndexerSelectionTest do
     end
   end
 
-  describe "library_search_opts/1" do
+  describe "SearchScope.library_opts/1" do
     test "is empty without a library or a selection" do
-      assert Indexers.library_search_opts(%{library_path_id: nil}) == []
-      assert Indexers.library_search_opts(nil) == []
+      assert SearchScope.library_opts(%{library_path_id: nil}) == []
+      assert SearchScope.library_opts(nil) == []
 
       library = library_path_fixture()
-      assert Indexers.library_search_opts(%{library_path_id: library.id}) == []
+      assert SearchScope.library_opts(%{library_path_id: library.id}) == []
     end
 
     test "carries the library's selection" do
       library = library_path_fixture(%{indexer_selection: %{"a" => ["1"]}})
 
-      assert Indexers.library_search_opts(%{library_path_id: library.id}) ==
+      assert SearchScope.library_opts(%{library_path_id: library.id}) ==
                [indexer_selection: %{"a" => ["1"]}]
     end
   end
@@ -78,7 +79,13 @@ defmodule Mydia.Indexers.LibraryIndexerSelectionTest do
       other = Bypass.open()
 
       for {bypass, label} <- [{chosen, :chosen}, {other, :other}] do
-        IndexerMock.mock_prowlarr_indexers(bypass)
+        IndexerMock.mock_prowlarr_indexers(bypass,
+          indexers: [
+            %{"id" => 3, "name" => "Films", "enable" => true},
+            %{"id" => 7, "name" => "Nyaa.si", "enable" => true},
+            %{"id" => 9, "name" => "Off", "enable" => false}
+          ]
+        )
 
         Bypass.stub(bypass, "GET", "/api/v1/search", fn conn ->
           send(test_pid, {:searched, label, Plug.Conn.fetch_query_params(conn).query_string})
@@ -102,12 +109,45 @@ defmodule Mydia.Indexers.LibraryIndexerSelectionTest do
       library = library_path_fixture(%{indexer_selection: %{chosen.id => ["3", "7"]}})
 
       {:ok, %{indexers_searched: 1}} =
-        Indexers.search_all("Movie", Indexers.library_search_opts(%{library_path_id: library.id}))
+        Indexers.search_all("Movie", SearchScope.library_opts(%{library_path_id: library.id}))
 
       assert_received {:searched, :chosen, query}
       assert query =~ "indexerIds=3"
       assert query =~ "indexerIds=7"
       refute_received {:searched, :other, _}
+    end
+
+    test "names search only the enabled Prowlarr indexers with those names" do
+      {:ok, %{indexers_searched: 2}} =
+        Indexers.search_all("Movie", indexer_names: ["films", "Off"])
+
+      assert_received {:searched, :chosen, query}
+      assert query =~ "indexerIds=3"
+      refute query =~ "indexerIds=7"
+      refute query =~ "indexerIds=9"
+    end
+
+    test "naming a Mydia indexer searches all of it", %{chosen: chosen} do
+      {:ok, _} = Indexers.search_all("Movie", indexer_names: ["CHOSEN"], indexer_ids: [chosen.id])
+
+      assert_received {:searched, :chosen, query}
+      refute query =~ "indexerIds"
+    end
+
+    test "names no indexer has search nothing" do
+      {:ok, %{results: []}} = Indexers.search_all("Movie", indexer_names: ["nope"])
+      refute_received {:searched, _, _}
+    end
+
+    test "a library's names reach the search" do
+      library = library_path_fixture(%{indexer_names: ["Nyaa.si"]})
+      opts = SearchScope.library_opts(%{library_path_id: library.id})
+      assert opts == [indexer_names: ["Nyaa.si"]]
+
+      {:ok, _} = Indexers.search_all("Show", opts)
+      assert_received {:searched, :chosen, query}
+      assert query =~ "indexerIds=7"
+      refute query =~ "indexerIds=3"
     end
 
     test "a whole config searches Prowlarr unscoped", %{chosen: chosen} do
@@ -123,7 +163,9 @@ defmodule Mydia.Indexers.LibraryIndexerSelectionTest do
       {:ok, _other} = Settings.update_indexer_config(other, %{indexer_ids: ["9"]})
 
       {:ok, %{indexers_searched: 1}} =
-        Indexers.search_all("Movie", indexer_selection: %{chosen.id => ["3", "7"], other.id => ["7"]})
+        Indexers.search_all("Movie",
+          indexer_selection: %{chosen.id => ["3", "7"], other.id => ["7"]}
+        )
 
       assert_received {:searched, :chosen, query}
       assert query =~ "indexerIds=3"
@@ -139,7 +181,7 @@ defmodule Mydia.Indexers.LibraryIndexerSelectionTest do
     end
   end
 
-  describe "selectable_indexers/0" do
+  describe "SearchScope.selectable_indexers/0" do
     test "lists the enabled Prowlarr indexers within the config's scope" do
       Settings.list_indexer_configs()
       |> Enum.reject(&is_nil(&1.inserted_at))
@@ -163,10 +205,101 @@ defmodule Mydia.Indexers.LibraryIndexerSelectionTest do
           indexer_ids: ["1", "2", "3"]
         })
 
-      selectable = Enum.find(Indexers.selectable_indexers(), &(&1.config_id == config.id))
+      selectable = Enum.find(SearchScope.selectable_indexers(), &(&1.config_id == config.id))
 
       assert Enum.map(selectable.prowlarr_indexers, & &1.name) == ["Alpha", "Gamma"]
       assert selectable.error == nil
+    end
+  end
+
+  describe "search_all/2 with names and Jackett" do
+    setup do
+      Indexers.register_adapters()
+
+      Settings.list_indexer_configs()
+      |> Enum.reject(&is_nil(&1.inserted_at))
+      |> Enum.each(&Settings.update_indexer_config(&1, %{enabled: false}))
+
+      test_pid = self()
+      bypass = Bypass.open()
+
+      Bypass.stub(bypass, "GET", "/api/v2.0/indexers/:id/results/torznab/api", fn conn ->
+        conn = Plug.Conn.fetch_query_params(conn)
+        id = Enum.at(conn.path_info, 3)
+
+        body =
+          if conn.query_params["t"] == "indexers" do
+            send(test_pid, {:listed, id})
+
+            """
+            <indexers>
+              <indexer id="1337x" configured="true"><title>1337x</title></indexer>
+              <indexer id="nyaasi" configured="true"><title>Nyaa.si</title></indexer>
+              <indexer id="unused" configured="false"><title>Unused</title></indexer>
+            </indexers>
+            """
+          else
+            send(test_pid, {:jackett_searched, id})
+            torznab_item("Movie.2020.1080p.#{id}")
+          end
+
+        conn |> Plug.Conn.put_resp_content_type("application/xml") |> Plug.Conn.resp(200, body)
+      end)
+
+      jackett =
+        indexer_config_fixture(%{
+          name: "Jackett",
+          type: :jackett,
+          base_url: "http://localhost:#{bypass.port}"
+        })
+
+      %{jackett: jackett}
+    end
+
+    test "searches the feed of each named indexer, by title or id" do
+      {:ok, %{results: results}} =
+        Indexers.search_all("Movie", indexer_names: ["nyaa.si", "1337X", "Unused"])
+
+      assert_received {:jackett_searched, "nyaasi"}
+      assert_received {:jackett_searched, "1337x"}
+      refute_received {:jackett_searched, "all"}
+      refute_received {:jackett_searched, "unused"}
+      assert results |> Enum.map(& &1.indexer) |> Enum.sort() == ["1337x", "Nyaa.si"]
+    end
+
+    test "naming the Jackett connection searches all of it" do
+      {:ok, _} = Indexers.search_all("Movie", indexer_names: ["jackett"])
+
+      assert_received {:jackett_searched, "all"}
+      refute_received {:listed, _}
+    end
+
+    test "no names searches all of Jackett" do
+      {:ok, _} = Indexers.search_all("Movie", [])
+      assert_received {:jackett_searched, "all"}
+    end
+
+    test "names Jackett lacks search nothing there" do
+      {:ok, %{results: []}} = Indexers.search_all("Movie", indexer_names: ["TorrentLeech"])
+      refute_received {:jackett_searched, _}
+    end
+
+    defp torznab_item(title) do
+      """
+      <?xml version="1.0" encoding="UTF-8"?>
+      <rss version="2.0" xmlns:torznab="http://torznab.com/schemas/2015/feed">
+        <channel>
+          <item>
+            <title>#{title}</title>
+            <guid>https://tracker.test/t/#{title}</guid>
+            <comments>https://tracker.test/t/#{title}</comments>
+            <enclosure url="https://tracker.test/dl/#{title}.torrent" length="1000000000" />
+            <torznab:attr name="seeders" value="10" />
+            <torznab:attr name="peers" value="2" />
+          </item>
+        </channel>
+      </rss>
+      """
     end
   end
 end

@@ -48,6 +48,7 @@ defmodule Mydia.Indexers.Adapter.Prowlarr do
 
   alias Mydia.Indexers.{SearchResult, QualityParser}
   alias Mydia.Indexers.Adapter.{Error, Prowlarr.Terms}
+  alias Mydia.Indexers.IndexerNames
   alias Mydia.Indexers.Structs.PausedIndexer
 
   require Logger
@@ -96,6 +97,38 @@ defmodule Mydia.Indexers.Adapter.Prowlarr do
 
   @impl true
   def search(config, query, opts \\ []) do
+    # A library limited to named indexers searches only those behind Prowlarr.
+    case scope_to_names(config, opts[:indexer_names]) do
+      {:ok, config} -> search_scoped(config, query, opts)
+      :none -> {:ok, []}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  # Names resolve to enabled indexer ids within the connection's own scope.
+  defp scope_to_names(config, names) do
+    if IndexerNames.whole?(config, names) do
+      {:ok, config}
+    else
+      with {:ok, indexers} <- get_json_list(config, "/api/v1/indexer") do
+        config |> named_indexer_ids(indexers, names) |> scoped_to(config)
+      end
+    end
+  end
+
+  defp named_indexer_ids(config, indexers, names) do
+    scope = validate_and_convert_indexer_ids(scope_ids(config), config.name)
+
+    for %{"id" => id, "name" => name, "enable" => true} <- indexers,
+        scope == [] or id in scope,
+        IndexerNames.listed?(names, [name, to_string(id)]),
+        do: id
+  end
+
+  defp scoped_to([], _config), do: :none
+  defp scoped_to(ids, config), do: {:ok, put_in(config, [:options, :indexer_ids], ids)}
+
+  defp search_scoped(config, query, opts) do
     url = build_search_url(config, query, opts)
     headers = build_headers(config)
     timeout = get_in(config, [:options, :timeout]) || Mydia.Indexers.default_search_timeout_ms()

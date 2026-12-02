@@ -33,6 +33,7 @@ defmodule Mydia.Settings.LibraryPath do
           default_for_anime: boolean(),
           indexer_selection: %{optional(String.t()) => [String.t()]},
           indexer_scope: String.t() | nil,
+          indexer_names: [String.t()],
           quality_profile:
             Mydia.Settings.QualityProfile.t() | nil | Ecto.Association.NotLoaded.t(),
           quality_profile_id: binary() | nil,
@@ -95,6 +96,10 @@ defmodule Mydia.Settings.LibraryPath do
     # Which indexers searches for this library's media use, see
     # `normalize_indexer_selection/1`. Empty means every enabled indexer.
     field :indexer_selection, :map, default: %{}
+    # Indexer names (env LIBRARY_PATH_<N>_INDEXERS): Prowlarr or Jackett
+    # indexer names, or a Mydia indexer's name for all of it. When set, the
+    # library searches only those. See Mydia.Indexers.IndexerNames.
+    field :indexer_names, Mydia.Settings.StringListType, default: []
     # Form-only switch between "all" indexers and the "selected" ones above.
     field :indexer_scope, :string, virtual: true
 
@@ -130,8 +135,10 @@ defmodule Mydia.Settings.LibraryPath do
       :tv_metadata_source,
       :default_for_movies,
       :default_for_series,
-      :default_for_anime
+      :default_for_anime,
+      :indexer_names
     ])
+    |> normalize_indexer_names()
     |> cast_indexer_selection(attrs)
     |> validate_required([:path, :type])
     |> normalize_name()
@@ -218,7 +225,8 @@ defmodule Mydia.Settings.LibraryPath do
   @doc """
   Normalizes an indexer selection into its stored shape.
 
-  The stored shape is `%{indexer_config_id => prowlarr_indexer_ids}`, where the
+  The stored shape is `%{indexer => prowlarr_indexer_ids}`, keyed by indexer
+  config id (the admin UI) or indexer name (env, YAML and Nix config), where the
   list holds Prowlarr's own integer indexer ids as strings. An empty list means
   everything that indexer config searches (all of a Prowlarr's indexers, or a
   Jackett/Newznab feed as a whole). A config missing from a non-empty map is not
@@ -259,11 +267,7 @@ defmodule Mydia.Settings.LibraryPath do
         changeset
         |> put_change(:indexer_scope, "selected")
         |> put_change(:indexer_selection, selection)
-        |> then(fn cs ->
-          if selection == %{},
-            do: add_error(cs, :indexer_selection, "select at least one indexer"),
-            else: cs
-        end)
+        |> require_an_indexer(selection)
 
       _ when is_nil(raw) ->
         changeset
@@ -272,6 +276,28 @@ defmodule Mydia.Settings.LibraryPath do
         put_change(changeset, :indexer_selection, normalize_indexer_selection(raw))
     end
   end
+
+  # Names match case-insensitively, so duplicates differing in case collapse.
+  defp normalize_indexer_names(changeset) do
+    case get_change(changeset, :indexer_names) do
+      names when is_list(names) ->
+        normalized =
+          names
+          |> Enum.map(&String.trim/1)
+          |> Enum.reject(&(&1 == ""))
+          |> Enum.uniq_by(&String.downcase/1)
+
+        put_change(changeset, :indexer_names, normalized)
+
+      _ ->
+        changeset
+    end
+  end
+
+  defp require_an_indexer(changeset, selection) when selection == %{},
+    do: add_error(changeset, :indexer_selection, "select at least one indexer")
+
+  defp require_an_indexer(changeset, _selection), do: changeset
 
   defp attr(attrs, key) when is_map(attrs),
     do: Map.get(attrs, key, Map.get(attrs, Atom.to_string(key)))

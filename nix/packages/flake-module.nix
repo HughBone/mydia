@@ -5,7 +5,7 @@
     let
       # beamPackages (pinned Elixir/OTP) and rustToolchain (rust-overlay with
       # the wasm32-wasip2 std). Defined in nix/toolchains.nix, shared with
-      # devenv through beam-version.nix.
+      # scripts/setup-dev.sh through .otp-version/.elixir-version.
       inherit (import ../toolchains.nix { inherit inputs pkgs system; })
         beamPackages rustToolchain;
 

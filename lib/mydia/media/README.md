@@ -539,7 +539,7 @@ this path needs the PostgreSQL suite too.
 
 When touching promotion locking, ownership transactions, or anything under
 `DB.postgres?()` / `DB.sqlite?()`, run the PostgreSQL suite before claiming done.
-A local PostgreSQL is available via devenv.
+A local PostgreSQL is available via `scripts/setup-dev.sh --postgres`.
 
 ## :exclude_categories keeps NULL rows on purpose
 

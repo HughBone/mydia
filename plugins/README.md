@@ -25,14 +25,14 @@ than service-named, and the host renders all UI from declarative steps.
 
 ## Building the guests
 
-Inside the devenv shell the Rust toolchain already has `wasm32-wasip2` and
+`scripts/setup-dev.sh` installs the Rust toolchain with `wasm32-wasip2` and
 `wasm-tools`. `./dev mix compile` runs the `:plugins` Mix compiler
 (`lib/mix/tasks/compile/plugins.ex`), which builds every crate under `plugins/`
 and writes `priv/plugins/<name>.wasm`, so the normal dev loop needs nothing
 extra. If `cargo` or the `wasm32-wasip2` target is missing, the compiler skips
 with a loud warning and leaves any existing artifact in place.
 
-To build one guest by hand, from the repository root inside the devenv shell:
+To build one guest by hand, from the repository root:
 
 ```bash
 cargo build --release --target wasm32-wasip2 \
@@ -63,12 +63,12 @@ A guest built with a too-new Rust fails `Wasmex.Components.Component.new`, and
 a newer Mydia host (incompatible plugin contract)". The message points at the
 host and manifest rather than at the real cause.
 
-The Rust version is pinned in one place, `rust-toolchain.toml`. devenv and the
+The Rust version is pinned in one place, `rust-toolchain.toml`. rustup and the
 Nix build read it; no other file should pin a version. The file's header explains what a `channel` bump moves on
 both the guest and host side. Re-run the plugin tests after any bump.
 
-To diagnose, this shows the emitted WASI version. Run it inside the devenv shell,
-which provides `wasm-tools` (`devenv.nix`):
+To diagnose, this shows the emitted WASI version. It needs `wasm-tools`
+(installed by `scripts/setup-dev.sh`):
 
 ```bash
 cd plugins/<g> && cargo build --release --target wasm32-wasip2 \

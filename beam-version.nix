@@ -1,11 +1,11 @@
 # Resolves the Elixir/OTP pair pinned by ./.elixir-version and ./.otp-version,
-# the single sources of truth for the Elixir minor and the OTP major across
-# devenv.nix and nix/packages/flake-module.nix. No other file should name
+# the single sources of truth for the Elixir minor and the OTP major (also read
+# by scripts/setup-dev.sh for the native dev toolchain). No other file should name
 # either one.
 #
 # The minor and the major, not the patches: nixpkgs ships one patch per
-# attribute, and devenv.lock and flake.lock may resolve different patches of
-# the same pair without consequence. What must not drift is the Elixir minor,
+# attribute, and the dev toolchain and flake.lock may resolve different patches
+# of the same pair without consequence. What must not drift is the Elixir minor,
 # where the type system and the hard deprecations live, and the OTP major,
 # where the NIF ABI and OTP's own removals live. The Dockerfile names exact
 # patches in its base tag, because only it builds against musl.

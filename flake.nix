@@ -18,8 +18,8 @@
     flake-parts.lib.mkFlake { inherit inputs; } {
       systems = [ "x86_64-linux" "aarch64-linux" "x86_64-darwin" "aarch64-darwin" ];
 
-      # NOTE: the developer environment lives in devenv.nix (devenv.sh) with
-      # per-worktree isolation, not here.
+      # NOTE: this flake is the Nix package and NixOS module only. Development
+      # runs natively (scripts/setup-dev.sh, ./dev), not under Nix.
       imports = [
         ./nix/packages/flake-module.nix
         ./nix/modules/flake-module.nix

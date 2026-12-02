@@ -25,8 +25,8 @@ set -euo pipefail
 #                    Use the plugin slug (hyphenated or underscored both resolve).
 #   --dir DIR        override dir (default: $PLUGINS_OVERRIDE_DIR)
 #
-# Requires the wasm32-wasip2 target (`rustup target add wasm32-wasip2`, or run
-# inside the devenv shell, which bakes the target in).
+# Requires the wasm32-wasip2 target (`rustup target add wasm32-wasip2`;
+# scripts/setup-dev.sh installs it).
 
 crate_dir="."
 name=""

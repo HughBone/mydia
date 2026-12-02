@@ -4,7 +4,7 @@
 let
   # BEAM packages (Erlang/Elixir). The OTP major and the Elixir minor come
   # from .otp-version and .elixir-version through beam-version.nix, the
-  # same source devenv.nix imports.
+  # same files scripts/setup-dev.sh reads.
   # Overriding `elixir` in the set makes mixRelease and every buildMix dep
   # in deps.nix compile on it, rather than on whatever patch nixpkgs
   # happens to default this set to.

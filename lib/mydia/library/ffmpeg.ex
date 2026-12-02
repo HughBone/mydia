@@ -48,8 +48,8 @@ defmodule Mydia.Library.Ffmpeg do
   to degrade gracefully rather than fail per-file.
 
   Only `ffmpeg` is checked; the two binaries ship together in every environment
-  this runs in (the nix devenv shell and the Alpine runtime image both install
-  them from a single package).
+  this runs in (apt, Nix and the Alpine runtime image all install them from a
+  single package).
   """
   @spec available?() :: boolean()
   def available?, do: not is_nil(executable(:ffmpeg_path, "ffmpeg"))

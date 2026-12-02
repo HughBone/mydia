@@ -6,8 +6,9 @@ Mydia has no hosted CI: everything runs locally. `./dev mix precommit` is the
 gate to run before committing. It runs `compile`, `deps.unlock --unused`,
 `format --check-formatted`, `credo --strict`, `gettext.extract
 --check-up-to-date`, `mydia.ratchet` and `test --warnings-as-errors`. The
-devenv pre-commit hooks add `mix format`, `cargo fmt`/`clippy` for the Rust
-crates and plugins, and a few file guards.
+git pre-commit hook (`.githooks/pre-commit`, enabled by `scripts/setup-dev.sh`)
+adds `mix format`, `cargo fmt`/`clippy` for the Rust crates and plugins, and a
+few file guards.
 
 The quality gates are: the compiler's
 set-theoretic type checker (`mix compile --warnings-as-errors`), Credo

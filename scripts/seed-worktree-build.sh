@@ -3,7 +3,7 @@
 # first shell does not compile every Hex dependency and both Rust NIFs from
 # scratch (~6 minutes for dev, another ~2.5 for test).
 #
-# Runs as the devenv task mydia:seed-build, before mydia:deps. It does
+# Run by scripts/setup-dev.sh and `./dev deps.get`, before mix deps.get. It does
 # nothing unless this checkout is a linked worktree with no deps/ yet and the
 # main checkout has one.
 #

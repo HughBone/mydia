@@ -11,8 +11,6 @@
 #                  unsatisfied
 #   npmDeps.hash   fixed-output hash of assets/package-lock.json
 #                  (npmDeps), in nix/packages/flake-module.nix
-#   devenv.lock    its nixpkgs node, copied from flake.lock's so the devenv
-#                  shell and the Nix build share one package set
 #
 # The hand-pinned Nix hashes for fine,
 # wasmex, tailwind, heroicons and lexbor are not regenerated here; bump those
@@ -63,8 +61,5 @@ for target in "${npm_deps_targets[@]}"; do
   computed="$(npm_deps_hash "$lockfile")"
   npm_deps_hash_write "$binding" "$computed"
 done
-
-echo "devenv.lock nixpkgs <- flake.lock nixpkgs"
-scripts/sync-devenv-nixpkgs.sh
 
 ./scripts/check-generated-freshness.sh

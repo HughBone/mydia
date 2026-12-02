@@ -25,17 +25,13 @@ canonical WIT contract — all egress is through the imported `mydia.http_reques
 ## Linting
 
 The pre-commit hook runs `scripts/check-plugins.sh` (fmt + clippy against
-`wasm32-unknown-unknown`) on any `plugins/**.rs` change, using the devenv
-shell's pinned Rust toolchain (`languages.rust` in `devenv.nix`) rather than a
-host rustup. Run it manually from inside the devenv shell:
+`wasm32-unknown-unknown`) on any `plugins/**.rs` change, using the Rust
+toolchain pinned by `rust-toolchain.toml`. Run it manually:
 
 ```sh
-devenv shell -- scripts/check-plugins.sh        # fmt --check + clippy -D warnings
-devenv shell -- scripts/check-plugins.sh --fix  # rewrite formatting
+scripts/check-plugins.sh        # fmt --check + clippy -D warnings
+scripts/check-plugins.sh --fix  # rewrite formatting
 ```
-
-(Without devenv, `scripts/check-plugins.sh` also works against a host rustup that
-has the `wasm32-unknown-unknown` target installed.)
 
 ## ABI
 

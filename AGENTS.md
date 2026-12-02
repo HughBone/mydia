@@ -24,14 +24,14 @@ This repository contains only the Mydia server application:
 | `priv/repo/` | Ecto migrations (SQLite and PostgreSQL) |
 | `native/` | Rust: the `mydia_subsync` NIF and the plugin SDK crates |
 | `plugins/`, `plugins-extra/` | Rust plugins compiled to `wasm32-wasip2` components and run via Wasmex |
-| `nix/`, `flake.nix`, `devenv.nix` | Nix package, NixOS module and the devenv dev shell |
-| `scripts/`, `dev` | Dev helper scripts |
+| `nix/`, `flake.nix` | Nix package and NixOS module (deployment only; not needed for development) |
+| `scripts/`, `dev` | Dev helper scripts (`scripts/setup-dev.sh` installs the toolchain) |
 
 Intentionally removed, so do not reintroduce them or treat references to them as
 bugs to restore: the Flutter player app, the docs site and `docs/`, `design/`,
 Docker images and compose files, the Rust `server/`, streaming/transcoding and
 remote access (P2P), the GraphQL API, the Cardigann indexer engine, the torrent
-client's VPN (gluetun) support, S3/RustFS storage backends, the
+client's VPN (gluetun) support, S3/RustFS storage backends, the devenv/direnv dev shell, the
 `metadata-relay/` service source, all Kubernetes deployment config
 (`infra/`), and all CI (GitHub Actions workflows and the Nix CI checks).
 Everything is built, checked and tested locally: `./dev mix precommit` is
@@ -158,22 +158,46 @@ Mydia gets TVDB/TMDB metadata through **metadata-relay**, an external proxy serv
 
 ### Development environment
 
-This project uses [devenv.sh](https://devenv.sh) for local development, auto-loaded per git worktree via [direnv](https://direnv.net). The daily loop runs natively (no Docker dev container); each worktree derives its own non-colliding ports and isolated state. **Always** use the `./dev` command wrapper (a thin shim over devenv) instead of running commands directly:
+Development runs natively on Debian/Ubuntu: no Nix, devenv, direnv or Docker.
+`scripts/setup-dev.sh` installs everything with `sudo`, and you can run it again
+safely. It installs:
 
-- **Process lifecycle**: `./dev up [-d]`, `./dev down`, `./dev restart`, `./dev logs <process>`, `./dev ps`
-- **Interactive shells**: `./dev shell`, `./dev iex`, `./dev bash`
+- Erlang/OTP and Elixir at the versions in `.otp-version` and
+  `.elixir-version`. These are prebuilt builds from builds.hex.pm, installed
+  under `/opt` and linked into `/usr/local/bin`, because apt's are too old.
+- Rust through apt's `rustup`, pinned by `rust-toolchain.toml` and including
+  the `wasm32-wasip2` target.
+- apt packages: ffmpeg, sqlite, chromaprint, inotify-tools, fonts and the C
+  build toolchain.
+- `rqbit` and `wasm-tools` into `/usr/local/bin`.
+- Mix and npm dependencies, and the git hooks.
+
+`--postgres` also sets up PostgreSQL, and `--browser` installs Chrome and
+chromedriver for feature tests.
+
+**Always** use the `./dev` command wrapper instead of running commands
+directly. It sources `scripts/dev-env.sh`, which gives each git worktree its
+own non-colliding ports (hashed from its path), a state directory in
+`.dev-state/`, and the build flags (`WASMEX_BUILD=1`, `MIX_BUILD_ROOT` under
+Postgres). Values already set in the environment win, so `PORT=5000 ./dev up`
+works.
+
+- **Process lifecycle**: `./dev up [-d]`, `./dev down`, `./dev restart`, `./dev logs [-f]`, `./dev ps`, `./dev killall` (all worktrees)
+- **Shells**: `./dev shell` (or `./dev shell -- <cmd>`), `./dev iex`, `./dev bash`
 - **Mix commands**: `./dev mix <args>` (e.g., `./dev mix test`, `./dev mix ecto.migrate`)
 - **Common shortcuts**: `./dev test`, `./dev format`, `./dev deps.get`, `./dev ecto.migrate`
 
-Prerequisites: Nix, devenv, and direnv. Run `./dev` without arguments to see all available commands.
+Run `./dev` without arguments to see all commands and this worktree's port.
+`./dev up -d` runs `mix phx.server` in the background, with its pid and log in
+`.dev-state/`. PostgreSQL is the system service (`DATABASE_TYPE=postgres`); it
+is not managed per worktree.
 
 **Examples**:
 
-- `./dev up -d` - Start the worktree stack in the background
+- `./dev up -d` - Migrate and start this worktree's server in the background
 - `./dev test` - Run all tests (automatically sets up test database)
 - `./dev mix ecto.migrate` - Run database migrations
-- `./dev shell` - Open an interactive devenv shell
-- `./dev logs phoenix` - Show the Phoenix process logs
+- `./dev logs -f` - Follow the background server's log
 
 ### Production builds
 
@@ -182,8 +206,8 @@ single binary. See the README's "Running in production" for the full steps.
 The things that trip people up:
 
 - Build: `MIX_ENV=prod mix deps.get --only prod`, `mix compile`,
-  `mix assets.deploy`, `mix release` (all with `MIX_ENV=prod`, inside the devenv
-  shell). Output: `_build/prod/rel/mydia/bin/mydia`.
+  `mix assets.deploy`, `mix release` (all with `MIX_ENV=prod`, after
+  `. scripts/dev-env.sh`). Output: `_build/prod/rel/mydia/bin/mydia`.
 - `PHX_SERVER=true` is required at runtime, or the endpoint never listens
   (`config/runtime.exs`). The app still boots and runs jobs, so it looks
   healthy apart from the closed port.
@@ -194,11 +218,11 @@ The things that trip people up:
   pre-migration backup. Under `mix phx.server` they do not; use `./dev db.setup`
   or `mix ecto.migrate`.
 - Wasmex carries a local patch (`patches/wasmex/`), so its NIF must be built
-  from source: `WASMEX_BUILD=1` (the devenv shell sets it) and a working Rust
+  from source: `WASMEX_BUILD=1` (`scripts/dev-env.sh` sets it) and a working Rust
   toolchain with its standard library. Without `WASMEX_BUILD=1` it downloads
   the unpatched precompiled NIF.
 - A release only runs on the OS/architecture it was built on.
-- `nix build .#default` is the Nix equivalent (adds `ffmpeg`/`sqlite` to `PATH`);
+- `nix build .#default` is the optional Nix equivalent (adds `ffmpeg`/`sqlite` to `PATH`);
   `nix/module.nix` is the NixOS module.
 
 ### User management
@@ -209,11 +233,15 @@ The things that trip people up:
 
 ### Git Guidelines
 
-**Run git commands inside the devenv shell:**
+**Pre-commit hooks:**
 
-Always run `git` (especially `git commit`) from inside the devenv shell — i.e. with direnv loaded in the worktree, or via `devenv shell -- git commit -m "message"`.
-
-The pre-commit hooks (defined in `devenv.nix` under `git-hooks.hooks`) lint Rust via the pinned 1.96.0 toolchain. Running git outside the devenv environment can fail to find the toolchain on `PATH` and is not guaranteed to use the same compiler the hooks expect. devenv installs the hooks automatically on shell entry; it owns the generated `.pre-commit-config.yaml` (git-ignored).
+`.githooks/pre-commit` (enabled by `scripts/setup-dev.sh` through
+`git config core.hooksPath .githooks`) sources `scripts/dev-env.sh` itself, so a
+plain `git commit` works from any shell. It runs `mix format --check-formatted`,
+the cargo fmt/clippy checks for `native/` and the plugins, the Rust lint-table
+check and the scratch-doc guard, each only when matching paths are staged. The
+checks read the working tree rather than the index, so stage everything you
+mean to commit first. Never bypass them with `--no-verify`.
 
 **Working with uncommitted changes:**
 
@@ -245,32 +273,10 @@ git restore --staged file3.ex file4.ex
 git commit -m "message"
 ```
 
-**Verify every commit landed with `git show --stat`.**
-
-Two independent mechanisms cause a `git commit` to exit 0 having committed less
-than you asked for.
-
-The prek pre-commit hook stashes unstaged changes on every commit, runs `mix
-format` plus the cargo checks, then restores. Anything left unstaged is
-excluded from the commit, which still exits 0. Stage everything intended for a
-commit before invoking `git commit` (`git add -A`, or name every path). A lone
-` M` in `git status --porcelain` right after a commit is the tell; fix with
+**Verify every commit landed with `git show --stat`.** A path left unstaged
+is not in the commit, even though the commit exits 0. A lone ` M` in
+`git status --porcelain` right after a commit is the tell; fix it with
 `git add <path> && git commit --amend --no-edit` while it is unpushed.
-
-That stash also briefly holds `.git/index.lock`, so back-to-back `git commit`s in
-a single shell command race the previous commit's still-running hook and fail with
-`fatal: Unable to create '.git/index.lock': File exists`. Run each commit in its
-own step. The lock is the hook's, not another session's. Only `rm -f
-.git/index.lock` after confirming it is stale, and never bypass the hook with
-`--no-verify`.
-
-`./dev shell -- <cmd>` and `./dev bash -c "<cmd>"` both silently discard the
-command you pass them: the `dev` script's `shell` case ignores its arguments and
-its `bash` case does not forward `"$@"`. `./dev shell -- git commit -m "msg"`
-prints normal-looking output and exits 0 having committed nothing. Use
-`devenv shell -- <cmd>` directly, and for commits
-`devenv shell -- git commit -F <msgfile>`. `./dev mix <args>` does forward
-correctly.
 
 **Worktrees**
 
@@ -283,7 +289,7 @@ perfectly implemented and can revert someone else's merged fix. Verify a finishe
 diff against `origin/main`, not against your own plan, and treat a file the plan
 never mentioned appearing in `--stat` as the tell.
 
-A new worktree's first devenv shell copies the main checkout's `deps/`, compiled
+A new worktree's `scripts/setup-dev.sh` or `./dev deps.get` first copies the main checkout's `deps/`, compiled
 dependencies and `native/*/target` (`scripts/seed-worktree-build.sh`, reflinked
 on btrfs), so it compiles only the mydia app and what differs: about 2 minutes
 instead of 8. Keep the main checkout's `_build` warm and new worktrees stay
@@ -324,7 +330,7 @@ done | cut -d_ -f1 | sort | uniq -d
 - Push the branch to origin (`git push -u origin <branch>`) and create the PR (`gh pr create`).
 - Enable auto-merge immediately (`gh pr merge <pr-number> --auto --merge`).
 - There is no hosted CI, so run `./dev mix precommit` (and `./dev feature-test` for UI changes) locally before pushing.
-- Poll review comments (`gh pr view <pr-number> --comments`), evaluate their technical validity, apply changes, rerun `./dev mix precommit`, commit inside the devenv shell, and push to update the PR.
+- Poll review comments (`gh pr view <pr-number> --comments`), evaluate their technical validity, apply changes, rerun `./dev mix precommit`, commit, and push to update the PR.
 - Monitor until the PR is successfully merged into `main`.
 - Only clean up or delete the worktree after the merge is verified.
 

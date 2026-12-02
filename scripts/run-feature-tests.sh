@@ -36,10 +36,8 @@ detect_environment() {
 # Check if Chrome is installed and get version
 get_chrome_version() {
     # CHROME_PATH first, mirroring how the chromedriver helpers below prefer
-    # CHROMEDRIVER_PATH. devenv points both at its own pinned chromium. Without
-    # this, a GitHub runner's system google-chrome — which tracks stable and
-    # moves independently of nixpkgs — gets compared against devenv's pinned
-    # chromedriver, and the version check aborts before any test runs.
+    # CHROMEDRIVER_PATH, so an explicitly chosen browser is the one whose
+    # version is compared against the chromedriver.
     if [[ -n "${CHROME_PATH:-}" ]] && [[ -x "${CHROME_PATH}" ]]; then
         "$CHROME_PATH" --version | grep -oP '\d+\.\d+\.\d+' || true
     elif command -v google-chrome &>/dev/null; then
@@ -246,7 +244,7 @@ run_tests() {
     # Ensure headless mode
     export WALLABY_HEADLESS="${WALLABY_HEADLESS:-true}"
 
-    # Render with the pinned fontconfig from devenv (Liberation Sans for every
+    # Render with the pinned fontconfig (scripts/feature-test-fonts.conf) (Liberation Sans for every
     # sans font, DejaVu as glyph fallback), so text
     # widths (and the mobile layout sweep's results) match on every host.
     # Set here rather than in the shell so only the test browser is affected.

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SessionEnd hook: stop this worktree's devenv processes when a Claude session
+# SessionEnd hook: stop this worktree's background dev server (./dev up -d) when a Claude session
 # in a .claude/worktrees/ checkout ends.
 #
 # Agent worktrees each start their own Phoenix server, and nothing ever
@@ -7,10 +7,9 @@
 # ground. The main checkout is left
 # alone: a session ending there says nothing about whether you are done with it.
 #
-# Claude Code gives SessionEnd hooks only a short timeout, and `devenv processes
-# down` has to evaluate the devenv first, so it is detached with setsid rather
-# than awaited. Anything this misses (crashed sessions, deleted worktrees) is
-# swept by the devenv-reaper timer on raider.
+# Claude Code gives SessionEnd hooks only a short timeout, so `./dev down` is
+# detached with setsid rather than awaited. Anything this misses (crashed
+# sessions, deleted worktrees) can be swept with `./dev killall`.
 set -u
 
 input="$(cat)"
@@ -26,7 +25,7 @@ case "$root" in
     */.claude/worktrees/*) ;;
     *) exit 0 ;;
 esac
-[ -d "$root/.devenv" ] || exit 0
+[ -f "$root/.dev-state/phoenix.pid" ] || exit 0
 
-cd "$root" && setsid -f devenv processes down >/dev/null 2>&1 < /dev/null
+cd "$root" && setsid -f ./dev down >/dev/null 2>&1 < /dev/null
 exit 0

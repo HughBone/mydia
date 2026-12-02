@@ -1,30 +1,52 @@
 #!/usr/bin/env bash
+# Pre-commit checks. scripts/setup-dev.sh enables them with
+# `git config core.hooksPath .githooks`.
+#
+# Each check runs only when a staged path matches its pattern. Checks read the
+# working tree, so stage everything you mean to commit first.
+set -uo pipefail
 
-# Pre-commit hook to check code formatting
-# This prevents commits with unformatted code
+cd "$(git rev-parse --show-toplevel)"
+# shellcheck source=scripts/dev-env.sh
+. scripts/dev-env.sh
 
-set -e
+staged="$(git diff --cached --name-only --diff-filter=ACMR)"
+failed=0
 
-echo "Running format check..."
+# run_check <name> <path regex | -> <command...>
+run_check() {
+  local name="$1" pattern="$2"
+  shift 2
+  if [ "$pattern" != "-" ] && ! grep -qE "$pattern" <<< "$staged"; then
+    return 0
+  fi
+  printf '%-45s' "$name"
+  local out
+  if out="$("$@" 2>&1)"; then
+    echo "ok"
+  else
+    echo "FAILED"
+    echo "$out" | tail -40
+    failed=1
+  fi
+}
 
-# Check if we're in Docker environment or local
-if [ -f "./dev" ]; then
-  # Use the dev wrapper script
-  ./dev mix format --check-formatted
-else
-  # Fallback to direct mix command
-  mix format --check-formatted
+run_check "mix format" '\.(ex|exs|heex)$' mix format --check-formatted
+run_check "cargo fmt + clippy (native crates)" '^native/.*\.rs$' scripts/check-rust.sh
+run_check "cargo fmt + clippy (wasm plugins)" '^plugins(-extra)?/.*\.rs$' scripts/check-plugins.sh
+run_check "rust lint tables match rust-lints.toml" \
+  '(^|/)(Cargo\.toml|clippy\.toml|rust-lints\.toml)$|^scripts/(test-)?check[-_]rust[-_]lints' \
+  scripts/check-rust-lints.sh
+run_check "no scratch docs" - scripts/check-no-scratch-docs.sh
+
+# The Nix package pins npm hashes; this needs nix, so it only runs where nix is.
+if command -v nix >/dev/null; then
+  run_check "fetchNpmDeps hashes match package-lock.json" '^assets/package-lock\.json$' \
+    scripts/update-npm-deps-hash.sh
 fi
 
-if [ $? -ne 0 ]; then
+if [ $failed -ne 0 ]; then
   echo ""
-  echo "❌ Code formatting check failed!"
-  echo ""
-  echo "Please run './dev format' (or 'mix format') to fix formatting issues."
-  echo "Then stage the changes and commit again."
-  echo ""
-  echo "To bypass this check (not recommended), use: git commit --no-verify"
+  echo "Pre-commit checks failed. Fix them (./dev format for formatting), stage, and commit again."
   exit 1
 fi
-
-echo "✅ Format check passed!"

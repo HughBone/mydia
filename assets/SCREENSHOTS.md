@@ -7,7 +7,7 @@ looks like a real one.
 ## Quick Start
 
 ```bash
-# Start the app and note the port devenv derived for this worktree
+# Start the app and note this worktree's port
 ./dev up -d
 ./dev ps
 
@@ -33,7 +33,7 @@ Screenshots are written to `screenshots/` in the project root.
 Environment variables (optional):
 
 ```bash
-BASE_URL=http://localhost:4000    # App URL, per-worktree in devenv
+BASE_URL=http://localhost:4000    # App URL (per-worktree port; ./dev ps shows it)
 OUTPUT_DIR=../screenshots          # Output directory
 USERNAME=admin                     # Login username
 PASSWORD=adminpass                 # Login password (as created by seeds.exs)

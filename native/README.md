@@ -29,7 +29,7 @@ The trap is that no pre-merge gate is musl. All of these passed on the broken
 commit: the full Elixir suite, `cargo test`, `clippy` and `fmt` for the crate, and
 the Nix package build (then the `package` check, now
 `nix build .#packages.x86_64-linux.default`) run locally to completion, which
-produced a working `.so`. Nix and devenv are glibc, so no pre-merge check
+produced a working `.so`. Nix and the dev toolchain are glibc, so no pre-merge check
 compiles a new crate for musl.
 
 Copy the config into a new crate as part of the same commit that creates its

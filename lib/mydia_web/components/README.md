@@ -27,7 +27,7 @@ real stylesheet and grep that:
 ./_build/tailwind-linux-x64-4.3.3 --input=assets/css/app.css --output=/tmp/app.css
 ```
 
-It takes about 200ms and needs no devenv. `priv/static/assets/css/app.css` is a
+It takes about 200ms and needs no running server. `priv/static/assets/css/app.css` is a
 gitignored build artifact and is absent in a fresh worktree, so build to a temp
 path rather than assuming it exists. Grepping the built CSS for a rule and its
 enclosing `@layer` line is the fastest way to settle any "why is my daisyUI
@@ -562,8 +562,8 @@ flash fails. Before each audit it asserts that the page content and the mobile
 dock have a box, so a blank or crashed page fails instead of passing every
 check.
 
-Feature tests render with a pinned fontconfig from devenv,
-`MYDIA_FEATURE_TEST_FONTCONFIG`, which `scripts/run-feature-tests.sh` exports as
+Feature tests render with a pinned fontconfig,
+`MYDIA_FEATURE_TEST_FONTCONFIG` (`scripts/feature-test-fonts.conf`), which `scripts/run-feature-tests.sh` exports as
 `FONTCONFIG_FILE`. Every sans font resolves to Liberation Sans, with DejaVu
 only as glyph fallback and for serif and monospace, so text widths, and so the sweep's results,
 are reproducible across machines; a sweep run outside `./dev feature-test` is not comparable. The

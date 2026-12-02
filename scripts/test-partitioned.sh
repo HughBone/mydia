@@ -4,7 +4,7 @@
 # (test/test_helper.exs), so a single local run keeps one core busy for ~10
 # minutes.
 #
-# Runs inside the devenv shell (./dev test and ./dev mix precommit call it).
+# Runs with the dev environment loaded (./dev test and ./dev mix precommit call it).
 # Extra arguments are passed to every partition's `mix test`.
 #
 # Each partition gets what CI gets from a separate runner:
@@ -92,7 +92,7 @@ wait
 # Merge them into the default path so `./dev test --failed` reruns them all.
 # A partition whose files failed to load writes the "rerun everything"
 # sentinel, which read/1 would turn into an empty map; keep it. The default
-# path follows Mix's build path, which devenv moves for DATABASE_TYPE=postgres.
+# path follows Mix's build path, which scripts/dev-env.sh moves for DATABASE_TYPE=postgres.
 build_path="${MIX_BUILD_PATH:-${MIX_BUILD_ROOT:-_build}/test}"
 case "$build_path" in /*) ;; *) build_path="$root/$build_path" ;; esac
 elixir -e '

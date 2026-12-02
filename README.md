@@ -45,17 +45,50 @@ while remaining settings stay editable in the browser.
 ## Development
 
 Mydia is an Elixir/Phoenix application. Native helpers and plugins are written
-in Rust (`native/`, `plugins/`). The development environment is provided by
-[devenv](https://devenv.sh) (Nix + direnv), and the `./dev` wrapper runs
-everything inside it:
+in Rust (`native/`, `plugins/`). Development runs natively on Debian/Ubuntu.
+Install the toolchain once (it uses `sudo` for apt and for `/opt`/`/usr/local`):
 
 ```bash
-./dev up -d              # Start the dev server (http://localhost:<PORT>)
+scripts/setup-dev.sh              # add --postgres and/or --browser as needed
+```
+
+This installs:
+
+- **Erlang/OTP and Elixir** at the versions in `.otp-version` and
+  `.elixir-version`. They are checksum-verified prebuilt builds from
+  `builds.hex.pm`, installed under `/opt` and linked into `/usr/local/bin`.
+  Ubuntu's own packages are too old.
+- **Rust**, through apt's `rustup`, at the version in `rust-toolchain.toml`,
+  with the `wasm32-wasip2` target.
+- **System packages from apt:** Node, sqlite, ffmpeg, chromaprint (`fpcalc`),
+  inotify-tools, vainfo, fonts, and a C build toolchain.
+- **`rqbit`** (the built-in torrent client) and **`wasm-tools`**, from their
+  GitHub releases into `/usr/local/bin`.
+- **The project itself:** Mix and npm dependencies, plus the git hooks
+  (`core.hooksPath=.githooks`).
+
+| Flag | Also installs |
+| --- | --- |
+| `--postgres` | PostgreSQL, a superuser role named after you, and the `mydia_dev` and `mydia_test` databases |
+| `--browser` | Google Chrome and a matching chromedriver, for `./dev feature-test` |
+
+On other systems, install the same tools by hand.
+
+Then use the `./dev` wrapper. It loads the per-worktree environment from
+`scripts/dev-env.sh`. Each git worktree gets its own ports, derived from its
+path, and keeps its state in `.dev-state/`.
+
+```bash
+./dev up -d              # Migrate and start the dev server (http://localhost:<PORT>)
 ./dev mix ecto.migrate   # Run migrations
 ./dev test               # Run tests
 ./dev mix precommit      # Run all checks
-./dev                    # List all commands
+./dev                    # List all commands (and this worktree's port)
 ```
+
+`./dev up` and `./dev logs -f` show the server in the foreground or follow
+its log. Run `. scripts/dev-env.sh` to get the same environment in your own
+shell. To use PostgreSQL instead of SQLite, set `DATABASE_TYPE=postgres`.
 
 The first visit to a fresh database redirects to `/setup` to create the admin
 account.
@@ -79,10 +112,12 @@ host for media analysis.
 
 ### Build
 
-From the devenv shell (it sets `WASMEX_BUILD=1`, which builds the patched
-Wasmex NIF from source; the first build takes several minutes):
+With the dev toolchain installed (`scripts/setup-dev.sh`) and the dev
+environment loaded, the build has what it needs. `WASMEX_BUILD=1` builds the
+patched Wasmex NIF from source; the first build takes several minutes.
 
 ```bash
+. scripts/dev-env.sh     # sets WASMEX_BUILD=1
 MIX_ENV=prod mix deps.get --only prod
 MIX_ENV=prod mix compile
 MIX_ENV=prod mix assets.deploy
@@ -118,7 +153,7 @@ a release: `MYDIA_BIN=_build/prod/rel/mydia/bin/mydia scripts/mydia-cli.sh user 
 
 ### Nix
 
-`nix build .#default` builds the same release wrapped with `ffmpeg` and
+Nix is not needed for development. For Nix users, `nix build .#default` builds the same release wrapped with `ffmpeg` and
 `sqlite` on its `PATH` (`.#postgres` for the PostgreSQL build), and
 `nix/module.nix` provides a NixOS module (`nixosModules.default`).
 

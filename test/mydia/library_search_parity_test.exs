@@ -8,10 +8,7 @@ defmodule Mydia.LibrarySearchParityTest do
   `tsvector`, so a failure here means the portability guarantee is gone. Run the
   PostgreSQL pass explicitly:
 
-      ./dev down
-      env DATABASE_TYPE=postgres ./dev up -d
-      env DATABASE_TYPE=postgres devenv shell -- bash -c \
-        'export MIX_ENV=test && mix compile --force && mix ecto.create && mix ecto.migrate && mix test test/mydia/library_search_parity_test.exs'
+      DATABASE_TYPE=postgres ./dev mix test test/mydia/library_search_parity_test.exs
   """
 
   use Mydia.DataCase

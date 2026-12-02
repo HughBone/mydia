@@ -5,13 +5,9 @@ the test passes, and passing is the bug.
 
 ## Running the suite
 
-Every `./dev` invocation pays roughly 2 minutes of devenv shell startup before
-any work begins, regardless of workload. Measured 2026-07-30:
-`./dev mix test test/mydia/settings_test.exs` took 2m8s wall clock for 1.5s of
-actual test time. The cost is per invocation, so batch test paths into one call
-(`./dev mix test a.exs b.exs c.exs`) rather than three calls. `run_precommit()`
-in `./dev` exists to amortize this, running all its steps inside a single
-`devenv shell --`.
+Each `mix` invocation pays BEAM boot and a compile check before any work
+begins, so batch test paths into one call (`./dev mix test a.exs b.exs c.exs`)
+rather than three calls.
 
 Run these in the foreground with a long timeout. Backgrounding and polling is
 how work gets lost: an agent that does so tends to stop with "still in progress"
@@ -77,34 +73,18 @@ database and can run concurrently.
 
 ### Against PostgreSQL
 
-This exact shape is required, and the obvious
-`devenv shell -- bash -c 'export DATABASE_TYPE=postgres && mix test'` silently
-does not work:
+PostgreSQL is the system service (`scripts/setup-dev.sh --postgres` installs it
+and creates `mydia_dev`/`mydia_test`). Set `DATABASE_TYPE` on the `./dev`
+command itself, because `scripts/dev-env.sh` reads it to set the connection
+variables and a separate `MIX_BUILD_ROOT` (`_build/postgres`):
 
 ```bash
-./dev down
-DATABASE_TYPE=postgres ./dev up -d
-DATABASE_TYPE=postgres devenv shell -- bash -c \
-  'export MIX_ENV=test && mix compile --force && mix ecto.create && mix ecto.migrate && mix test <paths>'
-./dev down
-./dev up -d   # return the stack to SQLite
+DATABASE_TYPE=postgres ./dev mix test <paths>
 ```
 
-`devenv.nix` decides whether the Postgres service exists at all by reading
-`DATABASE_TYPE` at Nix evaluation time, so exporting it inside the `bash -c`
-payload is too late. The Ecto adapter is chosen via `Application.compile_env` at
-compile time, so switching adapters without `mix compile --force` raises a
-compile-env mismatch. And a bare `devenv shell` starts Postgres only transiently
-to satisfy the `mydia:ecto` first-run task, then tears it down before the payload
-runs, so the persistent process-compose supervisor must be up first.
-
-Three things that will waste a cycle. `./dev up -d` sometimes reports a
-`postgres failed` status from a process-compose health-check race while the
-service is actually ready, so check `./dev ps` first. `./dev down` exits 1 when
-nothing is running, so `./dev down && ...` short-circuits and the stack never
-comes up; keep them as separate commands. And a full `/run/user/1000` tmpfs
-blocks the Postgres start while presenting as a Postgres or devenv fault, so
-check `df -h /run/user/1000` before debugging the database.
+The Ecto adapter is chosen via `Application.compile_env` at compile time, which
+is why Postgres gets its own build root: reusing the SQLite `_build` raises a
+compile-env mismatch on every boot.
 
 ### Tests tagged `:external`
 
@@ -152,7 +132,7 @@ LiveView socket never connects, and every feature test dies at
 `Expected to find 1 visible element that matched the css '[data-phx-main].phx-connected'`.
 There is also no `app.css`, so any geometry assertion is measuring an unstyled
 page. Fix once per worktree with
-`devenv shell -- bash -c 'mix assets.setup && mix assets.build'`, and rebuild
+`./dev mix assets.setup && ./dev mix assets.build`, and rebuild
 after changing any class string, since Tailwind only emits classes it finds in
 source.
 
@@ -165,8 +145,9 @@ Before trusting any feature-test result in a new worktree, run
 and confirm 1 test, 0 failures. That single run proves the tag filter, chromedriver and the asset build
 at once.
 
-Feature tests render with a pinned fontconfig from devenv,
-`MYDIA_FEATURE_TEST_FONTCONFIG`, which `scripts/run-feature-tests.sh` exports as
+Feature tests render with a pinned fontconfig,
+`MYDIA_FEATURE_TEST_FONTCONFIG` (`scripts/feature-test-fonts.conf`, set by
+`scripts/dev-env.sh`), which `scripts/run-feature-tests.sh` exports as
 `FONTCONFIG_FILE` and logs as `Using pinned fontconfig`. Every sans font
 resolves to Liberation Sans, with DejaVu only as glyph fallback and for serif
 and monospace, so text widths, and so geometry results such as the mobile layout sweep's, are

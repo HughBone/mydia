@@ -2,8 +2,8 @@
 #
 # Read by: cargokit (player/rust_builder/cargokit/build_tool, which sets
 # RUSTUP_TOOLCHAIN from the channel below and invokes cargo from PATH, falling
-# back to `rustup run` only when PATH has no cargo), devenv.nix
-# (builtins.fromTOML), nix/devShells (the Android shell), Dockerfile and
+# back to `rustup run` only when PATH has no cargo), scripts/setup-dev.sh
+# (installs this channel with rustup), nix/devShells (the Android shell), Dockerfile and
 # Dockerfile.e2e (rustup resolves it directly), and every rustup proxy
 # invocation anywhere in the tree.
 #

@@ -1,9 +1,8 @@
 defmodule Mydia.BeamPinTest do
   @moduledoc """
   .elixir-version and .otp-version are the single sources of truth for the
-  Elixir minor and the OTP major. beam-version.nix reads both (and through it
-  devenv.nix and nix/packages/flake-module.nix), and so does the
-  "Check / BEAM Pin" CI job. This pins their format so a hand edit cannot
+  Elixir minor and the OTP major. scripts/setup-dev.sh installs from both, and
+  beam-version.nix (the Nix package build) reads both. This pins their format so a hand edit cannot
   quietly break every Nix eval, and asserts the running VM is the pinned pair.
   """
   use ExUnit.Case, async: true

@@ -25,20 +25,11 @@ defmodule MydiaWeb.FeatureCase do
 
   ## Prerequisites
 
-  Feature tests require chromedriver to be installed. The devenv environment
-  (devenv.nix) provides chromium and chromedriver in-shell by default and sets
-  CHROME_PATH/CHROMEDRIVER_PATH, so `./dev feature-test` works with no extra
-  setup.
+  Feature tests require Chrome and a matching chromedriver.
+  `scripts/setup-dev.sh --browser` installs both, and `./dev feature-test`
+  installs them on first run if they are missing. To use your own, set
+  CHROME_PATH/CHROMEDRIVER_PATH, or:
 
-  For local development outside devenv:
-
-      # macOS
-      brew install chromedriver
-
-      # Ubuntu/Debian
-      sudo apt-get install chromium-chromedriver
-
-      # Or specify a custom path in test.exs
       config :wallaby, :chromedriver, path: "/path/to/chromedriver"
 
   ## Running Feature Tests
@@ -505,7 +496,7 @@ defmodule MydiaWeb.FeatureCase do
     there is no LiveView client, so the socket cannot connect. A fresh worktree
     never has one, since the asset build is per-worktree. Fix with:
 
-        devenv shell -- bash -c 'mix assets.setup && mix assets.build'
+        ./dev mix assets.setup && ./dev mix assets.build
 
     Then confirm the setup with:
 

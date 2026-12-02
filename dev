@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
 
-# Dev command wrapper for the devenv-based developer environment.
+# Dev command wrapper for the native developer environment.
 #
-# The daily loop runs natively under devenv (devenv.sh) — no Docker dev
-# container. Each git worktree derives its own non-colliding ports and isolated
-# state (see devenv.nix). This wrapper is a thin shim over devenv that preserves
-# the historical `./dev` command vocabulary.
-#
+# Tools are installed system-wide by scripts/setup-dev.sh; this script loads
+# the per-worktree environment (scripts/dev-env.sh: ports, state dir, build
+# flags) and runs commands directly. Each git worktree gets its own
+# non-colliding ports and its own .dev-state/.
 
 set -e
 
@@ -22,99 +21,119 @@ NC=$'\033[0m' # No Color
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT_DIR"
 
-# Ensure devenv is available, with an actionable hint otherwise (R12 error path).
-if ! command -v devenv &> /dev/null; then
-    echo -e "${RED}Error: devenv is not installed or not on PATH${NC}"
-    echo "This project uses devenv for local development. Set it up with:"
-    echo "  1. Install Nix:    https://nixos.org/download"
-    echo "  2. Install devenv: nix profile install nixpkgs#devenv"
-    echo "  3. Install direnv: https://direnv.net  (then 'direnv allow' in this worktree)"
-    echo "See docs/contributing/setup.md for the full first-run guide."
-    exit 1
-fi
+# shellcheck source=scripts/dev-env.sh
+. "$ROOT_DIR/scripts/dev-env.sh"
 
-if [ ! -f "$ROOT_DIR/devenv.nix" ]; then
-    echo -e "${RED}Error: devenv.nix not found in $ROOT_DIR${NC}"
-    echo "Please run this script from the project root directory."
-    exit 1
-fi
+PID_FILE="$MYDIA_DEV_STATE/phoenix.pid"
+LOG_FILE="$MYDIA_DEV_STATE/phoenix.log"
+mkdir -p "$MYDIA_DEV_STATE"
 
-# Run a command inside the devenv shell (loads the env if not already active).
-# Usage: in_shell mix deps.get
-in_shell() {
-    devenv shell -- "$@"
+require_toolchain() {
+    local missing=()
+    for t in mix elixir cargo node; do
+        command -v "$t" &>/dev/null || missing+=("$t")
+    done
+    if [ ${#missing[@]} -gt 0 ]; then
+        echo -e "${RED}Error: missing tools: ${missing[*]}${NC}"
+        echo "Install the dev toolchain with: scripts/setup-dev.sh"
+        exit 1
+    fi
 }
 
-# Run a shell snippet inside the devenv shell (for chained/`cd` commands with
-# NO user-supplied arguments — never interpolate "$@"/"$*" into the snippet, as
-# that loses quoting and lets shell metacharacters through).
-# Usage: in_shell_sh "cd assets && npm install"
-in_shell_sh() {
-    devenv shell -- bash -c "$1"
-}
-
-# Create and migrate the development database.
-#
-# Under Postgres this asks the process daemon to start the server FIRST, so the
-# daemon stays the single owner of the postmaster. Letting devenv start Postgres
-# as a task dependency instead is what produced "lock file postmaster.pid
-# already exists" alongside a running `./dev up -d`.
-#
-# `devenv processes start` talks to the process daemon over its native socket,
-# which does not exist until some daemon is already running — so on a cold
-# worktree (no `./dev up -d` yet) it errors immediately. Fall back to
-# `devenv up -d postgres`, which starts just that one process detached with no
-# daemon required. Both forms are tolerated failing: if Postgres genuinely
-# cannot start, the mydia:ecto task's own readiness poll reports it with a
-# better message than devenv does, and it names the host and port.
+# Create and migrate the development database. Nothing else migrates it under
+# mix (Mydia.Application skips its migrator when RELEASE_NAME is unset), and
+# booting against an unmigrated database dies in ClientHealth.init/1.
+# backup_before_migrate is a cheap no-op unless a migration is pending.
 ensure_dev_db() {
     case "${DATABASE_TYPE:-}" in
         postgres|postgresql)
-            devenv processes start postgres 2>/dev/null \
-                || devenv up -d postgres \
-                || true
+            if command -v pg_isready &>/dev/null &&
+               ! pg_isready -q -h "$DATABASE_HOST" -p "$DATABASE_PORT"; then
+                echo -e "${RED}Postgres is not accepting connections on $DATABASE_HOST:$DATABASE_PORT.${NC}"
+                echo "Start it with: sudo systemctl start postgresql"
+                exit 1
+            fi
             ;;
     esac
-    devenv tasks run mydia:ecto
+    mix do ecto.create --quiet + mydia.backup_before_migrate + ecto.migrate
+}
+
+server_pid() {
+    local pid
+    [ -f "$PID_FILE" ] || return 1
+    pid="$(cat "$PID_FILE")"
+    if kill -0 "$pid" 2>/dev/null; then
+        echo "$pid"
+    else
+        rm -f "$PID_FILE"
+        return 1
+    fi
+}
+
+start_background() {
+    local pid
+    if pid="$(server_pid)"; then
+        echo -e "${YELLOW}Phoenix is already running (pid $pid) on http://localhost:$PORT${NC}"
+        return 0
+    fi
+    ensure_dev_db
+    # setsid gives the server its own process group, so `down` stops the BEAM
+    # and every watcher (esbuild, tailwind) it spawned.
+    setsid nohup mix phx.server >"$LOG_FILE" 2>&1 < /dev/null &
+    echo $! > "$PID_FILE"
+    echo -e "${GREEN}Phoenix started in the background (pid $!) on http://localhost:$PORT${NC}"
+    echo "Logs: ./dev logs -f"
+}
+
+stop_background() {
+    local pid
+    if ! pid="$(server_pid)"; then
+        echo "Phoenix is not running."
+        return 0
+    fi
+    kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+    for _ in $(seq 1 20); do
+        kill -0 "$pid" 2>/dev/null || break
+        sleep 0.25
+    done
+    kill -KILL -- "-$pid" 2>/dev/null || true
+    rm -f "$PID_FILE"
+    echo -e "${GREEN}Phoenix stopped.${NC}"
 }
 
 # Show help if no arguments provided
 if [ $# -eq 0 ]; then
     cat <<EOF
-${GREEN}Mydia Development Helper (devenv)${NC}
+${GREEN}Mydia Development Helper${NC}
 
 Usage: ./dev <command> [arguments...]
 
-Each git worktree runs its own stack on deterministic, non-colliding ports
-(derived from the worktree path; override in devenv.local.nix). Enter a worktree
-with direnv (auto) or run any command below.
+First-time setup: scripts/setup-dev.sh  (installs the toolchain with apt/sudo)
 
-${YELLOW}Process Lifecycle (devenv processes):${NC}
-  up [-d]              Start the stack (phoenix, +postgres if
-                      DATABASE_TYPE=postgres). Add -d for background.
-  down                 Stop background processes
-  stop                 Stop processes
-  start                Start processes in the background
-  restart              Restart the background stack
-  logs <process>       Show recent logs for a process (e.g. 'logs phoenix';
-                       no live-follow — use foreground 'up' to stream live)
-  ps                   List managed processes and their status
-  killall              Force-kill ALL devenv process trees on every worktree
-                      (daemons, phx.server BEAMs, dart codegen, watchers,
-                      devenv-managed Postgres).
+This worktree: Phoenix on http://localhost:$PORT
+(ports derive from the worktree path; override with PORT=... ./dev up)
+
+${YELLOW}Process Lifecycle:${NC}
+  up [-d]              Migrate, then start Phoenix (foreground, or -d for
+                       background)
+  down | stop          Stop the background server
+  start                Same as 'up -d'
+  restart              Restart the background server
+  logs [-f]            Show (or follow) the background server log
+  ps                   Show whether this worktree's server is running
+  killall              Stop the background servers of every worktree
 
 ${YELLOW}Shells & Mix:${NC}
-  shell                Open an interactive devenv shell
-  bash                 Open a bash shell in the devenv environment
+  shell | bash         Open a shell with the dev environment loaded
   iex                  Start IEx (iex -S mix)
   mix <args>           Run a mix command
-  mix precommit        Run precommit checks natively (compact summary)
+  mix precommit        Run precommit checks (compact summary)
 
 ${YELLOW}Development Commands:${NC}
-  test [args]          Run tests (mix test) natively, with test-DB setup
-  feature-test [args]  Run Wallaby browser tests (uses in-shell chromedriver)
+  test [args]          Run tests (mix test), whole suite partitioned
+  feature-test [args]  Run Wallaby browser tests
   format               Format code (mix format)
-  dialyzer [args]      Run Dialyzer (mix dialyzer, MIX_ENV=test)
+  dialyzer [args]      Run Dialyzer
   deps.get             Install dependencies
   db.setup             Create and migrate the development database
   ecto.migrate         Run database migrations
@@ -130,21 +149,19 @@ ${YELLOW}User Management:${NC}
                        Reset a user's password
 
 ${YELLOW}Examples:${NC}
-  ./dev up -d                    # Start the stack in the background
-  ./dev logs phoenix             # Show Phoenix logs
+  ./dev up -d                    # Start the server in the background
+  ./dev logs -f                  # Follow its log
   ./dev mix test                 # Run tests
-  ./dev mix ecto.migrate         # Run migrations
   ./dev user list                # List all users
+
 
 EOF
     exit 0
 fi
 
-# ── Native precommit: reproduce the historical 6-step compact summary ─────────
-# (Mirrors the prior Docker run_precommit; now native against the active adapter.
+# ── precommit: the mix.exs `precommit` steps with a compact summary ──────────
 # Default SQLite serializes async tests; set DATABASE_TYPE=postgres to run the
-# warm-Postgres parallel path. This adapter choice is the deferred tuning item
-# from the migration plan's Open Questions.)
+# Postgres parallel path.
 print_test_rerun_hints() {
     echo ""
     echo -e "${YELLOW}── Re-run failed tests ──${NC}"
@@ -154,17 +171,15 @@ print_test_rerun_hints() {
 }
 
 run_precommit() {
-    # Run all eight steps inside a SINGLE devenv shell so the environment (and the
-    # enterShell setup-task guards) load once and _build/test stays warm across
-    # steps — no per-step shell re-entry, no recompilation between steps. Runs
-    # against the active adapter (SQLite by default; DATABASE_TYPE=postgres keeps
-    # async tests parallel — the deferred KTD6 tuning knob).
+    # Runs every step in one subshell so _build/test stays warm across steps.
+    # Runs against the active adapter (SQLite by default; DATABASE_TYPE=postgres
+    # keeps async tests parallel).
     #
     # KEEP IN SYNC with the `precommit` alias in mix.exs. This function is a
     # reimplementation, not a wrapper, so a step added there is NOT picked up
     # here. Credo was missing for exactly that reason and a --strict regression
-    # reached CI green-locally, red-in-CI.
-    devenv shell -- bash <<'PRECOMMIT'
+    # slipped through.
+    bash <<'PRECOMMIT'
 set +e
 GREEN='\033[0;32m'; RED='\033[0;31m'; NC='\033[0m'
 export MIX_ENV=test
@@ -214,79 +229,22 @@ if [ $any_failed -ne 0 ]; then echo -e "${RED}✗ Precommit failed${NC}"; exit 1
 PRECOMMIT
 }
 
-# ── killall: reclaim CPU/RAM from stale devenv processes ───────────────────────
-# devenv's `processes down` only touches the current worktree. Stale worktrees
-# (and agent-spawned ones) leave their process daemons and children running
-# until reboot. This sweeps them all, plus orphaned dev processes whose devenv
-# parent already exited.
-#
-# Only devenv's OWN signatures are matched directly — `daemon-processes` (the
-# wrapped process manager), `devenv-processes-{phoenix,postgres}`
-# (the wrapper scripts), and `.devenv/state/postgres` (devenv's Postgres data
-# dir). These are unambiguous, so an unrelated process can never match.
-# Everything else — the phx.server BEAMs, dart codegen, inotify/esbuild/tailwind
-# watchers, and Postgres backends — is reached only as a DESCENDANT of those
-# roots, so an unrelated project's dev server or watcher is never touched. This
-# also covers Postgres orphan cleanup: a killed postmaster's backends are
-# already in the target set as its descendants, so they are reaped without ever
-# matching an arbitrary `postgres:` process by name.
-kill_all_dev_processes() {
-    local snap pid ppid args roots="" pids="" count
-    snap="$(ps -eo pid=,ppid=,args=)"
-
-    # Pass 1: devenv roots.
-    while IFS= read -r line; do
-        read -r pid ppid args <<< "$line"
-        case "$args" in
-            *daemon-processes*|*devenv-processes*|*.devenv/state/postgres*)
-                roots="$roots $pid" ;;
-        esac
-    done <<< "$snap"
-
-    if [ -z "$roots" ]; then
-        echo -e "${GREEN}No devenv/mydia dev processes found.${NC}"
-        return 0
-    fi
-
-    # Pass 2: descendants of the roots via the snapshot's ppid links.
-    local -A children
-    while IFS= read -r line; do
-        read -r pid ppid args <<< "$line"
-        children[$ppid]+=" $pid"
-    done <<< "$snap"
-
-    local -a stack
-    local p child
-    stack=($roots)
-    pids="$roots"
-    while [ ${#stack[@]} -gt 0 ]; do
-        p="${stack[0]}"
-        stack=("${stack[@]:1}")
-        for child in ${children[$p]}; do
-            pids="$pids $child"
-            stack+=("$child")
-        done
-    done
-
-    # Deduplicate (a root may also be another root's descendant) and count.
-    pids="$(printf '%s\n' $pids | sort -un | tr '\n' ' ')"
-    count="$(echo -n "$pids" | wc -w)"
-
-    echo -e "${GREEN}Killing $count devenv/mydia dev process(es) across all worktrees…${NC}"
-    # shellcheck disable=SC2086
-    kill -TERM $pids 2>/dev/null || true
-    sleep 1
-
-    local still=""
-    for p in $pids; do
-        kill -0 "$p" 2>/dev/null && still="$still $p"
-    done
-    if [ -n "$still" ]; then
-        echo -e "${YELLOW}Force-killing $(echo "$still" | wc -w) straggler(s)…${NC}"
-        # shellcheck disable=SC2086
-        kill -KILL $still 2>/dev/null || true
-    fi
-    echo -e "${GREEN}Done.${NC}"
+# ── killall: stop every worktree's background server ─────────────────────────
+# Finds the pid files ./dev writes under each worktree's .dev-state/.
+kill_all_dev_servers() {
+    local found=0 wt pidfile pid
+    while IFS= read -r wt; do
+        pidfile="$wt/.dev-state/phoenix.pid"
+        [ -f "$pidfile" ] || continue
+        pid="$(cat "$pidfile")"
+        if kill -0 "$pid" 2>/dev/null; then
+            echo "Stopping $wt (pid $pid)"
+            kill -TERM -- "-$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+            found=1
+        fi
+        rm -f "$pidfile"
+    done < <(git worktree list --porcelain | sed -n 's/^worktree //p')
+    [ $found -eq 1 ] || echo -e "${GREEN}No background dev servers running.${NC}"
 }
 
 # Parse command
@@ -294,78 +252,72 @@ COMMAND=$1
 shift
 
 case "$COMMAND" in
+    shell|sh|bash|killall|ps|logs|down|stop) ;;
+    *) require_toolchain ;;
+esac
+
+case "$COMMAND" in
     # ── Process lifecycle ────────────────────────────────────────────────────
     up)
-        echo -e "${GREEN}Starting devenv processes...${NC}"
-        devenv up "$@"
-        ;;
-    down)
-        echo -e "${GREEN}Stopping devenv processes...${NC}"
-        devenv processes down
-        ;;
-    stop)
-        echo -e "${GREEN}Stopping devenv processes...${NC}"
-        devenv processes stop "$@"
+        if [[ "${1:-}" == "-d" ]]; then
+            start_background
+        else
+            ensure_dev_db
+            exec mix phx.server
+        fi
         ;;
     start)
-        echo -e "${GREEN}Starting devenv processes in the background...${NC}"
-        devenv up -d "$@"
+        start_background
+        ;;
+    down|stop)
+        stop_background
         ;;
     restart)
-        echo -e "${GREEN}Restarting devenv processes...${NC}"
-        devenv processes down >/dev/null 2>&1 || true
-        devenv up -d "$@"
+        stop_background
+        start_background
         ;;
     logs)
-        # `devenv processes logs` shows recent lines for ONE named process and
-        # does not follow (no -f). For a live stream of everything, run `./dev up`
-        # in the foreground. Translate a historical -f/--follow into a hint
-        # rather than forwarding an unsupported flag.
-        follow=false
-        log_args=()
-        for a in "$@"; do
-            case "$a" in
-                -f|--follow) follow=true ;;
-                *) log_args+=("$a") ;;
-            esac
-        done
-        if [ "$follow" = true ]; then
-            echo -e "${YELLOW}Note: 'logs' shows recent lines only — devenv has no live-follow.${NC}"
-            echo -e "${YELLOW}      Run './dev up' (foreground) to stream all processes live.${NC}"
-        fi
-        if [ ${#log_args[@]} -eq 0 ]; then
-            echo -e "${YELLOW}Specify a process, e.g.:${NC} ./dev logs phoenix"
-            echo "Managed processes: phoenix (plus postgres when DATABASE_TYPE=postgres)."
-            echo "Use './dev ps' to list them, or './dev up' (foreground) to stream all live."
+        if [ ! -f "$LOG_FILE" ]; then
+            echo "No log yet. Start the server with './dev up -d'."
             exit 0
         fi
-        devenv processes logs "${log_args[@]}"
+        case "${1:-}" in
+            -f|--follow) exec tail -n 100 -f "$LOG_FILE" ;;
+            *) tail -n 200 "$LOG_FILE" ;;
+        esac
         ;;
     ps)
-        devenv processes list
+        if pid="$(server_pid)"; then
+            echo -e "phoenix  ${GREEN}running${NC}  pid $pid  http://localhost:$PORT"
+        else
+            echo -e "phoenix  ${YELLOW}stopped${NC}"
+        fi
         ;;
     killall)
-        kill_all_dev_processes
+        kill_all_dev_servers
         ;;
 
     # ── Shells & mix ─────────────────────────────────────────────────────────
     shell|sh)
-        echo -e "${GREEN}Entering devenv shell...${NC}"
-        devenv shell
+        # `./dev shell -- <cmd>` runs <cmd> in the dev environment.
+        [ "${1:-}" = "--" ] && shift
+        if [ $# -gt 0 ]; then
+            exec "$@"
+        fi
+        echo -e "${GREEN}Opening a shell with the Mydia dev environment (exit to leave)...${NC}"
+        exec "${SHELL:-bash}"
         ;;
     bash)
-        echo -e "${GREEN}Opening bash in the devenv environment...${NC}"
-        in_shell bash
+        exec bash "$@"
         ;;
     iex)
         echo -e "${GREEN}Starting IEx...${NC}"
-        # An IEx session against an unmigrated dev database is useless, and this
-        # is the common command that needs one without going through `./dev up`.
+        # An IEx session against an unmigrated dev database is useless.
         ensure_dev_db
         if [ $# -gt 0 ]; then
-            in_shell iex "$@"
+            exec iex "$@"
         else
-            in_shell iex -S mix
+            exec iex -S mix
         fi
         ;;
     mix)
@@ -374,11 +326,11 @@ case "$COMMAND" in
         elif [[ "$1" == "test" ]]; then
             echo -e "${GREEN}Running tests...${NC}"
             test_exit_code=0
-            in_shell mix test --color "${@:2}" || test_exit_code=$?
+            mix test --color "${@:2}" || test_exit_code=$?
             [ $test_exit_code -ne 0 ] && print_test_rerun_hints
             exit $test_exit_code
         else
-            in_shell mix "$@"
+            exec mix "$@"
         fi
         ;;
 
@@ -388,36 +340,39 @@ case "$COMMAND" in
         test_exit_code=0
         if [ $# -eq 0 ]; then
             # Whole suite: run partitions side by side (scripts/test-partitioned.sh).
-            in_shell ./scripts/test-partitioned.sh --color "$@" || test_exit_code=$?
+            ./scripts/test-partitioned.sh --color || test_exit_code=$?
         else
-            in_shell mix test --color "$@" || test_exit_code=$?
+            mix test --color "$@" || test_exit_code=$?
         fi
         [ $test_exit_code -ne 0 ] && print_test_rerun_hints
         exit $test_exit_code
         ;;
     feature-test)
         echo -e "${GREEN}Running feature tests (Wallaby browser tests)...${NC}"
-        in_shell env MIX_ENV=test ./scripts/run-feature-tests.sh "$@"
+        MIX_ENV=test exec ./scripts/run-feature-tests.sh "$@"
         ;;
     format)
         echo -e "${GREEN}Formatting code...${NC}"
-        in_shell mix format
+        exec mix format
         ;;
     dialyzer)
         echo -e "${GREEN}Running Dialyzer...${NC}"
-        in_shell mix dialyzer "$@"
+        exec mix dialyzer "$@"
         ;;
     deps.get)
         echo -e "${GREEN}Installing dependencies...${NC}"
-        in_shell mix deps.get
+        ./scripts/seed-worktree-build.sh
+        mix deps.get
+        mix assets.setup
+        (cd assets && npm install --no-audit --no-fund)
         ;;
     ecto.migrate)
         echo -e "${GREEN}Running migrations...${NC}"
-        in_shell mix ecto.migrate
+        exec mix ecto.migrate
         ;;
     ecto.reset)
         echo -e "${GREEN}Resetting database...${NC}"
-        in_shell mix ecto.reset
+        exec mix ecto.reset
         ;;
     db.setup)
         echo -e "${GREEN}Setting up the development database...${NC}"
@@ -425,10 +380,8 @@ case "$COMMAND" in
         ;;
     phx.server)
         echo -e "${GREEN}Starting Phoenix server...${NC}"
-        # `./dev up` gets this ordering from processes.phoenix.after; the
-        # foreground shortcut bypasses the process graph, so do it by hand.
         ensure_dev_db
-        in_shell mix phx.server
+        exec mix phx.server
         ;;
 
     # ── User management ──────────────────────────────────────────────────────
@@ -438,12 +391,10 @@ case "$COMMAND" in
             echo "Usage: ./dev user <list|add|delete|reset-password> [args...]"
             exit 1
         fi
-        # mix mydia.user boots the full supervision tree (Mix.Task.run("app.start")),
-        # which dies in ClientHealth.init/1 against an unmigrated database. This is
-        # the documented dev user-management path, so it needs the same guard as
-        # iex/phx.server rather than assuming `./dev up` already ran.
+        # mix mydia.user boots the full supervision tree, which dies against an
+        # unmigrated database.
         ensure_dev_db
-        in_shell mix mydia.user "$@"
+        exec mix mydia.user "$@"
         ;;
 
     *)

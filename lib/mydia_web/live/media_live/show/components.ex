@@ -35,136 +35,115 @@ defmodule MydiaWeb.MediaLive.Show.Components do
   def hero_section(assigns) do
     ~H"""
     <%!-- Left Column: Poster and Quick Actions --%>
-    <%!-- self-start is load-bearing. Without it this grid item stretches to the
-          full row height, position: sticky has no travel room inside its own
-          box, and the column silently does not pin.
+    <%!-- From lg the page grid is viewport-bound and this column scrolls
+          on its own, independent of the main column. --%>
+    <div class="lg:overflow-y-auto lg:overscroll-contain lg:mt-8 lg:ml-6 lg:px-2 lg:pb-8 lg:[scrollbar-gutter:stable]">
+      <%!-- The actions always overlay the poster's lower part (-mt-56 below lg, -mt-28 from lg; z-10),
+            at every width. From lg the stack also fills the column's height:
+            the poster's wrapper may shrink (flex: 0 1 auto, min-h-0) but the
+            actions may not, so when the column is too short they slide further
+            up over the poster instead of making the column scroll. The poster
+            overflows its shrunken wrapper visibly, underneath the actions.
+            Below md the stack is capped at max-w-xs so the poster is wide
+            enough to carry the buttons. --%>
+      <div class="flex flex-col w-full max-w-xs mx-auto md:max-w-none lg:h-full">
+        <div class="lg:flex-initial lg:min-h-0">
+          <PosterCard.poster_card media_item={@media_item} can_update_media={@can_update_media} />
+        </div>
 
-          The inner scroll is not optional either. The column runs roughly
-          830px at lg (a 320px poster at 2:3 is 480px, plus about 350px of
-          actions and info cards), which is taller than most laptop viewports.
-          Plain sticky on a taller-than-viewport element makes its bottom
-          permanently unreachable, so the Target Library and Path rows would
-          never be visible.
+        <%!-- Quick Actions --%>
+        <div
+          id="hero-overlay"
+          class="relative z-10 -mt-56 lg:-mt-28 flex flex-col gap-2 shrink-0 pt-4 bg-linear-to-b from-base-200/25 via-base-200/90 via-[6rem] to-base-200"
+        >
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              phx-click="auto_search_download"
+              class="btn btn-primary"
+              disabled={@auto_searching || !can_auto_search?(@media_item)}
+            >
+              <%= if @auto_searching do %>
+                <span class="loading loading-spinner loading-sm"></span> {gettext("Searching...")}
+              <% else %>
+                <.icon name="hero-bolt" class="w-5 h-5" /> {gettext("Auto")}
+              <% end %>
+            </button>
+            <button
+              type="button"
+              id="manual-search-button"
+              phx-click="manual_search"
+              class="btn btn-outline"
+            >
+              <.icon name="hero-magnifying-glass" class="w-5 h-5" /> {gettext("Manual")}
+            </button>
+            <button
+              :if={@media_item.type == "movie" and not has_media_files?(@media_item)}
+              type="button"
+              id="find-file-button"
+              phx-click="open_find_file"
+              class="btn btn-outline col-span-2"
+            >
+              <.icon name="hero-document-magnifying-glass" class="w-5 h-5" /> {gettext(
+                "Find file on disk"
+              )}
+            </button>
 
-          The top offset is NOT a flat top-4 across the whole md+ range.
-          `Layouts.app/1` renders a `lg:hidden sticky top-0 z-30` mobile
-          header, visible from 0 up to just under lg (1024px) - the entire md
-          band this column starts pinning in. Two siblings sharing the page's
-          scroll context both being sticky means whichever pins lower in the
-          DOM and has no z-index (this column; z-index: auto) paints under
-          the one that does (the header; z-30) wherever their boxes overlap.
-          Measured on the running page at 900px wide: with both pinned, the
-          header (0-64px) and the column (16-769px) overlap by 48px, and
-          elementFromPoint over that band hits the header, not the column -
-          the column's top ~48px (through the top of the poster card) is
-          genuinely covered while scrolled. So below lg the column pins
-          beneath the header's 64px instead of at top-4, and max-h shrinks by
-          the same amount so the bottom stays reachable inside the viewport;
-          at lg the header is gone and both revert to the plain top-4.
+            <%!-- Favorite and Collection actions --%>
+            <button
+              type="button"
+              phx-click="toggle_favorite"
+              class={[
+                "btn",
+                @is_favorite && "btn-error",
+                !@is_favorite && "btn-outline"
+              ]}
+              title={
+                if @is_favorite,
+                  do: gettext("Remove from Favorites"),
+                  else: gettext("Add to Favorites")
+              }
+            >
+              <.icon
+                name={if @is_favorite, do: "hero-heart-solid", else: "hero-heart"}
+                class="w-5 h-5"
+              />
+              <span class="hidden sm:inline">
+                {if @is_favorite, do: gettext("Favorited"), else: gettext("Favorite")}
+              </span>
+            </button>
 
-          overscroll-contain stops a wheel that reaches this column's end
-          from scrolling the page underneath. At @7xl none of the above
-          applies: show.html.heex binds the grid to the viewport and every
-          column scrolls on its own: it stretches to the row, drops sticky and
-          max-height, and shares the others' px-2/pb-8/gutter. --%>
-    <div class="md:sticky md:self-start md:overflow-y-auto md:overscroll-contain md:top-20 md:max-h-[calc(100vh-6rem)] lg:top-4 lg:max-h-[calc(100vh-2rem)] @7xl:static @7xl:self-stretch @7xl:max-h-none @7xl:px-2 @7xl:pb-8 @7xl:[scrollbar-gutter:stable]">
-      <PosterCard.poster_card media_item={@media_item} can_update_media={@can_update_media} />
-
-      <%!-- Quick Actions --%>
-      <div class="flex flex-col gap-2">
-        <div class="grid grid-cols-2 gap-2">
-          <div class="col-span-2">
-            <div class="text-xs font-semibold text-base-content/50 uppercase tracking-wider mb-1">
-              {pgettext("search", "Search")}
-            </div>
-          </div>
-          <button
-            type="button"
-            phx-click="auto_search_download"
-            class="btn btn-primary"
-            disabled={@auto_searching || !can_auto_search?(@media_item)}
-          >
-            <%= if @auto_searching do %>
-              <span class="loading loading-spinner loading-sm"></span> {gettext("Searching...")}
-            <% else %>
-              <.icon name="hero-bolt" class="w-5 h-5" /> {gettext("Auto")}
-            <% end %>
-          </button>
-          <button
-            type="button"
-            id="manual-search-button"
-            phx-click="manual_search"
-            class="btn btn-outline"
-          >
-            <.icon name="hero-magnifying-glass" class="w-5 h-5" /> {gettext("Manual")}
-          </button>
-          <button
-            :if={@media_item.type == "movie" and not has_media_files?(@media_item)}
-            type="button"
-            id="find-file-button"
-            phx-click="open_find_file"
-            class="btn btn-outline col-span-2"
-          >
-            <.icon name="hero-document-magnifying-glass" class="w-5 h-5" /> {gettext(
-              "Find file on disk"
-            )}
-          </button>
-
-          <%!-- Favorite and Collection actions --%>
-          <button
-            type="button"
-            phx-click="toggle_favorite"
-            class={[
-              "btn",
-              @is_favorite && "btn-error",
-              !@is_favorite && "btn-outline"
-            ]}
-            title={
-              if @is_favorite,
-                do: gettext("Remove from Favorites"),
-                else: gettext("Add to Favorites")
-            }
-          >
-            <.icon
-              name={if @is_favorite, do: "hero-heart-solid", else: "hero-heart"}
-              class="w-5 h-5"
-            />
-            <span class="hidden sm:inline">
-              {if @is_favorite, do: gettext("Favorited"), else: gettext("Favorite")}
-            </span>
-          </button>
-
-          <%!-- Opens a page-level modal (PickerModals.add_to_collection_modal/1) rather
+            <%!-- Opens a page-level modal (PickerModals.add_to_collection_modal/1) rather
                 than an anchored dropdown, because this button lives inside the
                 hero column's overflow-y-auto wrapper (see the note at the top
                 of this function), which clips a `.dropdown-content` menu the
                 moment its content is taller than the column's remaining
                 headroom. Confirmed by measuring the real page: see the
                 UI polish fix wave report. --%>
-          <button
-            type="button"
-            phx-click="open_add_to_collection_modal"
-            class="btn btn-outline w-full"
-          >
-            <.icon name="hero-folder-plus" class="w-5 h-5" />
-            <span class="hidden sm:inline">{gettext("Collection")}</span>
-          </button>
-        </div>
+            <button
+              type="button"
+              phx-click="open_add_to_collection_modal"
+              class="btn btn-outline w-full"
+            >
+              <.icon name="hero-folder-plus" class="w-5 h-5" />
+              <span class="hidden sm:inline">{gettext("Collection")}</span>
+            </button>
+          </div>
 
-        <%!-- Secondary actions --%>
-        <div class="flex flex-col gap-2">
-          <%!-- Show-level on/off only. The bulk episode actions live in the
+          <%!-- Secondary actions --%>
+          <div class="flex flex-col gap-2">
+            <%!-- Show-level on/off only. The bulk episode actions live in the
                 Seasons & Episodes header, next to what they act on. --%>
-          <%= if @media_item.type == "tv_show" do %>
-            <.monitored_toggle id="show-monitored-toggle" media_item={@media_item} />
-          <% else %>
-            <.monitored_toggle id="movie-monitored-toggle" media_item={@media_item} />
-          <% end %>
-        </div>
+            <%= if @media_item.type == "tv_show" do %>
+              <.monitored_toggle id="show-monitored-toggle" media_item={@media_item} />
+            <% else %>
+              <.monitored_toggle id="movie-monitored-toggle" media_item={@media_item} />
+            <% end %>
+          </div>
 
-        <%!-- Info Cards --%>
-        <div class="rounded-box bg-base-200/50 p-2 space-y-1 mt-3">
-          <%!-- Quality Profile. A button opening a page-level modal
+          <%!-- Info Cards --%>
+          <div class="rounded-box bg-base-200/50 p-2 space-y-1 mt-3">
+            <%!-- Quality Profile. A button opening a page-level modal
                 (PickerModals.quality_profile_modal/1) rather than an anchored
                 dropdown, for the same reason as the Collection button above:
                 the hero column's overflow-y-auto wrapper clips a
@@ -172,94 +151,97 @@ defmodule MydiaWeb.MediaLive.Show.Components do
                 remaining headroom, which a real quality-profile list (a
                 handful of profiles) reliably does. Measured, not assumed:
                 see the UI polish fix wave report. --%>
-          <HeroRow.row_button
-            phx-click="show_quality_profile_modal"
-            title={gettext("Click to change quality profile")}
-          >
-            <div class="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-              <.icon name="hero-adjustments-horizontal" class="w-4 h-4 text-primary" />
-            </div>
-            <div class="flex-1 min-w-0 text-left">
-              <div class="text-xs text-base-content/50">{gettext("Quality Profile")}</div>
-              <div class="text-sm font-medium truncate">
-                <%= if Ecto.assoc_loaded?(@media_item.quality_profile) and @media_item.quality_profile do %>
-                  {@media_item.quality_profile.name}
-                <% else %>
-                  <span class="text-base-content/40">{gettext("Not Set")}</span>
-                <% end %>
+            <HeroRow.row_button
+              phx-click="show_quality_profile_modal"
+              title={gettext("Click to change quality profile")}
+            >
+              <div class="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <.icon name="hero-adjustments-horizontal" class="w-4 h-4 text-primary" />
               </div>
-            </div>
-            <.icon
-              name="hero-chevron-right"
-              class="w-4 h-4 text-base-content/30 group-hover:text-base-content/60 transition-colors flex-shrink-0"
-            />
-          </HeroRow.row_button>
-
-          <MydiaWeb.MediaLive.Show.DownloadAudioComponents.download_audio_row media_item={@media_item} />
-
-          <LibraryComponents.target_library_row
-            media_item={@media_item}
-            target_library={@target_library}
-            target_reason={@target_reason}
-            libraries={@target_library_candidates}
-          />
-
-          <%!-- Category --%>
-          <HeroRow.row_button
-            id="hero-category-row"
-            phx-click="show_category_modal"
-            title={gettext("Click to change category")}
-          >
-            <div class="w-8 h-8 rounded-lg bg-secondary/10 flex items-center justify-center flex-shrink-0">
-              <.icon name="hero-tag" class="w-4 h-4 text-secondary" />
-            </div>
-            <div class="flex-1 min-w-0 text-left">
-              <div class="text-xs text-base-content/50">{gettext("Category")}</div>
-              <div class="text-sm font-medium">
-                <%= if @media_item.category do %>
-                  <.category_badge
-                    category={@media_item.category}
-                    override={@media_item.category_override}
-                  />
-                <% else %>
-                  <span class="badge badge-ghost badge-sm">
-                    {if @media_item.type == "movie",
-                      do: gettext("Movie"),
-                      else: gettext("TV Show")}
-                  </span>
-                <% end %>
-              </div>
-            </div>
-            <.icon
-              name="hero-chevron-right"
-              class="w-4 h-4 text-base-content/30 group-hover:text-base-content/60 transition-colors flex-shrink-0"
-            />
-          </HeroRow.row_button>
-
-          <%!-- Path --%>
-          <%= if path = get_media_path(@media_item) do %>
-            <div class="flex items-center gap-2.5 px-2 py-1.5">
-              <div class="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center flex-shrink-0">
-                <.icon name="hero-folder" class="w-4 h-4 text-accent" />
-              </div>
-              <div class="flex-1 min-w-0">
-                <div class="text-xs text-base-content/50">{gettext("Path")}</div>
-                <div class="text-xs font-mono truncate" title={path}>
-                  {path}
+              <div class="flex-1 min-w-0 text-left">
+                <div class="text-xs text-base-content/50">{gettext("Quality Profile")}</div>
+                <div class="text-sm font-medium truncate">
+                  <%= if Ecto.assoc_loaded?(@media_item.quality_profile) and @media_item.quality_profile do %>
+                    {@media_item.quality_profile.name}
+                  <% else %>
+                    <span class="text-base-content/40">{gettext("Not Set")}</span>
+                  <% end %>
                 </div>
               </div>
-            </div>
-          <% end %>
+              <.icon
+                name="hero-chevron-right"
+                class="w-4 h-4 text-base-content/30 group-hover:text-base-content/60 transition-colors flex-shrink-0"
+              />
+            </HeroRow.row_button>
 
-          <%!-- Size on Disk --%>
-          <div id="hero-size-on-disk" class="flex items-center gap-2.5 px-2 py-1.5">
-            <div class="w-8 h-8 rounded-lg bg-info/10 flex items-center justify-center flex-shrink-0">
-              <.icon name="hero-circle-stack" class="w-4 h-4 text-info" />
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="text-xs text-base-content/50">{gettext("Size on Disk")}</div>
-              <div class="text-sm font-medium font-mono">
-                {format_file_size(total_media_size(@media_item))}
+            <MydiaWeb.MediaLive.Show.DownloadAudioComponents.download_audio_row media_item={
+              @media_item
+            } />
+
+            <LibraryComponents.target_library_row
+              media_item={@media_item}
+              target_library={@target_library}
+              target_reason={@target_reason}
+              libraries={@target_library_candidates}
+            />
+
+            <%!-- Category --%>
+            <HeroRow.row_button
+              id="hero-category-row"
+              phx-click="show_category_modal"
+              title={gettext("Click to change category")}
+            >
+              <div class="w-8 h-8 rounded-lg bg-secondary/10 flex items-center justify-center flex-shrink-0">
+                <.icon name="hero-tag" class="w-4 h-4 text-secondary" />
+              </div>
+              <div class="flex-1 min-w-0 text-left">
+                <div class="text-xs text-base-content/50">{gettext("Category")}</div>
+                <div class="text-sm font-medium">
+                  <%= if @media_item.category do %>
+                    <.category_badge
+                      category={@media_item.category}
+                      override={@media_item.category_override}
+                    />
+                  <% else %>
+                    <span class="badge badge-ghost badge-sm">
+                      {if @media_item.type == "movie",
+                        do: gettext("Movie"),
+                        else: gettext("TV Show")}
+                    </span>
+                  <% end %>
+                </div>
+              </div>
+              <.icon
+                name="hero-chevron-right"
+                class="w-4 h-4 text-base-content/30 group-hover:text-base-content/60 transition-colors flex-shrink-0"
+              />
+            </HeroRow.row_button>
+
+            <%!-- Path --%>
+            <%= if path = get_media_path(@media_item) do %>
+              <div class="flex items-center gap-2.5 px-2 py-1.5">
+                <div class="w-8 h-8 rounded-lg bg-accent/10 flex items-center justify-center flex-shrink-0">
+                  <.icon name="hero-folder" class="w-4 h-4 text-accent" />
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="text-xs text-base-content/50">{gettext("Path")}</div>
+                  <div class="text-xs font-mono truncate" title={path}>
+                    {path}
+                  </div>
+                </div>
+              </div>
+            <% end %>
+
+            <%!-- Size on Disk --%>
+            <div id="hero-size-on-disk" class="flex items-center gap-2.5 px-2 py-1.5">
+              <div class="w-8 h-8 rounded-lg bg-info/10 flex items-center justify-center flex-shrink-0">
+                <.icon name="hero-circle-stack" class="w-4 h-4 text-info" />
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="text-xs text-base-content/50">{gettext("Size on Disk")}</div>
+                <div class="text-sm font-medium font-mono">
+                  {format_file_size(total_media_size(@media_item))}
+                </div>
               </div>
             </div>
           </div>
@@ -858,58 +840,67 @@ defmodule MydiaWeb.MediaLive.Show.Components do
   end
 
   @doc """
-  Timeline section showing history of events.
+  History drawer: a bar pinned to the bottom of the viewport that expands
+  upwards to show the item's events.
 
-  Vertical, and positioned by the page grid rather than by its place in the
-  main column: past the grid's container-query threshold it is the third
-  column, and below it falls to a full-width row under the other two. See
-  show.html.heex for the grid.
+  From lg it is the last row of the viewport-bound page; below lg it is fixed
+  just above the floating mobile dock. Expanded, the list is capped at half the
+  viewport and scrolls inside the drawer.
 
-  It renders nothing at all on an item with no events, which is why the page
-  grid picks its column template from `@timeline_events != []`.
-
-  Collapsed, it renders at most five events (five dense rows measure 506px).
-  Expanded, it renders everything it was given. At the three-column width the
-  rail scrolls inside its own column rather than being sticky, so either state
-  keeps its bottom reachable; see show.html.heex.
+  It renders nothing at all on an item with no events.
   """
-  @timeline_visible_count 5
-
   attr :timeline_events, :list, required: true
   attr :display, Mydia.TimeDisplay, required: true
   attr :expanded, :boolean, default: false
 
   def timeline_section(assigns) do
-    assigns =
-      assigns
-      |> assign(
-        :shown_events,
-        if(assigns.expanded,
-          do: assigns.timeline_events,
-          else: Enum.take(assigns.timeline_events, @timeline_visible_count)
-        )
-      )
-      |> assign(
-        :hidden_count,
-        max(length(assigns.timeline_events) - @timeline_visible_count, 0)
-      )
-
     ~H"""
-    <%= if length(@timeline_events) > 0 do %>
-      <div id="timeline-section" class="card bg-base-200 shadow-lg mb-4 md:mb-6">
-        <div class="card-body p-4 md:p-6">
-          <h2 class="card-title text-lg md:text-xl mb-3 md:mb-4">{gettext("History")}</h2>
+    <%= if @timeline_events != [] do %>
+      <section
+        id="timeline-section"
+        class={[
+          "fixed z-30 left-0 right-0 bottom-[calc(5.25rem+env(safe-area-inset-bottom,0px))]",
+          "lg:static lg:shrink-0",
+          "bg-base-200/95 backdrop-blur-xl border-t border-base-content/10 shadow-2xl",
+          "transition-shadow duration-200"
+        ]}
+      >
+        <button
+          id="timeline-toggle"
+          type="button"
+          phx-click="toggle_timeline"
+          aria-expanded={to_string(@expanded)}
+          aria-controls="timeline-list"
+          class="flex w-full items-center gap-3 px-4 py-1.5 text-left hover:bg-base-content/5 transition-colors"
+        >
+          <.icon name="hero-clock" class="w-5 h-5 text-base-content/70" />
+          <span class="font-semibold">{gettext("History")}</span>
+          <span class="badge badge-sm badge-ghost">{length(@timeline_events)}</span>
+          <span
+            :if={!@expanded}
+            class="hidden sm:block flex-1 min-w-0 truncate text-sm text-base-content/60"
+          >
+            {hd(@timeline_events).title} · {hd(@timeline_events).description}
+          </span>
+          <span :if={@expanded} class="flex-1"></span>
+          <.icon
+            name="hero-chevron-up"
+            class={"w-5 h-5 text-base-content/60 transition-transform duration-200 #{if @expanded, do: "rotate-180"}"}
+          />
+        </button>
+
+        <div
+          :if={@expanded}
+          id="timeline-list"
+          class="max-h-[50vh] overflow-y-auto overscroll-contain border-t border-base-content/10 px-4 pt-4 pb-4"
+        >
           <div class="relative">
-            <%!-- The spine. Inset to the centre of the 32px icon nodes below
-                  (left-4 is 16px), so every node sits on it. Spine and node
-                  ring derive from base-content, not base-300: dark themes
-                  disagree on whether base-300 is lighter or darker than the
-                  base-200 card, and on Catppuccin it vanished. --%>
+            <%!-- The spine, inset to the centre of the 32px icon nodes. --%>
             <div class="absolute left-4 top-0 bottom-0 w-0.5 bg-base-content/15"></div>
 
             <div class="flex flex-col gap-3">
               <div
-                :for={event <- @shown_events}
+                :for={event <- @timeline_events}
                 class="relative flex items-start gap-3"
               >
                 <%!-- Icon node on the spine --%>
@@ -970,21 +961,8 @@ defmodule MydiaWeb.MediaLive.Show.Components do
               </div>
             </div>
           </div>
-
-          <button
-            :if={@hidden_count > 0}
-            id="timeline-toggle"
-            type="button"
-            phx-click="toggle_timeline"
-            aria-expanded={@expanded}
-            class="btn btn-ghost btn-sm justify-start self-start mt-2 -mb-1"
-          >
-            {if @expanded,
-              do: gettext("Show less"),
-              else: gettext("Show %{count} more", count: @hidden_count)}
-          </button>
         </div>
-      </div>
+      </section>
     <% end %>
     """
   end

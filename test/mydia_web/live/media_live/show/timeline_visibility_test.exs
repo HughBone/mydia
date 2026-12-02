@@ -116,6 +116,12 @@ defmodule MydiaWeb.MediaLive.Show.TimelineVisibilityTest do
   defp render_show(conn, show) do
     {:ok, view, _html} = live(conn, ~p"/media/#{show.id}")
     render_async(view, 5000)
+
+    # The history drawer lists events only once it is opened.
+    if has_element?(view, "#timeline-toggle") do
+      view |> element("#timeline-toggle") |> render_click()
+    end
+
     render(view)
   end
 end

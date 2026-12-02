@@ -13,8 +13,8 @@ defmodule MydiaWeb.MediaLive.Show.SectionOrderTest do
   # list rather than a pairwise precedence, so a section that stops rendering
   # fails the test instead of passing quietly.
   #
-  # timeline-section is no longer a member of the main column: it is a sibling
-  # aside placed after it, so it always sorts last in document order.
+  # timeline-section is the fixed history drawer rendered after the page grid,
+  # so it always sorts last in document order.
   @sections "#seasons-episodes-section, #media-files-section, " <>
               "#timeline-section, #franchise-section, #recommendations-rail"
 

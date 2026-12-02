@@ -1,7 +1,7 @@
 defmodule MydiaWeb.MediaLive.Show.TimelineCapTest do
   @moduledoc """
-  The rail renders at most five events collapsed, and everything when
-  expanded, with a control that counts what is hidden.
+  The history drawer shows only its bar collapsed, and every event in a
+  scrollable list when expanded.
   """
 
   # Connected LiveView tests cannot be async under the PostgreSQL sandbox.
@@ -32,7 +32,7 @@ defmodule MydiaWeb.MediaLive.Show.TimelineCapTest do
   end
 
   describe "timeline_section/1" do
-    test "renders at most five events when collapsed" do
+    test "collapsed, it shows only the bar" do
       html =
         render_component(&Components.timeline_section/1,
           display: @display,
@@ -40,11 +40,12 @@ defmodule MydiaWeb.MediaLive.Show.TimelineCapTest do
           expanded: false
         )
 
-      assert html =~ "Fixture Event 5"
-      refute html =~ "Fixture Event 6"
+      assert html =~ ~s(id="timeline-toggle")
+      refute html =~ ~s(id="timeline-list")
+      refute html =~ "Fixture Event 9"
     end
 
-    test "renders every event it was given when expanded" do
+    test "expanded, it renders every event in a scrollable list" do
       html =
         render_component(&Components.timeline_section/1,
           display: @display,
@@ -52,42 +53,8 @@ defmodule MydiaWeb.MediaLive.Show.TimelineCapTest do
           expanded: true
         )
 
+      assert html =~ ~s(id="timeline-list")
       assert html =~ "Fixture Event 9"
-    end
-
-    test "the control counts what is hidden, not the total" do
-      # load_timeline_events/2 caps its query at 50, so "Show all" would be a
-      # lie on an item with more history than that.
-      html =
-        render_component(&Components.timeline_section/1,
-          display: @display,
-          timeline_events: fake_events(9),
-          expanded: false
-        )
-
-      assert html =~ "Show 4 more"
-    end
-
-    test "the control reads Show less when expanded" do
-      html =
-        render_component(&Components.timeline_section/1,
-          display: @display,
-          timeline_events: fake_events(9),
-          expanded: true
-        )
-
-      assert html =~ "Show less"
-    end
-
-    test "there is no control at all when nothing is hidden" do
-      html =
-        render_component(&Components.timeline_section/1,
-          display: @display,
-          timeline_events: fake_events(5),
-          expanded: false
-        )
-
-      refute html =~ ~s(id="timeline-toggle")
     end
 
     test "renders nothing for an item with no events" do
@@ -113,7 +80,7 @@ defmodule MydiaWeb.MediaLive.Show.TimelineCapTest do
       :ok
     end
 
-    test "the toggle reveals the rest and collapses again", %{conn: conn} do
+    test "the bar opens and closes the drawer", %{conn: conn} do
       show = seed_show()
 
       # media_item_fixture goes through Media.create_media_item/2, which records
@@ -125,13 +92,13 @@ defmodule MydiaWeb.MediaLive.Show.TimelineCapTest do
       {:ok, view, _html} = live(conn, ~p"/media/#{show.id}")
       render_async(view, 5000)
 
-      assert render(view) =~ "Show 4 more"
+      refute has_element?(view, "#timeline-list")
 
-      expanded = view |> element("#timeline-toggle") |> render_click()
-      assert expanded =~ "Show less"
+      view |> element("#timeline-toggle") |> render_click()
+      assert has_element?(view, "#timeline-list", "Fixture Release 8")
 
-      collapsed = view |> element("#timeline-toggle") |> render_click()
-      assert collapsed =~ "Show 4 more"
+      view |> element("#timeline-toggle") |> render_click()
+      refute has_element?(view, "#timeline-list")
     end
   end
 

@@ -1,6 +1,9 @@
 <Layouts.app {assigns}>
-  <%!-- Page Container --%>
-  <div class="relative mb-4">
+  <%!-- Page Container. From lg the page is exactly one viewport tall
+        (lg:-m-8 cancels main's lg:p-8) and never scrolls itself: the two
+        grid columns scroll independently and the history bar is the last
+        row. Below lg it is an ordinary flowing page. --%>
+  <div class="relative mb-4 lg:-m-8 lg:h-dvh lg:flex lg:flex-col">
     <%!-- Backdrop. Anchored to the viewport, not to this wrapper.
 
           Sized `absolute inset-0` this layer's containing block was the
@@ -25,66 +28,10 @@
         </div>
       </div>
     <% end %>
-    <%!-- @container, not a viewport breakpoint. `xl:` measures the window, but
-          this page never gets the window: `Layouts.app/1`'s sidebar is a hard
-          w-64 that is always open at lg and up. Measured, `xl:` turned the
-          third column on with 225px left for the main content column at a
-          1280px window, narrower than either rail, and the title's action
-          buttons overflowed it by 78px so two of the four landed underneath
-          this very rail.
-
-          `container-type: inline-size` queries this element's CONTENT box,
-          which is exactly the grid's available width, so the sidebar is
-          accounted for by construction rather than by a magic number, and the
-          layout stays correct if the sidebar ever gains a collapsed state.
-          @7xl is the stock 80rem container size: 1280px of grid, which is a
-          roughly 1616px window with the sidebar open. Measured main content
-          column: 597px at the threshold, 897px at 1920.
-
-          The md: and lg: templates below stay viewport queries on purpose.
-          Below lg the sidebar is a closed drawer taking no width, so the
-          window is the right measurement there; only the third-column
-          decision is the one the sidebar's 256px distorts.
-
-          Containment does not trap page content under the sidebar's z-40.
-          Measured with container-type: inline-size on this element, both a
-          plain z-50 element and a daisyUI dropdown-content z-50 still win
-          elementFromPoint over the sidebar, identically to the uncontained
-          control.
-
-          At @7xl the grid is bound to the viewport and each column scrolls on
-          its own (overflow-y-auto, overscroll-contain), instead of the side
-          columns riding the page scroll until they pin. The grid runs to the
-          window's bottom edge: 4rem is the chrome above it (main's lg:p-8 top
-          plus this wrapper's lg:pt-8, measured grid top 64px), and -mb-20
-          cancels the 5rem below it (this wrapper's pb-8, the outer mb-4 and
-          main's lg:p-8 bottom, 32 + 16 + 32), so the page itself has nothing
-          left to scroll. Neither of those can be dropped from here instead:
-          this element cannot query its own size, and the outer div and <main>
-          have no container above them. A changelog banner above adds its own
-          height, which the page then scrolls by.
-
-          Before #1309 the grid stopped at that 5rem instead, so every column's
-          scrollport ended about 80px above the window and content scrolled
-          into an empty band. The breathing room now lives inside each column
-          as pb-8, below its last element. The columns also carry px-2 and a
-          stable scrollbar gutter: a scroll container clips its children's
-          rings and shadows at its edge (the current card in the franchise
-          strip lost the left side of its ring-2), and an overlay scrollbar
-          takes no layout width, so it painted over buttons at the right edge.
-          Below @7xl nothing changes: the hero pins from md and History is a
-          full-width row. --%>
-    <div class="@container relative pt-5 sm:pt-4 md:pt-10 lg:pt-8 pb-8">
+    <div class="relative pt-5 sm:pt-4 md:pt-10 pb-24 lg:p-0 lg:flex-1 lg:min-h-0">
       <div
         id="page-grid"
-        class={[
-          "grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-[16rem_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)]",
-          "@7xl:h-[calc(100dvh-4rem)] @7xl:-mb-20 @7xl:grid-rows-[minmax(0,1fr)]",
-          if(@timeline_events == [],
-            do: "@7xl:grid-cols-[20rem_minmax(0,1fr)]",
-            else: "@7xl:grid-cols-[20rem_minmax(0,1fr)_20rem]"
-          )
-        ]}
+        class="grid gap-4 md:gap-6 grid-cols-1 md:grid-cols-[16rem_minmax(0,1fr)] lg:grid-cols-[20rem_minmax(0,1fr)] lg:h-full lg:grid-rows-[minmax(0,1fr)]"
       >
         <%!-- Left Column: Hero Section (Poster & Quick Actions) --%>
         <Components.hero_section
@@ -101,14 +48,12 @@
           target_library_candidates={@target_library_candidates}
           can_update_media={@can_update_media}
         />
-        <%!-- Right Column: Main Content. overflow-x-hidden at @7xl: a scroll
-              container clips every side anyway, and without it a hidden
-              tooltip at the right edge drew a permanent horizontal scrollbar.
-              Menus that can reach the column's edge use a top-layer popover
-              (see file_actions/1). --%>
+        <%!-- Right Column: Main Content. Scrolls on its own from lg; its scroll
+              box runs to the window's top and right edges so the scrollbar
+              sits where a browser scrollbar would. --%>
         <div
           id="main-column"
-          class="min-w-0 @7xl:overflow-y-auto @7xl:overflow-x-hidden @7xl:overscroll-contain @7xl:px-2 @7xl:pb-8 @7xl:[scrollbar-gutter:stable]"
+          class="min-w-0 lg:overflow-y-auto lg:overflow-x-hidden lg:overscroll-contain lg:pt-8 lg:pl-2 lg:pr-6 lg:pb-8"
         >
           <%!-- Title and Basic Info --%>
           <div class="mb-4 md:mb-6">
@@ -411,47 +356,16 @@
             can_add={@can_create_media}
           />
         </div>
-        <%!-- History. A sibling of the main column rather than part of it: past
-              the container-query threshold it is the third grid column, and
-              below it md:col-span-2 drops it to a full-width row under both
-              other columns. One DOM node serves both layouts, so there is no
-              hidden/@7xl:block duplicate.
-
-              Not sticky. It used to be a sticky max-h-[calc(100vh-2rem)]
-              overflow-y-auto box next to a sticky poster column and the page
-              scroll, and its sticky never pinned: measured top offsets were 64
-              at rest, 0 mid-scroll and -48 at the page bottom. At @7xl it now
-              scrolls inside its own column like the other two (see the grid
-              above), so nothing rides the page scroll and an expanded rail's
-              bottom stays reachable. The five-event collapsed cap stays: it
-              keeps the rail short enough to read at a glance. Below @7xl it is
-              an ordinary full-width row, collapsed or expanded.
-
-              The :if here is load-bearing alongside the grid template's own
-              @timeline_events == [] conditional above, and neither one makes
-              the other redundant: this aside carries @7xl:col-start-3 and
-              @7xl:row-start-1 unconditionally, so even when the grid template
-              picks the two-track layout, a rendered-but-empty aside would
-              still force Grid to open an implicit third column (and, below
-              the threshold, an implicit row) to satisfy that placement, and
-              gap-4/gap-6 still applies to a track that exists but is empty.
-              The template conditional stops the 20rem column from being
-              reserved; this :if stops the aside from existing in the grid at
-              all when there is nothing to place, which is what actually
-              removes the gap. --%>
-        <aside
-          :if={@timeline_events != []}
-          id="history-rail"
-          class="md:col-span-2 @7xl:col-span-1 @7xl:col-start-3 @7xl:row-start-1 @7xl:overflow-y-auto @7xl:overscroll-contain @7xl:px-2 @7xl:pb-8 @7xl:[scrollbar-gutter:stable]"
-        >
-          <Components.timeline_section
-            timeline_events={@timeline_events}
-            expanded={@timeline_expanded}
-            display={@time_display}
-          />
-        </aside>
       </div>
     </div>
+
+    <%!-- History: the page's bottom row from lg, fixed above the dock below
+          it. Expands upwards. See Components.timeline_section/1. --%>
+    <Components.timeline_section
+      timeline_events={@timeline_events}
+      expanded={@timeline_expanded}
+      display={@time_display}
+    />
   </div>
 
   <%!-- Modals --%>

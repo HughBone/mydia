@@ -10836,7 +10836,7 @@ msgstr ""
 msgid "Could not save account links for %{name}: %{reason}. The mapping was left unchanged."
 msgstr ""
 
-#: lib/mydia_web/live/user_auth.ex:301
+#: lib/mydia_web/live/user_auth.ex:318
 #, elixir-autogen, elixir-format
 msgid "Could not save your theme"
 msgstr ""

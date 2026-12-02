@@ -392,7 +392,7 @@ defmodule MydiaWeb.Components.MediaRailComponentTest do
       assert count == "2"
     end
 
-    # Every rail strip carries an id now, because the RailWheel hook needs one.
+    # Every rail strip carries an id now, so tests can target it.
     test "a non-collapsible rail renders no toggle but still ids its strip" do
       html =
         render_component(&DiscoverComponents.media_rail/1,

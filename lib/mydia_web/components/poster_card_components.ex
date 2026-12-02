@@ -82,11 +82,10 @@ defmodule MydiaWeb.PosterCardComponents do
   heading, and the bottom keeps exactly the 8px the old `pb-2` reserved for
   the scrollbar. `scroll-px-3` keeps a snapped card clear of the side padding.
 
-  It also mounts the `RailWheel` hook (`assets/js/hooks/rail_wheel.mjs`), so a
-  plain vertical mouse wheel scrolls the rail sideways. The hook hands the
-  wheel back to the page while a page scroll is passing over the rail and at
-  either end, so scrolling down a page of rails never stalls on one. LiveView
-  only mounts a hook on an element with an id, hence the required `id`.
+  A vertical wheel or touchpad swipe always scrolls the page, never the rail:
+  the rails span the page, and a remote desktop delivers touchpad swipes as
+  wheel clicks that no script can tell apart from a mouse. Shift+wheel, a tilt
+  wheel or a sideways swipe scroll the rail natively.
 
   `data-scroll-rail` tells the mobile layout sweep
   (`test/mydia_web/features/mobile_layout_sweep_test.exs`) that this element
@@ -108,7 +107,6 @@ defmodule MydiaWeb.PosterCardComponents do
     ~H"""
     <div
       id={@id}
-      phx-hook="RailWheel"
       data-scroll-rail
       class={[
         "flex gap-3 overflow-x-auto snap-x scroll-smooth scroll-px-3 p-3 -mx-3 -mt-3 -mb-1",

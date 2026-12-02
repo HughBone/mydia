@@ -43,9 +43,8 @@ defmodule MydiaWeb.PosterRailTest do
     assert html =~ "card"
   end
 
-  # #1085: a plain mouse wheel scrolls the rail. LiveView only mounts a hook on
-  # an element with an id, which is why id is required.
-  test "mounts the RailWheel hook on the scroller" do
+  # A vertical wheel must scroll the page, not the rail.
+  test "does not hijack the vertical wheel" do
     assigns = %{}
 
     html =
@@ -54,7 +53,7 @@ defmodule MydiaWeb.PosterRailTest do
       """)
 
     [scroller] = html |> LazyHTML.from_fragment() |> LazyHTML.query("#rail") |> Enum.to_list()
-    assert LazyHTML.attribute(scroller, "phx-hook") == ["RailWheel"]
+    assert LazyHTML.attribute(scroller, "phx-hook") == []
   end
 
   test "appends caller classes and passes global attributes through" do

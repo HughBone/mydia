@@ -4,8 +4,8 @@
 
 Mydia has no hosted CI: everything runs locally. `./dev mix precommit` is the
 gate to run before committing. It runs `compile`, `deps.unlock --unused`,
-`format --check-formatted`, `credo --strict`, `gettext.extract
---check-up-to-date`, `mydia.ratchet` and `test --warnings-as-errors`. The
+`format --check-formatted`, `credo --strict`, `mydia.ratchet` and
+`test --warnings-as-errors`. The
 git pre-commit hook (`.githooks/pre-commit`, enabled by `scripts/setup-dev.sh`)
 adds `mix format`, `cargo fmt`/`clippy` for the Rust crates, and a
 few file guards.
@@ -74,19 +74,11 @@ lower number becomes the new baseline. Findings are matched by check and functio
 moving an unchanged function into a new module is free. Splitting a large file is
 exactly what the gate wants.
 
-**Untranslated text.** Not a ratchet: `test/mydia_web/untranslated_text_test.exs`
-fails on any literal English text in a template under `lib/mydia_web/` (text nodes
-and `placeholder`, `title`, `alt`, `aria-label`, `label` and `prompt` values) and on
-`put_flash` with a literal string. Wrap new text in `gettext/1` (see
-`lib/mydia_web/gettext/README.md`). Print a file's count with
-`./dev mix run -e 'IO.puts Mydia.Ratchet.TemplateText.count_file("path")'`.
+### Interface language
 
-### Translations
-
-Interface translations are written on Weblate, not in pull requests: see
-[`TRANSLATING.md`](TRANSLATING.md) for translators and
-[`lib/mydia_web/gettext/README.md`](lib/mydia_web/gettext/README.md) for how to
-write translatable UI code.
+The interface is English only, with no translations. Existing `gettext(...)`
+calls return their English text; see
+[`lib/mydia_web/gettext/README.md`](lib/mydia_web/gettext/README.md).
 
 ### Dialyzer
 

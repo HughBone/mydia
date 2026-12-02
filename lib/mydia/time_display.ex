@@ -5,8 +5,7 @@ defmodule Mydia.TimeDisplay do
   The zone is the user's `time_zone` preference when it is set and still known
   to tzdata, otherwise the instance zone from the `TZ` env var, otherwise UTC.
   The clock is the user's `clock_format` preference; `"auto"` gives a 12-hour
-  clock when the resolved interface locale is English and a 24-hour clock
-  otherwise.
+  clock, the convention for the English UI.
   """
 
   require Logger
@@ -65,27 +64,25 @@ defmodule Mydia.TimeDisplay do
     end
   end
 
-  @doc "Resolves the display settings for a user (nil when signed out) in `locale`."
-  @spec for_user(UserPreference.t() | nil, String.t()) :: t()
-  def for_user(pref, locale), do: resolve(pref, instance_time_zone(), locale)
+  @doc "Resolves the display settings for a user (nil when signed out)."
+  @spec for_user(UserPreference.t() | nil) :: t()
+  def for_user(pref), do: resolve(pref, instance_time_zone())
 
-  @doc "Pure form of `for_user/2`, with the instance zone passed in."
-  @spec resolve(UserPreference.t() | nil, String.t(), String.t()) :: t()
-  def resolve(%UserPreference{} = pref, instance_zone, locale) do
+  @doc "Pure form of `for_user/1`, with the instance zone passed in."
+  @spec resolve(UserPreference.t() | nil, String.t()) :: t()
+  def resolve(%UserPreference{} = pref, instance_zone) do
     zone =
       case parse_time_zone(UserPreference.time_zone(pref)) do
         {:ok, zone} -> zone
         :error -> instance_zone
       end
 
-    %__MODULE__{time_zone: zone, clock: clock(UserPreference.clock_format(pref), locale)}
+    %__MODULE__{time_zone: zone, clock: clock(UserPreference.clock_format(pref))}
   end
 
-  def resolve(nil, instance_zone, locale),
-    do: %__MODULE__{time_zone: instance_zone, clock: clock("auto", locale)}
+  def resolve(nil, instance_zone),
+    do: %__MODULE__{time_zone: instance_zone, clock: clock("auto")}
 
-  defp clock("12", _locale), do: :h12
-  defp clock("24", _locale), do: :h24
-  defp clock(_auto, "en"), do: :h12
-  defp clock(_auto, _locale), do: :h24
+  defp clock("24"), do: :h24
+  defp clock(_twelve_or_auto), do: :h12
 end

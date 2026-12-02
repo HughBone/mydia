@@ -263,10 +263,6 @@ defmodule Mydia.MixProject do
       # Every fetch re-applies the local dependency patches; see patch_deps/1.
       "deps.get": ["deps.get", "deps.patch"],
       "deps.patch": &patch_deps/1,
-      # Upstream gettext.extract force-recompiles the whole project, mostly the
-      # Gettext backend (over a minute). mydia.gettext.extract writes the same
-      # POT files without that; see its moduledoc.
-      "gettext.extract": "mydia.gettext.extract",
       setup: ["deps.get", "ecto.setup", "assets.setup", "assets.build"],
       "ecto.setup": ["ecto.create", "ecto.migrate", "run priv/repo/seeds.exs"],
       "ecto.reset": ["ecto.drop", "ecto.setup"],
@@ -289,7 +285,6 @@ defmodule Mydia.MixProject do
         "deps.unlock --unused",
         "format --check-formatted",
         "credo --strict",
-        "gettext.extract --check-up-to-date",
         "mydia.ratchet",
         "test --warnings-as-errors"
       ]

@@ -397,13 +397,9 @@ defmodule MydiaWeb.AdminDownloadClientsLive.Index do
   end
 
   defp get_client_health_status(clients) do
-    locale = Gettext.get_locale(MydiaWeb.Gettext)
-
     clients
     |> Task.async_stream(
       fn client ->
-        Gettext.put_locale(MydiaWeb.Gettext, locale)
-
         case ClientHealth.check_health(client.id) do
           {:ok, health} ->
             {client.id, health}

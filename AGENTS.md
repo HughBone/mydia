@@ -33,8 +33,11 @@ remote access (P2P), the GraphQL API, the Cardigann indexer engine, the torrent
 client's VPN (gluetun) support, S3/RustFS storage backends, the WebAssembly
 plugin system (`plugins/`, `plugins-extra/`, the plugin SDK, Wasmex, plugin
 pages, home-screen shelves, the Integrations page and the Plex media server
-support that ran as a plugin), the devenv/direnv dev shell, the
-`metadata-relay/` service source, all Kubernetes deployment config
+support that ran as a plugin), the devenv/direnv dev shell, interface
+translations (the non-English `.po` catalogs, `.pot` extraction, Weblate,
+`TRANSLATING.md`, and the interface-language pickers and locale detection; the
+UI is English only), the `metadata-relay/` service source, all Kubernetes
+deployment config
 (`infra/`), and all CI (GitHub Actions workflows and the Nix CI checks).
 Everything is built, checked and tested locally: `./dev mix precommit` is
 the gate.
@@ -344,7 +347,7 @@ Read the relevant one before working in that area:
 | `priv/repo/README.md`                                           | SQLite vs PostgreSQL portability and Ecto gotchas                      |
 | `test/README.md`                                                | running the suite, and the traps where passing is the bug              |
 | `lib/mydia_web/components/README.md`                            | daisyUI, core components, CSS                                          |
-| `lib/mydia_web/gettext/README.md`                               | translating the web UI: conventions, locale resolution, catalog checks |
+| `lib/mydia_web/gettext/README.md`                               | the English-only UI and the leftover `gettext` calls                   |
 | `lib/mydia/metadata/README.md`                                  | what TVDB and TMDB actually send                                       |
 | `lib/mydia/streaming/README.md`                                 | where codec data lives in file metadata                                |
 | `lib/mydia/storage/README.md`                                   | the storage seam, its failure kinds and writes                         |

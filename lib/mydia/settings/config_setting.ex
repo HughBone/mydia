@@ -70,14 +70,14 @@ defmodule Mydia.Settings.ConfigSetting do
     :auth,
     :media,
     :metadata,
-    :ui,
     :downloads,
     :notifications,
     :general,
     :proxy,
     # Retired categories, from removed features (FlareSolverr, the player and
-    # the built-in torrent client, crash reporting, feedback). Kept so existing
-    # rows still load.
+    # the built-in torrent client, crash reporting, feedback, the interface
+    # language setting). Kept so existing rows still load.
+    :ui,
     :crash_reporting,
     :feedback,
     :built_in_torrent,

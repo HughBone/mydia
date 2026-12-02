@@ -220,7 +220,6 @@ defmodule Mydia.Config.Loader do
       auth: load_auth_env(),
       media: load_media_env(),
       metadata: Mydia.Config.Env.MetadataEnv.load(),
-      ui: Mydia.Config.Env.UiEnv.load(),
       downloads: load_downloads_env(),
       logging: load_logging_env(),
       oban: load_oban_env(),

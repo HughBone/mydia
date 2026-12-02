@@ -49,7 +49,6 @@ defmodule Mydia.Config.Schema do
           auth: __MODULE__.Auth.t() | nil,
           media: __MODULE__.Media.t() | nil,
           metadata: __MODULE__.Metadata.t() | nil,
-          ui: __MODULE__.Ui.t() | nil,
           downloads: __MODULE__.Downloads.t() | nil,
           logging: __MODULE__.Logging.t() | nil,
           oban: __MODULE__.Oban.t() | nil,
@@ -165,7 +164,6 @@ defmodule Mydia.Config.Schema do
     embeds_one :oban, Mydia.Config.Schema.Oban, on_replace: :update
 
     embeds_one :proxy, Mydia.Config.Schema.Proxy, on_replace: :update
-    embeds_one :ui, Mydia.Config.Schema.Ui, on_replace: :update
 
     embeds_many :download_clients, DownloadClient, on_replace: :delete, primary_key: false do
       @type t :: %__MODULE__{}
@@ -280,7 +278,6 @@ defmodule Mydia.Config.Schema do
     |> cast_embed(:auth, with: &auth_changeset/2)
     |> cast_embed(:media, with: &media_changeset/2)
     |> cast_embed(:metadata)
-    |> cast_embed(:ui)
     |> cast_embed(:downloads, with: &downloads_changeset/2)
     |> cast_embed(:logging)
     |> cast_embed(:oban)
@@ -653,7 +650,6 @@ defmodule Mydia.Config.Schema do
       auth: %__MODULE__.Auth{},
       media: %__MODULE__.Media{},
       metadata: %__MODULE__.Metadata{},
-      ui: %__MODULE__.Ui{},
       downloads: %__MODULE__.Downloads{},
       logging: %__MODULE__.Logging{},
       oban: %__MODULE__.Oban{},

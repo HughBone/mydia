@@ -19,8 +19,7 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageSettings do
   @env_vars %{
     "downloads.audio_language" => "DOWNLOAD_AUDIO_LANGUAGE",
     "downloads.subtitle_language" => "DOWNLOAD_SUBTITLE_LANGUAGE",
-    "metadata.language" => "METADATA_LANGUAGE",
-    "ui.default_locale" => "DEFAULT_UI_LANGUAGE"
+    "metadata.language" => "METADATA_LANGUAGE"
   }
 
   # The name downloads.subtitle_language shipped under while it lived in the
@@ -47,16 +46,12 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageSettings do
     %{
       "downloads.audio_language" => config.downloads.audio_language,
       "downloads.subtitle_language" => config.downloads.subtitle_language || [],
-      "metadata.language" => config.metadata.language,
-      "ui.default_locale" => ui_default_locale(config)
+      "metadata.language" => config.metadata.language
     }
     |> Map.new(fn {key, value} ->
       {key, %{value: value, source: source_for(key, db_settings)}}
     end)
   end
-
-  defp ui_default_locale(%{ui: %{default_locale: code}}) when is_binary(code), do: code
-  defp ui_default_locale(_config), do: "en"
 
   # The layer a key's value comes from, for its badge and its edit lock. A key
   # whose variable was renamed counts as environment-controlled under either
@@ -126,7 +121,7 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageSettings do
   end
 
   # The field(s) a form change actually names. `_target`, when the browser
-  # supplies it, is the changed field's name path (e.g. `["ui_language"]`); its
+  # supplies it, is the changed field's name path (e.g. `["metadata_language"]`); its
   # first segment is the field this change is about, and every other field in
   # `params` is that same form's current (possibly uncommitted) state, not
   # this change. Without `_target`, every present field is used, matching the
@@ -180,12 +175,6 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageSettings do
     if String.length(tag) in 2..16 and Regex.match?(@language_tag, tag),
       do: [{"metadata.language", tag}],
       else: [{"metadata.language", :invalid}]
-  end
-
-  defp parse({"ui_language", code}, _params) when is_binary(code) do
-    if Mydia.Locale.available?(code),
-      do: [{"ui.default_locale", code}],
-      else: [{"ui.default_locale", :invalid}]
   end
 
   # Acquisition subtitles: the chips and picker that seed subtitle search.

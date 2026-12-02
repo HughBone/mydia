@@ -212,7 +212,6 @@ run_step "Compile"      "mix compile --warnings-as-errors"
 run_step "Unused deps"  "mix deps.unlock --unused"
 run_step "Format"       "mix format --check-formatted"
 run_step "Credo"        "mix credo --strict"
-run_step "Gettext"      "mix gettext.extract --check-up-to-date"
 run_step "Ratchet"      "mix mydia.ratchet"
 run_step "Tests"        "./scripts/test-partitioned.sh --warnings-as-errors --color"
 

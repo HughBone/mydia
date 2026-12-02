@@ -228,7 +228,7 @@ defmodule MydiaWeb.AdminIndexersLive.SearchStatsTest do
                MydiaWeb.DateTimeFormat.format(
                  until,
                  :time,
-                 Mydia.TimeDisplay.resolve(nil, Mydia.TimeDisplay.instance_time_zone(), "en")
+                 Mydia.TimeDisplay.resolve(nil, Mydia.TimeDisplay.instance_time_zone())
                )
            )
 
@@ -249,7 +249,7 @@ defmodule MydiaWeb.AdminIndexersLive.SearchStatsTest do
 
   test "a cooldown deadline already past renders no badge" do
     past = DateTime.add(DateTime.utc_now(), -60, :second)
-    display = Mydia.TimeDisplay.resolve(nil, "Etc/UTC", "en")
+    display = Mydia.TimeDisplay.resolve(nil, "Etc/UTC")
 
     html =
       render_component(&MydiaWeb.AdminIndexersLive.SearchStatsComponents.cooldown_badge/1,

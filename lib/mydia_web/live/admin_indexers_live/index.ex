@@ -407,13 +407,9 @@ defmodule MydiaWeb.AdminIndexersLive.Index do
   end
 
   defp get_indexer_health_status(indexers) do
-    locale = Gettext.get_locale(MydiaWeb.Gettext)
-
     indexers
     |> Task.async_stream(
       fn indexer ->
-        Gettext.put_locale(MydiaWeb.Gettext, locale)
-
         case IndexerHealth.check_health(indexer.id) do
           {:ok, health} ->
             {indexer.id, health}

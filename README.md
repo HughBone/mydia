@@ -39,8 +39,8 @@ while remaining settings stay editable in the browser.
 - **Import lists.** Syncs TMDB watchlists, popular and trending lists
   (experimental).
 - **Database.** Uses SQLite by default, with optional PostgreSQL support.
-- **Themes and localization.** Includes 14 light and dark themes and
-  community-maintained translations.
+- **Themes.** Includes 14 light and dark themes. The interface is in
+  English.
 
 ## Development
 
@@ -92,9 +92,7 @@ account.
 Metadata comes from TMDB and TVDB through the hosted metadata relay
 (`relay.mydia.dev`); no API keys are needed.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for the quality gates and
-[TRANSLATING.md](TRANSLATING.md) for translation terminology and formatting
-conventions.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for the quality gates.
 
 ## Running in production
 

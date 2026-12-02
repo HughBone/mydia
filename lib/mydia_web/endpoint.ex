@@ -56,7 +56,8 @@ defmodule MydiaWeb.Endpoint do
     at: "/",
     from: :mydia,
     gzip: not code_reloading?,
-    only: MydiaWeb.static_paths()
+    only: MydiaWeb.static_paths(),
+    only_matching: ~w(favicon manifest)
 
   # Serve generated media content (thumbnails, sprites, previews)
   # Files are stored in a configurable directory with content-addressable naming

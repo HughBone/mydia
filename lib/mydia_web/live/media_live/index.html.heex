@@ -1048,34 +1048,20 @@
     </.modal>
 
     <%!-- Bulk Auto Search Confirmation Modal --%>
-    <.modal
+    <MydiaWeb.AutoSearchComponents.auto_search_warning_modal
       id="auto-search-confirm-modal"
       show={@show_auto_search_confirm_modal}
       on_cancel="cancel_batch_auto_search"
+      on_confirm="confirm_batch_auto_search"
+      confirm_id="confirm-batch-auto-search-btn"
     >
-      <:title>{gettext("Search for many items?")}</:title>
-
-      <p>
+      <p :if={MapSet.size(@selected_ids) > @auto_search_confirm_threshold}>
         {ngettext(
           "This will queue searches for %{count} selected item. Searches run two at a time, so a batch this size can take hours of indexer requests to work through.",
           "This will queue searches for %{count} selected items. Searches run two at a time, so a batch this size can take hours of indexer requests to work through.",
           MapSet.size(@selected_ids)
         )}
       </p>
-
-      <:actions>
-        <button type="button" class="btn btn-ghost" phx-click="cancel_batch_auto_search">
-          {gettext("Cancel")}
-        </button>
-        <button
-          type="button"
-          id="confirm-batch-auto-search-btn"
-          class="btn btn-primary"
-          phx-click="confirm_batch_auto_search"
-        >
-          <.icon name="hero-magnifying-glass" class="w-4 h-4" /> {gettext("Queue searches")}
-        </button>
-      </:actions>
-    </.modal>
+    </MydiaWeb.AutoSearchComponents.auto_search_warning_modal>
   </div>
 </Layouts.app>

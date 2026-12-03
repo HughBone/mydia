@@ -75,6 +75,7 @@ defmodule MydiaWeb.MediaLive.Index do
      |> assign(:delete_files, false)
      |> assign(:show_batch_edit_modal, false)
      |> assign(:show_auto_search_confirm_modal, false)
+     |> assign(:auto_search_confirm_threshold, @auto_search_confirm_threshold)
      |> assign(:quality_profiles, [])
      |> assign(:batch_edit_form, to_form(%{}, as: :batch_edit))
      |> assign(:scanning, false)
@@ -345,11 +346,9 @@ defmodule MydiaWeb.MediaLive.Index do
 
   def handle_event("batch_auto_search", _params, socket) do
     with :ok <- Authorization.authorize_manage_downloads(socket) do
-      if MapSet.size(socket.assigns.selected_ids) > @auto_search_confirm_threshold do
-        {:noreply, assign(socket, :show_auto_search_confirm_modal, true)}
-      else
-        {:noreply, run_batch_auto_search(socket)}
-      end
+      # Always confirm: auto search is experimental. Past the threshold the
+      # dialog also warns how long a batch that size takes.
+      {:noreply, assign(socket, :show_auto_search_confirm_modal, true)}
     else
       {:unauthorized, socket} -> {:noreply, socket}
     end

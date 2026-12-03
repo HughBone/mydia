@@ -139,6 +139,32 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
     end
   end
 
+  # Every "Auto" button routes through the experimental-warning dialog: the
+  # click only remembers which search to run, and "Okay" runs it.
+  @auto_search_actions ~w(auto_search_download auto_search_season auto_search_episode)
+
+  def request_auto_search(%{"action" => action} = params, socket)
+      when action in @auto_search_actions do
+    {:noreply, assign(socket, :pending_auto_search, {action, Map.delete(params, "action")})}
+  end
+
+  def request_auto_search(_params, socket), do: {:noreply, socket}
+
+  def confirm_auto_search(_params, socket) do
+    pending = socket.assigns.pending_auto_search
+    socket = assign(socket, :pending_auto_search, nil)
+
+    case pending do
+      {"auto_search_download", params} -> auto_search_download(params, socket)
+      {"auto_search_season", params} -> auto_search_season(params, socket)
+      {"auto_search_episode", params} -> auto_search_episode(params, socket)
+      nil -> {:noreply, socket}
+    end
+  end
+
+  def cancel_auto_search(_params, socket),
+    do: {:noreply, assign(socket, :pending_auto_search, nil)}
+
   def auto_search_download(_params, socket) do
     with :ok <- Authorization.authorize_manage_downloads(socket) do
       media_item = socket.assigns.media_item

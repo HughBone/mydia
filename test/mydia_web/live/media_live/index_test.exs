@@ -860,6 +860,9 @@ defmodule MydiaWeb.MediaLive.IndexTest do
       render_click(view, "toggle_select", %{"id" => already_have.id})
 
       view |> element("#batch-auto-search-btn") |> render_click()
+      assert has_element?(view, "#auto-search-confirm-modal[open]")
+      assert Mydia.Repo.all(Oban.Job) == []
+      view |> element("#confirm-batch-auto-search-btn") |> render_click()
 
       assert view |> element("#flash-info") |> render() =~
                "Queued 1 search, skipped 1 that does not need one"
@@ -880,6 +883,9 @@ defmodule MydiaWeb.MediaLive.IndexTest do
       render_click(view, "toggle_select", %{"id" => already_have.id})
 
       view |> element("#batch-auto-search-btn") |> render_click()
+      assert has_element?(view, "#auto-search-confirm-modal[open]")
+      assert Mydia.Repo.all(Oban.Job) == []
+      view |> element("#confirm-batch-auto-search-btn") |> render_click()
 
       assert view |> element("#flash-info") |> render() =~ "Nothing to search"
       assert Mydia.Repo.all(Oban.Job) == []

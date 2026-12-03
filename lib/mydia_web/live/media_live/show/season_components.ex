@@ -286,7 +286,8 @@ defmodule MydiaWeb.MediaLive.Show.SeasonComponents do
                   <button
                     id={"episode-#{episode.id}-auto-search"}
                     type="button"
-                    phx-click="auto_search_episode"
+                    phx-click="request_auto_search"
+                    phx-value-action="auto_search_episode"
                     phx-value-episode-id={episode.id}
                     class="join-item btn btn-sm btn-square btn-ghost"
                     disabled={@auto_searching_episode == episode.id}
@@ -562,7 +563,8 @@ defmodule MydiaWeb.MediaLive.Show.SeasonComponents do
         <button
           type="button"
           id={"season-#{@season_number}-auto-search"}
-          phx-click="auto_search_season"
+          phx-click="request_auto_search"
+          phx-value-action="auto_search_season"
           phx-value-season-number={@season_number}
           aria-label={gettext("Auto search season")}
           title={gettext("Auto search season")}

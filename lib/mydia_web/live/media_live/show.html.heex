@@ -459,6 +459,13 @@
   <%= if @show_download_details_modal && @download_details do %>
     <Modals.download_details_modal download_details={@download_details} display={@time_display} />
   <% end %>
+  <MydiaWeb.AutoSearchComponents.auto_search_warning_modal
+    id="auto-search-warning-modal"
+    show={@pending_auto_search != nil}
+    on_cancel="cancel_auto_search"
+    on_confirm="confirm_auto_search"
+    confirm_id="confirm-auto-search-btn"
+  />
   <%= if @show_rename_modal do %>
     <RenameModal.rename_files_modal
       rename_previews={@rename_previews}

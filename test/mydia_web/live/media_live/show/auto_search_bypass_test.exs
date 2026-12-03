@@ -69,11 +69,82 @@ defmodule MydiaWeb.MediaLive.Show.AutoSearchBypassTest do
 
     {:ok, view, _html} = live(conn, ~p"/media/#{movie.id}")
 
-    assert has_element?(view, ~s{button[phx-click="auto_search_download"][disabled]})
+    assert has_element?(view, "#auto-search-button[disabled]")
     assert has_element?(view, "#manual-search-button:not([disabled])")
 
     render_click(view, "auto_search_download", %{})
 
     refute_enqueued(worker: Mydia.Jobs.MovieSearch)
+  end
+
+  describe "experimental warning dialog" do
+    test "the movie Auto button asks first and only searches on Okay", %{conn: conn} do
+      movie = insert(:media_item, %{type: "movie", title: "Glass Harbor", year: 2031})
+      {:ok, view, _html} = live(conn, ~p"/media/#{movie.id}")
+
+      refute has_element?(view, "#auto-search-warning-modal[open]")
+
+      view |> element("#auto-search-button") |> render_click()
+
+      assert has_element?(view, "#auto-search-warning-modal[open]")
+      refute_enqueued(worker: Mydia.Jobs.MovieSearch)
+
+      view |> element("#confirm-auto-search-btn") |> render_click()
+
+      refute has_element?(view, "#auto-search-warning-modal[open]")
+
+      assert_enqueued(
+        worker: Mydia.Jobs.MovieSearch,
+        args: %{"mode" => "specific", "media_item_id" => movie.id}
+      )
+    end
+
+    test "Cancel closes the dialog and queues nothing", %{conn: conn} do
+      movie = insert(:media_item, %{type: "movie", title: "Glass Harbor", year: 2031})
+      {:ok, view, _html} = live(conn, ~p"/media/#{movie.id}")
+
+      view |> element("#auto-search-button") |> render_click()
+      view |> element("#auto-search-warning-modal-cancel") |> render_click()
+
+      refute has_element?(view, "#auto-search-warning-modal[open]")
+      refute_enqueued(worker: Mydia.Jobs.MovieSearch)
+    end
+
+    test "season and episode Auto buttons run their own search on Okay", %{conn: conn} do
+      show = insert(:tv_show, %{title: "Lantern Vale"})
+
+      episode =
+        episode_fixture(%{
+          media_item_id: show.id,
+          season_number: 1,
+          episode_number: 1,
+          air_date: ~D[2031-01-01]
+        })
+
+      {:ok, view, _html} = live(conn, ~p"/media/#{show.id}")
+
+      view |> element("#season-1-auto-search") |> render_click()
+      assert has_element?(view, "#auto-search-warning-modal[open]")
+      refute_enqueued(worker: Mydia.Jobs.TVShowSearch)
+      view |> element("#confirm-auto-search-btn") |> render_click()
+
+      assert_enqueued(
+        worker: Mydia.Jobs.TVShowSearch,
+        args: %{"mode" => "season", "media_item_id" => show.id, "season_number" => 1}
+      )
+
+      render_click(view, "request_auto_search", %{
+        "action" => "auto_search_episode",
+        "episode-id" => episode.id
+      })
+
+      assert has_element?(view, "#auto-search-warning-modal[open]")
+      view |> element("#confirm-auto-search-btn") |> render_click()
+
+      assert_enqueued(
+        worker: Mydia.Jobs.TVShowSearch,
+        args: %{"mode" => "specific", "episode_id" => episode.id}
+      )
+    end
   end
 end

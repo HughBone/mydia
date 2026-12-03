@@ -56,7 +56,9 @@ defmodule MydiaWeb.MediaLive.Show.Components do
           <div class="grid grid-cols-2 gap-2">
             <button
               type="button"
-              phx-click="auto_search_download"
+              id="auto-search-button"
+              phx-click="request_auto_search"
+              phx-value-action="auto_search_download"
               class="btn btn-primary"
               disabled={@auto_searching || !can_auto_search?(@media_item)}
               title={

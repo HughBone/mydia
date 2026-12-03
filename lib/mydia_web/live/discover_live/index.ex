@@ -13,6 +13,7 @@ defmodule MydiaWeb.DiscoverLive.Index do
   alias Mydia.Media.AddDefaults
   alias Mydia.Media.Recommendations
   alias Mydia.Metadata
+  alias Mydia.Metadata.Anime
   alias Mydia.Metadata.Countries
   alias Mydia.Metadata.RegionalSources
   alias Mydia.Metadata.Ref
@@ -32,7 +33,7 @@ defmodule MydiaWeb.DiscoverLive.Index do
   import MydiaWeb.GridDensityComponents
 
   import MydiaWeb.DiscoverLive.Messages,
-    only: [movie_categories: 0, tv_categories: 0, sort_options: 1, request_error_message: 1]
+    only: [categories: 1, sort_options: 1, request_error_message: 1]
 
   # The provider returns fixed-size pages of this many results. Removing owned
   # titles from one leaves a short grid, or an empty one, which looks like the
@@ -91,8 +92,9 @@ defmodule MydiaWeb.DiscoverLive.Index do
 
   def handle_params(params, _url, socket) do
     if connected?(socket) do
-      media_type = parse_media_type(params["type"])
-      category = parse_category(params["category"], media_type)
+      browse_type = parse_browse_type(params["type"])
+      media_type = media_type_for(browse_type)
+      category = parse_category(params["category"], browse_type)
       search_query = params["q"] || ""
       search_mode = search_query != ""
 
@@ -126,14 +128,12 @@ defmodule MydiaWeb.DiscoverLive.Index do
           true -> category
         end
 
-      categories =
-        if media_type == :tv_show, do: tv_categories(), else: movie_categories()
-
       socket =
         socket
+        |> assign(:browse_type, browse_type)
         |> assign(:media_type, media_type)
         |> assign(:category, effective_category)
-        |> assign(:categories, categories)
+        |> assign(:categories, categories(browse_type))
         |> assign(:search_query, search_query)
         |> assign(:search_mode, search_mode)
         |> assign(:selected_genres, selected_genres)
@@ -217,9 +217,10 @@ defmodule MydiaWeb.DiscoverLive.Index do
       # Pre-assign defaults for initial (disconnected) render
       {:noreply,
        socket
+       |> assign(:browse_type, :movie)
        |> assign(:media_type, :movie)
        |> assign(:category, :trending)
-       |> assign(:categories, movie_categories())
+       |> assign(:categories, categories(:movie))
        |> assign(:search_query, "")
        |> assign(:search_mode, false)
        |> assign(:selected_genres, [])
@@ -250,8 +251,8 @@ defmodule MydiaWeb.DiscoverLive.Index do
     params =
       cond do
         socket.assigns.media_type == :person -> People.params(query)
-        query == "" -> %{"type" => to_string(socket.assigns.media_type)}
-        true -> %{"type" => to_string(socket.assigns.media_type), "q" => query}
+        query == "" -> %{"type" => type_param(socket.assigns)}
+        true -> %{"type" => type_param(socket.assigns), "q" => query}
       end
 
     {:noreply, push_patch(socket, to: ~p"/discover?#{params}")}
@@ -260,7 +261,7 @@ defmodule MydiaWeb.DiscoverLive.Index do
   def handle_event("retry_people_search", _params, socket), do: {:noreply, People.retry(socket)}
 
   def handle_event("clear_search", _, socket) do
-    params = %{"type" => to_string(socket.assigns.media_type)}
+    params = %{"type" => type_param(socket.assigns)}
     {:noreply, push_patch(socket, to: ~p"/discover?#{params}")}
   end
 
@@ -341,7 +342,7 @@ defmodule MydiaWeb.DiscoverLive.Index do
              country,
              services_to_save(socket, settings, country, params)
            ) do
-      params = %{"type" => to_string(socket.assigns.media_type), "category" => "home"}
+      params = %{"type" => type_param(socket.assigns), "category" => "home"}
 
       {:noreply,
        socket
@@ -370,7 +371,7 @@ defmodule MydiaWeb.DiscoverLive.Index do
           |> assign_regional_sources()
 
         if socket.assigns.category == :home do
-          params = %{"type" => to_string(socket.assigns.media_type)}
+          params = %{"type" => type_param(socket.assigns)}
           {:noreply, push_patch(socket, to: ~p"/discover?#{params}")}
         else
           {:noreply, socket}
@@ -387,13 +388,13 @@ defmodule MydiaWeb.DiscoverLive.Index do
       case socket.assigns do
         %{category: :home, source: source} when not is_nil(source) ->
           %{
-            "type" => to_string(socket.assigns.media_type),
+            "type" => type_param(socket.assigns),
             "category" => "home",
             "source" => RegionalSources.to_param(source)
           }
 
         _ ->
-          %{"type" => to_string(socket.assigns.media_type)}
+          %{"type" => type_param(socket.assigns)}
       end
 
     {:noreply, push_patch(socket, to: ~p"/discover?#{params}")}
@@ -559,7 +560,7 @@ defmodule MydiaWeb.DiscoverLive.Index do
             config = Metadata.default_relay_config()
             Metadata.search_cached(config, search_query, media_type: media_type, page: page)
 
-          category in [:discover, :home] ->
+          category in [:discover, :home] or anime?(socket.assigns) ->
             discover_opts = build_discover_opts(socket.assigns)
             Metadata.discover(media_type, discover_opts)
 
@@ -598,7 +599,7 @@ defmodule MydiaWeb.DiscoverLive.Index do
           config = Metadata.default_relay_config()
           Metadata.search_cached(config, search_query, media_type: media_type, page: page)
 
-        category in [:discover, :home] ->
+        category in [:discover, :home] or anime?(socket.assigns) ->
           discover_opts = build_discover_opts(socket.assigns) |> Keyword.put(:page, page)
           Metadata.discover(media_type, discover_opts)
 
@@ -1162,6 +1163,15 @@ defmodule MydiaWeb.DiscoverLive.Index do
     hints = RemoteFilter.discover_params(assigns.current_scope, assigns.media_type)
     {required, hints} = Keyword.pop(hints, :required_genres, [])
     {hint_language, hints} = Keyword.pop(hints, :original_language)
+    anime? = anime?(assigns)
+
+    # Anime pins every query, the Custom tab's included, to the anime genre
+    # and language. A restricted account's hint language still wins, so a
+    # scope that rules anime out gets no results rather than anime.
+    {required, hint_language} =
+      if anime?,
+        do: {[Anime.genre_id() | required], hint_language || Anime.original_language()},
+        else: {required, hint_language}
 
     opts = [page: assigns.page] ++ hints
 
@@ -1182,15 +1192,20 @@ defmodule MydiaWeb.DiscoverLive.Index do
       end
 
     base =
-      if assigns.category == :home and assigns.source do
-        RegionalSources.opts(
-          assigns.source,
-          assigns.media_type,
-          assigns.home_country,
-          Date.utc_today()
-        )
-      else
-        []
+      cond do
+        assigns.category == :home and assigns.source ->
+          RegionalSources.opts(
+            assigns.source,
+            assigns.media_type,
+            assigns.home_country,
+            Date.utc_today()
+          )
+
+        anime? and assigns.category != :discover ->
+          Anime.list_opts(assigns.category, Date.utc_today())
+
+        true ->
+          []
       end
 
     opts =
@@ -1210,8 +1225,15 @@ defmodule MydiaWeb.DiscoverLive.Index do
         opts
       end
 
+    # An anime list's sort is part of what the list is; it offers no sort
+    # control, so the page's default must not replace it.
+    opts =
+      if Keyword.has_key?(base, :sort_by) and anime?,
+        do: opts,
+        else: Keyword.put(opts, :sort_by, assigns.sort_by)
+
     base
-    |> Keyword.merge(Keyword.put(opts, :sort_by, assigns.sort_by), fn
+    |> Keyword.merge(opts, fn
       key, source, user when key in [:release_date_gte, :release_date_lte] ->
         narrow_release_bound(key, source, user)
 
@@ -1219,6 +1241,8 @@ defmodule MydiaWeb.DiscoverLive.Index do
         user
     end)
   end
+
+  defp anime?(assigns), do: Map.get(assigns, :browse_type) == :anime
 
   # A year range narrows a regional source's release window, never widens it.
   # Dates are ISO `YYYY-MM-DD`, so string order is date order.

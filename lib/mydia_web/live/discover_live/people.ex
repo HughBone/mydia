@@ -43,6 +43,7 @@ defmodule MydiaWeb.DiscoverLive.People do
     # and a value left from Movies (a filter, a See all source) must not leak.
     socket =
       socket
+      |> assign(:browse_type, :person)
       |> assign(:media_type, :person)
       |> assign(:category, :trending)
       |> assign(:categories, [])

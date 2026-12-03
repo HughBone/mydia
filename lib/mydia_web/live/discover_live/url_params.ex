@@ -9,14 +9,34 @@ defmodule MydiaWeb.DiscoverLive.UrlParams do
 
   alias Mydia.Metadata.RegionalSources
 
-  @doc "An unknown `?type=` falls back to movies."
-  def parse_media_type("tv_show"), do: :tv_show
-  def parse_media_type("person"), do: :person
-  def parse_media_type(_), do: :movie
+  @doc """
+  What the page browses. Anime is its own tab but browses TV shows, so it is
+  a browse type rather than a media type. An unknown `?type=` falls back to
+  movies.
+  """
+  def parse_browse_type("tv_show"), do: :tv_show
+  def parse_browse_type("anime"), do: :anime
+  def parse_browse_type("person"), do: :person
+  def parse_browse_type(_), do: :movie
+
+  @doc "The media type a browse type's results are."
+  def media_type_for(:anime), do: :tv_show
+  def media_type_for(browse_type), do: browse_type
+
+  @doc "The `?type=` value for the page's current browse type."
+  def type_param(assigns), do: to_string(assigns[:browse_type] || assigns.media_type)
 
   @doc "A category that does not exist for the media type falls back to trending."
   def parse_category(nil, _), do: :trending
   def parse_category("discover", _), do: :discover
+  # The country tab's regional sources are movie and TV lists, not anime.
+  def parse_category("home", :anime), do: :trending
+  def parse_category("popular", :anime), do: :popular
+  def parse_category("top_rated", :anime), do: :top_rated
+  def parse_category("on_the_air", :anime), do: :on_the_air
+  def parse_category("airing_today", :anime), do: :airing_today
+  def parse_category("upcoming", :anime), do: :upcoming
+  def parse_category(_, :anime), do: :trending
   def parse_category("home", _), do: :home
   def parse_category("popular", _), do: :popular
   def parse_category("upcoming", :movie), do: :upcoming
@@ -83,14 +103,14 @@ defmodule MydiaWeb.DiscoverLive.UrlParams do
   def tab_url_params(assigns, category) when category in ["discover", "home"],
     do: assigns |> build_url_params(category: category) |> Map.delete("source")
 
-  def tab_url_params(assigns, "trending"), do: %{"type" => to_string(assigns.media_type)}
+  def tab_url_params(assigns, "trending"), do: %{"type" => type_param(assigns)}
 
   def tab_url_params(assigns, category),
-    do: %{"type" => to_string(assigns.media_type), "category" => category}
+    do: %{"type" => type_param(assigns), "category" => category}
 
   @doc "The URL params for the page's current state, with `overrides` applied."
   def build_url_params(assigns, overrides) do
-    params = %{"type" => to_string(assigns.media_type)}
+    params = %{"type" => type_param(assigns)}
 
     category = Keyword.get(overrides, :category, to_string(assigns.category))
 

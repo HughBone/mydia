@@ -45,8 +45,8 @@ defmodule MydiaWeb.DiscoverLive.PeopleTest do
   end
 
   test "person parses as a media type and unknown types still fall back to movies" do
-    assert UrlParams.parse_media_type("person") == :person
-    assert UrlParams.parse_media_type("bogus") == :movie
+    assert UrlParams.parse_browse_type("person") == :person
+    assert UrlParams.parse_browse_type("bogus") == :movie
   end
 
   test "People is a third media type showing popular people", %{conn: conn, bypass: bypass} do

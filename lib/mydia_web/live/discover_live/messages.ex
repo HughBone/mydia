@@ -9,10 +9,12 @@ defmodule MydiaWeb.DiscoverLive.Messages do
 
   def page_subtitle(:movie), do: gettext("Find new movies to add to your library")
   def page_subtitle(:tv_show), do: gettext("Find new TV shows to add to your library")
+  def page_subtitle(:anime), do: gettext("Find new anime series to add to your library")
   def page_subtitle(:person), do: gettext("Find people and the titles they appear in")
 
   def search_placeholder(:movie), do: gettext("Search for a movie to add")
   def search_placeholder(:tv_show), do: gettext("Search for a show to add")
+  def search_placeholder(:anime), do: gettext("Search for a show to add")
   def search_placeholder(:person), do: gettext("Search people")
 
   def movie_categories do
@@ -32,6 +34,21 @@ defmodule MydiaWeb.DiscoverLive.Messages do
       {:airing_today, gettext("Airing Today")}
     ]
   end
+
+  def anime_categories do
+    [
+      {:trending, gettext("Trending")},
+      {:popular, gettext("Popular")},
+      {:top_rated, gettext("Top Rated")},
+      {:on_the_air, gettext("On The Air")},
+      {:airing_today, gettext("Airing Today")},
+      {:upcoming, gettext("Upcoming")}
+    ]
+  end
+
+  def categories(:anime), do: anime_categories()
+  def categories(:tv_show), do: tv_categories()
+  def categories(_), do: movie_categories()
 
   # TMDB's TV discover sorts by first_air_date and silently ignores
   # primary_release_date, falling back to popularity (#1381).

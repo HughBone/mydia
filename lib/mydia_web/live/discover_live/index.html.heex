@@ -4,7 +4,7 @@
     <div>
       <h1 class="text-3xl font-bold">{gettext("Discover")}</h1>
       <p class="text-base-content/70 mt-1">
-        {Messages.page_subtitle(@media_type)}
+        {Messages.page_subtitle(@browse_type)}
       </p>
     </div>
 
@@ -20,8 +20,8 @@
               type="text"
               name="q"
               value={@search_query}
-              placeholder={Messages.search_placeholder(@media_type)}
-              aria-label={Messages.search_placeholder(@media_type)}
+              placeholder={Messages.search_placeholder(@browse_type)}
+              aria-label={Messages.search_placeholder(@browse_type)}
               class="grow"
               autocomplete="off"
             />
@@ -36,7 +36,7 @@
           <div id="discover-view-controls" class="flex flex-wrap items-center gap-3">
             <.segmented_control
               id="discover-media-type"
-              value={@media_type}
+              value={@browse_type}
               event="switch_media_type"
               param="type"
               label={gettext("Media type")}
@@ -52,6 +52,12 @@
                 id="discover-type-tv_show"
                 label={gettext("TV Shows")}
                 icon="hero-tv"
+              />
+              <:option
+                value="anime"
+                id="discover-type-anime"
+                label={gettext("Anime")}
+                icon="hero-sparkles"
               />
               <:option
                 value="person"
@@ -129,7 +135,7 @@
                     </button>
                   <% end %>
                   <button
-                    :if={@home_country}
+                    :if={@home_country && @browse_type != :anime}
                     id="discover-home-tab"
                     role="tab"
                     phx-click="switch_category"
@@ -152,6 +158,7 @@
                 </div>
 
                 <button
+                  :if={@browse_type != :anime}
                   id="discover-country-settings-button"
                   type="button"
                   phx-click="open_country_settings"

@@ -58,6 +58,8 @@ defmodule Mydia.Metadata do
     :with_release_type,
     :release_date_gte,
     :release_date_lte,
+    :air_date_gte,
+    :air_date_lte,
     :watch_region,
     :with_watch_providers,
     :with_watch_monetization_types

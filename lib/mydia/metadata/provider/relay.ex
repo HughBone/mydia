@@ -1265,6 +1265,10 @@ defmodule Mydia.Metadata.Provider.Relay do
       )
       |> maybe_add_param(date_gte_key, Keyword.get(opts, :release_date_gte))
       |> maybe_add_param(date_lte_key, Keyword.get(opts, :release_date_lte))
+      # TV only: matches shows with any episode airing in the window, which is
+      # how TMDB's own on-the-air and airing-today lists are defined.
+      |> maybe_add_param(:"air_date.gte", Keyword.get(opts, :air_date_gte))
+      |> maybe_add_param(:"air_date.lte", Keyword.get(opts, :air_date_lte))
 
     req = HTTP.new_request(config)
 

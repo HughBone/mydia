@@ -4,7 +4,7 @@ defmodule MydiaWeb.AutoSearchComponents do
 
   Auto search picks a release on its own, and it can pick the wrong one, so
   every "Auto" button (movie, show, season, episode and the library bulk
-  action) opens this dialog first and only searches on "Okay".
+  action) opens this dialog first and only searches on "Continue".
   """
   use Phoenix.Component
   use Gettext, backend: MydiaWeb.Gettext
@@ -14,8 +14,8 @@ defmodule MydiaWeb.AutoSearchComponents do
   attr :id, :string, required: true
   attr :show, :boolean, default: false
   attr :on_cancel, :string, required: true, doc: "event sent by Cancel, ✕ and the backdrop"
-  attr :on_confirm, :string, required: true, doc: "event sent by Okay"
-  attr :confirm_id, :string, required: true, doc: "DOM id of the Okay button"
+  attr :on_confirm, :string, required: true, doc: "event sent by Continue"
+  attr :confirm_id, :string, required: true, doc: "DOM id of the Continue button"
 
   slot :inner_block, doc: "extra context shown under the warning, e.g. a batch size note"
 
@@ -58,7 +58,7 @@ defmodule MydiaWeb.AutoSearchComponents do
             class="btn btn-primary flex-1 sm:flex-none sm:min-w-24"
             phx-click={@on_confirm}
           >
-            {gettext("Okay")}
+            {gettext("Continue")}
           </button>
         </div>
       </:actions>

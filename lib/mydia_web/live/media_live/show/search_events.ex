@@ -140,7 +140,7 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
   end
 
   # Every "Auto" button routes through the experimental-warning dialog: the
-  # click only remembers which search to run, and "Okay" runs it.
+  # click only remembers which search to run, and "Continue" runs it.
   @auto_search_actions ~w(auto_search_download auto_search_season auto_search_episode)
 
   def request_auto_search(%{"action" => action} = params, socket)

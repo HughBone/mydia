@@ -78,7 +78,7 @@ defmodule MydiaWeb.MediaLive.Show.AutoSearchBypassTest do
   end
 
   describe "experimental warning dialog" do
-    test "the movie Auto button asks first and only searches on Okay", %{conn: conn} do
+    test "the movie Auto button asks first and only searches on Continue", %{conn: conn} do
       movie = insert(:media_item, %{type: "movie", title: "Glass Harbor", year: 2031})
       {:ok, view, _html} = live(conn, ~p"/media/#{movie.id}")
 
@@ -110,7 +110,7 @@ defmodule MydiaWeb.MediaLive.Show.AutoSearchBypassTest do
       refute_enqueued(worker: Mydia.Jobs.MovieSearch)
     end
 
-    test "season and episode Auto buttons run their own search on Okay", %{conn: conn} do
+    test "season and episode Auto buttons run their own search on Continue", %{conn: conn} do
       show = insert(:tv_show, %{title: "Lantern Vale"})
 
       episode =

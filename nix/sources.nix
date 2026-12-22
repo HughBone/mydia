@@ -1,4 +1,4 @@
-# The source file set the Nix package (mkMydia in nix/packages/flake-module.nix)
+# The source file set the Nix package (default.nix)
 # builds from, so its `src` is never `../..` and an edit outside these files
 # (docs, tests, scripts) does not rebuild it.
 { lib, root }:
@@ -36,19 +36,19 @@ let
   assets = fs.difference (at "assets") (maybe "assets/node_modules");
 
   # The subsync NIF crate.
-  subsyncCrate = fs.unions [ (at "native/mydia_subsync") toolchainFiles ];
+  subsyncCrate = fs.unions [
+    (fs.difference (at "native/mydia_subsync") (maybe "native/mydia_subsync/target"))
+    toolchainFiles
+    (maybe ".cargo/config.toml")
+  ];
 
-  # The app, its assets, the Rustler NIF `mix compile` builds
-  # (lib/mydia/subsync.ex), and the root .cargo/config.toml every crate build
-  # walks up to.
+  # The app and its assets. The NIF is built separately from subsyncCrate.
   mydiaPackage = fs.unions [
     elixirApp
     assets
-    subsyncCrate
-    (maybe ".cargo/config.toml")
   ];
 in
 {
-  inherit mydiaPackage;
+  inherit mydiaPackage subsyncCrate;
   toSource = set: fs.toSource { inherit root; fileset = set; };
 }

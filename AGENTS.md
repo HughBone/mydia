@@ -23,7 +23,7 @@ This repository contains only the Mydia server application:
 | `assets/`           | Tailwind/daisyUI CSS and the small amount of LiveView hook JavaScript               |
 | `priv/repo/`        | Ecto migrations (SQLite and PostgreSQL)                                             |
 | `native/`           | Rust: the `mydia_subsync` NIF                                                       |
-| `nix/`, `flake.nix` | Nix package and NixOS module (deployment only; not needed for development)          |
+| `default.nix`, `nix/` | Nix package (deployment only; not needed for development)                        |
 | `scripts/`, `dev`   | Dev helper scripts (`scripts/setup-dev.sh` installs the toolchain)                  |
 
 Intentionally removed, so do not reintroduce them or treat references to them as
@@ -220,15 +220,14 @@ The things that trip people up:
   pre-migration backup. Under `mix phx.server` they do not; use `./dev db.setup`
   or `mix ecto.migrate`.
 - A release only runs on the OS/architecture it was built on.
-- `nix build .#default` is the optional Nix equivalent (adds `ffmpeg`/`sqlite` to `PATH`);
-  `nix/module.nix` is the NixOS module.
+- `nix-build` is the optional Nix equivalent (adds `ffmpeg`/`sqlite` to `PATH`).
 - **Any change to `assets/package-lock.json` must update the `fetchNpmDeps`
-  hash in `nix/packages/flake-module.nix` in the same commit.** A stale hash
+  hash in `default.nix` in the same commit.** A stale hash
   fails the Nix build (`hash mismatch in fixed-output derivation ...npm-deps.drv`)
   and breaks the NixOS upgrade on the host that deploys this fork. Fix: paste
-  the `got:` hash from the error, then confirm with `nix build .#default`.
-  Likewise, `mix.lock` changes need `deps.nix` regenerated (mix2nix), and
-  the hand-pinned sources in `nix/beam-deps.nix` (e.g. `fineVersion`) kept in step.
+  the `got:` hash from the error, then confirm with `nix-build`.
+  Likewise, `mix.lock` changes need `deps.nix` regenerated (mix2nix), and a
+  new dev- or test-only dependency belongs in the `removeAttrs` list in `nix/beam-deps.nix`.
 
 ### User management
 

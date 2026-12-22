@@ -102,7 +102,7 @@ defmodule Mydia.Config.DependencyCompileEnvTest do
 
     Prefer not configuring the dependency at all. When the extension is
     genuinely required, it has to be reproduced inside that dependency's own
-    derivation in nix/packages/flake-module.nix, and locally it needs
+    derivation in default.nix, and locally it needs
     `mix deps.clean <app> --build` before the change takes effect.
 
     This shipped once, as `config :mime, :types` in v0.14.0-beta.4.

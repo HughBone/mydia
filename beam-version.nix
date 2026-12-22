@@ -4,7 +4,7 @@
 # either one.
 #
 # The minor and the major, not the patches: nixpkgs ships one patch per
-# attribute, and the dev toolchain and flake.lock may resolve different patches
+# attribute, and the dev toolchain and the Nix build may resolve different patches
 # of the same pair without consequence. What must not drift is the Elixir minor,
 # where the type system and the hard deprecations live, and the OTP major,
 # where the NIF ABI and OTP's own removals live. The Dockerfile names exact
@@ -34,14 +34,14 @@ let
   beam = pkgs.beam.packages.${otpAttr} or (throw ''
     .otp-version pins OTP ${otpVersion}, but this nixpkgs has no
     `beam.packages.${otpAttr}`. Either the nixpkgs pin predates that
-    release, or nixpkgs has pruned the attribute. Update the lock, or set
+    release, or nixpkgs has pruned the attribute. Update nixpkgs, or set
     .otp-version to a major nixpkgs ships.
   '');
 
   elixir = beam.${elixirAttr} or (throw ''
     .elixir-version pins Elixir ${elixirVersion}, but this nixpkgs has no
     `beam.packages.${otpAttr}.${elixirAttr}`. Either the nixpkgs pin predates
-    that release, or nixpkgs has pruned the attribute. Update the lock, or set
+    that release, or nixpkgs has pruned the attribute. Update nixpkgs, or set
     .elixir-version to a minor nixpkgs ships.
   '');
 in

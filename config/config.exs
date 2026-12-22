@@ -453,7 +453,7 @@ config :mydia, :downloads,
 
 # MYDIA_PREBUILT_NIFS=1 makes `mix compile` load the Rustler NIFs from
 # priv/native/ instead of running cargo (use it when a prebuilt .so is already
-# in place). It applies in every env. Unset (dev, test, the Nix package), Rustler builds them
+# in place). It applies in every env. default.nix sets it. Unset (dev, test), Rustler builds them
 # as usual.
 if System.get_env("MYDIA_PREBUILT_NIFS") == "1" do
   config :mydia, Mydia.Subsync, skip_compilation?: true

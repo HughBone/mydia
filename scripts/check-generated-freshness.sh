@@ -80,34 +80,28 @@ fi
 
 # --- Nix pins and Elixir/asset manifests -------------------------------------
 #
-# nix/packages/flake-module.nix and deps.nix pin versions and hashes that must
+# default.nix and deps.nix pin versions and hashes that must
 # stay in lockstep with mix.lock and assets/package.json. Because the NixOS VM
 # and package tests run on master push only, a mismatch here passes PR CI and
 # breaks master CI once merged.
-if [ -f nix/packages/flake-module.nix ] && [ -f mix.lock ] && [ -f assets/package.json ]; then
+if [ -f default.nix ] && [ -f mix.lock ] && [ -f assets/package.json ]; then
   if command -v python3 >/dev/null 2>&1; then
     if ! err="$(python3 - << 'PYEOF' 2>&1
 import re, sys
 
 status = 0
 
-with open("nix/packages/flake-module.nix") as f:
+with open("default.nix") as f:
     nix_text = f.read()
 with open("mix.lock") as f:
     mix_lock = f.read()
 with open("assets/package.json") as f:
     pkg_json = f.read()
 
-fine_pin = re.search(r'fineVersion\s*=\s*"([^"]+)"', nix_text)
-fine_lock = re.search(r'"fine":\s*\{:hex,\s*:fine,\s*"([^"]+)"', mix_lock)
-if fine_pin and fine_lock and fine_pin.group(1) != fine_lock.group(1):
-    print(f"fine version mismatch: nix/packages/flake-module.nix ({fine_pin.group(1)}) != mix.lock ({fine_lock.group(1)})")
-    status = 1
-
 tailwind_pin = re.search(r'tailwindVersion\s*=\s*"([^"]+)"', nix_text)
 tailwind_pkg = re.search(r'"tailwindcss":\s*"[\^~=]*([^"]+)"', pkg_json)
 if tailwind_pin and tailwind_pkg and tailwind_pin.group(1) != tailwind_pkg.group(1):
-    print(f"tailwind version mismatch: nix/packages/flake-module.nix ({tailwind_pin.group(1)}) != assets/package.json ({tailwind_pkg.group(1)})")
+    print(f"tailwind version mismatch: default.nix ({tailwind_pin.group(1)}) != assets/package.json ({tailwind_pkg.group(1)})")
     status = 1
 
 import os
@@ -159,7 +153,7 @@ PYEOF
 )"; then
       fail "Nix dependency pins do not match manifests:
 $(echo "$err" | sed 's/^/    /')
-  Run ./scripts/regenerate-derived.sh for a deps.nix, or update nix/packages/flake-module.nix to match mix.lock / assets/package.json."
+  Run ./scripts/regenerate-derived.sh for a deps.nix, or update default.nix to match mix.lock / assets/package.json."
     fi
   fi
 fi
@@ -178,7 +172,7 @@ if command -v nix >/dev/null 2>&1; then
     if ! npm_computed="$(npm_deps_hash "$npm_lockfile")"; then
       fail "could not compute the $npm_binding hash of $npm_lockfile (see above)."
     elif [ "$npm_computed" != "$npm_pinned" ]; then
-      fail "$npm_binding.hash in $npm_deps_flake_module is stale for $npm_lockfile:
+      fail "$npm_binding.hash in $npm_deps_nix_file is stale for $npm_lockfile:
     pinned:   $npm_pinned
     computed: $npm_computed
   Run ./scripts/update-npm-deps-hash.sh and commit the result."

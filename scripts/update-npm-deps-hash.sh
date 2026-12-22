@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Bring the fetchNpmDeps hashes in nix/packages/flake-module.nix in line with
+# Bring the fetchNpmDeps hashes in default.nix in line with
 # their lockfiles (assets/package-lock.json; the list is npm_deps_targets in
 # scripts/lib/npm-deps-hash.sh).
 #
@@ -20,8 +20,8 @@ for target in "${npm_deps_targets[@]}"; do
 
   if [ "$computed" != "$pinned" ]; then
     npm_deps_hash_write "$binding" "$computed"
-    echo "$binding.hash: $pinned -> $computed in $npm_deps_flake_module." >&2
-    echo "Stage $npm_deps_flake_module with $lockfile and commit again." >&2
+    echo "$binding.hash: $pinned -> $computed in $npm_deps_nix_file." >&2
+    echo "Stage $npm_deps_nix_file with $lockfile and commit again." >&2
     rewrote=1
   fi
 done

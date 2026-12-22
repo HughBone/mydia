@@ -1,4 +1,4 @@
-# The fetchNpmDeps hashes in nix/packages/flake-module.nix: compute, read and
+# The fetchNpmDeps hashes in default.nix: compute, read and
 # write them.
 #
 # Sourced by check-generated-freshness.sh (compares computed with pinned),
@@ -14,7 +14,7 @@
 # Run from the repository root. Needs nix on PATH.
 # shellcheck shell=bash
 
-npm_deps_flake_module=nix/packages/flake-module.nix
+npm_deps_nix_file=default.nix
 
 # One entry per fetchNpmDeps block, as "<lockfile> <binding>": the lockfile
 # the block hashes and the Nix binding it is assigned to. Every function below
@@ -25,13 +25,12 @@ npm_deps_targets=(
 )
 
 # The hash of a lockfile as fetchNpmDeps computes it.
-# prefetch-npm-deps comes from this flake's pinned nixpkgs (--inputs-from .),
-# the same version fetchNpmDeps uses, so the two cannot disagree. It downloads
+# prefetch-npm-deps comes from the registry's nixpkgs. It downloads
 # every tarball, so registry hiccups are retried.
 npm_deps_hash() {
   local lockfile="$1" attempts=3 i out
   for ((i = 1; i <= attempts; i++)); do
-    if out="$(nix run --inputs-from . nixpkgs#prefetch-npm-deps -- "$lockfile" | tail -n 1)"; then
+    if out="$(nix run nixpkgs#prefetch-npm-deps -- "$lockfile" | tail -n 1)"; then
       case "$out" in
         sha256-*)
           echo "$out"
@@ -59,7 +58,7 @@ _npm_deps_block() {
 # The hash currently pinned in a binding's fetchNpmDeps block.
 npm_deps_hash_pinned() {
   sed -n -E "$(_npm_deps_block "$1") s|.*hash = \"(sha256-[^\"]+)\";.*|\\1|p" \
-    "$npm_deps_flake_module"
+    "$npm_deps_nix_file"
 }
 
 # Pin a new hash for a binding. Scoped to its fetchNpmDeps block so no other
@@ -73,5 +72,5 @@ npm_deps_hash_write() {
       ;;
   esac
   sed -i -E "$(_npm_deps_block "$1") s|hash = \"sha256-[^\"]+\";|hash = \"$2\";|" \
-    "$npm_deps_flake_module"
+    "$npm_deps_nix_file"
 }

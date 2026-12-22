@@ -10,10 +10,9 @@
 #                  crate's manifest leaves every other lock that includes it
 #                  unsatisfied
 #   npmDeps.hash   fixed-output hash of assets/package-lock.json
-#                  (npmDeps), in nix/packages/flake-module.nix
+#                  (npmDeps), in default.nix
 #
-# The hand-pinned Nix hashes for fine,
-# tailwind, heroicons and lexbor are not regenerated here; bump those
+# The hand-pinned Nix hashes for tailwind and heroicons are not regenerated here; bump those
 # by hand.
 #
 # No tool here executes dependency code: mix2nix reads mix.lock, `cargo
@@ -32,11 +31,9 @@ source scripts/lib/cargo-lock-dirs.sh
 # shellcheck source=scripts/lib/npm-deps-hash.sh
 source scripts/lib/npm-deps-hash.sh
 
-# --inputs-from . resolves nixpkgs to this flake's pinned input, so the tools
-# match what the Nix build uses rather than whatever is newest.
 nixpkgs_run() {
   local pkg="$1"; shift
-  nix run --inputs-from . "nixpkgs#$pkg" -- "$@"
+  nix run "nixpkgs#$pkg" -- "$@"
 }
 
 trap 'rm -f deps.nix.tmp' EXIT

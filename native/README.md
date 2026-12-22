@@ -28,13 +28,13 @@ copying another crate's config verbatim.
 The trap is that no pre-merge gate is musl. All of these passed on the broken
 commit: the full Elixir suite, `cargo test`, `clippy` and `fmt` for the crate, and
 the Nix package build (then the `package` check, now
-`nix build .#packages.x86_64-linux.default`) run locally to completion, which
+`nix-build`) run locally to completion, which
 produced a working `.so`. Nix and the dev toolchain are glibc, so no pre-merge check
 compiles a new crate for musl.
 
 Copy the config into a new crate as part of the same commit that creates its
 `Cargo.toml`. Do not rely on review to catch its absence. The nix
-`postConfigure` in `nix/packages/flake-module.nix` overwrites this file with
+`postConfigure` in `default.nix` overwrites this file with
 vendoring config, which is harmless because nix builds glibc, where neither block
 applies.
 

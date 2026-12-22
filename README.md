@@ -146,9 +146,8 @@ a release: `MYDIA_BIN=_build/prod/rel/mydia/bin/mydia scripts/mydia-cli.sh user 
 
 ### Nix
 
-Nix is not needed for development. For Nix users, `nix build .#default` builds the same release wrapped with `ffmpeg` and
-`sqlite` on its `PATH` (`.#postgres` for the PostgreSQL build), and
-`nix/module.nix` provides a NixOS module (`nixosModules.default`).
+Nix is not needed for development. For Nix users, `nix-build` builds the same release wrapped with `ffmpeg` and
+`sqlite` on its `PATH`.
 
 ## License
 

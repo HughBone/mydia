@@ -214,8 +214,7 @@ if config_env() == :prod do
   # Deliberately not derived from secret_key_base: each secret must pass its
   # own validation independently, so a broken/missing/empty
   # GUARDIAN_SECRET_KEY fails loudly here rather than silently inheriting
-  # secret_key_base's value (see Mydia.Release.Env and nix/module.nix's
-  # guardianSecretKeyFile default for the corresponding NixOS-module fix).
+  # secret_key_base's value (see Mydia.Release.Env).
   guardian_secret_key =
     Mydia.Release.Env.fetch_secret!("GUARDIAN_SECRET_KEY",
       hint: "You can generate one by calling: mix guardian.gen.secret"

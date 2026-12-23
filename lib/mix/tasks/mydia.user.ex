@@ -122,8 +122,8 @@ defmodule Mix.Tasks.Mydia.User do
 
         password = opts[:password] || prompt_password("Enter password: ")
 
-        if String.length(password) < 8 do
-          Mix.shell().error("✗ Password must be at least 8 characters")
+        if password == "" do
+          Mix.shell().error("✗ Password cannot be empty")
           exit({:shutdown, 1})
         end
 
@@ -201,8 +201,8 @@ defmodule Mix.Tasks.Mydia.User do
 
           password = opts[:password] || prompt_password("Enter new password: ")
 
-          if String.length(password) < 8 do
-            Mix.shell().error("✗ Password must be at least 8 characters")
+          if password == "" do
+            Mix.shell().error("✗ Password cannot be empty")
             exit({:shutdown, 1})
           end
 

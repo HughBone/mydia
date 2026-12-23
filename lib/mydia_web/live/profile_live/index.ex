@@ -320,10 +320,6 @@ defmodule MydiaWeb.ProfileLive.Index do
     {%{}, types}
     |> Ecto.Changeset.cast(params, Map.keys(types))
     |> Ecto.Changeset.validate_required([:current_password, :new_password, :confirm_password])
-    |> Ecto.Changeset.validate_length(:new_password,
-      min: 8,
-      message: gettext("must be at least 8 characters")
-    )
     |> validate_password_confirmation()
   end
 

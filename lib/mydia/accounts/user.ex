@@ -254,7 +254,7 @@ defmodule Mydia.Accounts.User do
   # Validate password requirements
   defp validate_password(changeset) do
     changeset
-    |> validate_length(:password, min: 8, message: "must be at least 8 characters")
+    |> validate_length(:password, min: 1, message: "must be at least 1 character")
     |> validate_confirmation(:password, message: "does not match password")
   end
 

@@ -603,10 +603,6 @@ defmodule MydiaWeb.AdminUsersLive.Index do
     changeset =
       if password_mode == "manual" do
         changeset
-        |> Ecto.Changeset.validate_length(:password,
-          min: 8,
-          message: "must be at least 8 characters"
-        )
         |> Ecto.Changeset.validate_confirmation(:password, message: "does not match password")
       else
         changeset
@@ -624,7 +620,6 @@ defmodule MydiaWeb.AdminUsersLive.Index do
     {%{}, types}
     |> Ecto.Changeset.cast(params, Map.keys(types))
     |> Ecto.Changeset.validate_required([:password, :password_confirmation])
-    |> Ecto.Changeset.validate_length(:password, min: 8, message: "must be at least 8 characters")
     |> Ecto.Changeset.validate_confirmation(:password, message: "does not match password")
   end
 

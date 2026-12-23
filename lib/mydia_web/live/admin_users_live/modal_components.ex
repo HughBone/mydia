@@ -70,7 +70,7 @@ defmodule MydiaWeb.AdminUsersLive.ModalComponents do
             <.password_field
               field={@create_form[:password]}
               label={gettext("Password")}
-              placeholder={gettext("Enter password (min 8 characters)")}
+              placeholder={gettext("Enter password")}
               show={@show_password}
               toggle="toggle_show_password"
             />
@@ -185,7 +185,7 @@ defmodule MydiaWeb.AdminUsersLive.ModalComponents do
             <.password_field
               field={@form[:password]}
               label={gettext("New Password")}
-              placeholder={gettext("Enter new password (min 8 characters)")}
+              placeholder={gettext("Enter new password")}
               show={@show_password}
               toggle="toggle_show_password_reset"
             />

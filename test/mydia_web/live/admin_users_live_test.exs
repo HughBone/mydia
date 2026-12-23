@@ -108,17 +108,17 @@ defmodule MydiaWeb.AdminUsersLiveTest do
           username: "casey",
           role: "guest",
           password: "abcd",
-          password_confirmation: "abcd"
+          password_confirmation: "abce"
         }
       )
       |> render_submit()
 
       assert has_element?(
                view,
-               ~s{#create-user-form input[name="create[password]"].input-error}
+               ~s{#create-user-form input[name="create[password_confirmation]"].input-error}
              )
 
-      assert has_element?(view, "#create-user-form", "must be at least 8 characters")
+      assert has_element?(view, "#create-user-form", "does not match password")
       refute Mydia.Accounts.get_user_by_username("casey")
     end
 
@@ -237,16 +237,16 @@ defmodule MydiaWeb.AdminUsersLiveTest do
 
       view
       |> form("#reset-password-form",
-        reset_password: %{password: "abcd", password_confirmation: "abcd"}
+        reset_password: %{password: "abcd", password_confirmation: "abce"}
       )
       |> render_submit()
 
       assert has_element?(
                view,
-               ~s{#reset-password-form input[name="reset_password[password]"].input-error}
+               ~s{#reset-password-form input[name="reset_password[password_confirmation]"].input-error}
              )
 
-      assert has_element?(view, "#reset-password-form", "must be at least 8 characters")
+      assert has_element?(view, "#reset-password-form", "does not match password")
     end
   end
 

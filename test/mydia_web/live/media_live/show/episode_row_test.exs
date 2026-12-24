@@ -172,13 +172,17 @@ defmodule MydiaWeb.MediaLive.Show.EpisodeRowTest do
     test "the header actions sit in one join group" do
       html = render_header()
 
-      assert html |> query(".join > .join-item") |> Enum.count() == 4
+      assert html |> query(".join > .join-item") |> Enum.count() == 5
     end
 
-    test "the season auto search keeps a text label, unlike the row-level bolt" do
-      label = render_header() |> query("#season-2-auto-search") |> LazyHTML.text()
+    test "the manual search leads with a Search label and auto search is icon-only" do
+      html = render_header()
+      ids = html |> query(".join > .join-item") |> Enum.map(&LazyHTML.attribute(&1, "id"))
 
-      assert label =~ "Auto"
+      assert [["season-2-manual-search"], ["season-2-auto-search"] | _] = ids
+      assert html |> query("#season-2-manual-search") |> LazyHTML.text() =~ "Search"
+      refute html |> query("#season-2-auto-search") |> LazyHTML.text() =~ "Auto"
+      assert html |> query("#season-2-delete") |> Enum.count() == 1
     end
   end
 end

@@ -459,6 +459,90 @@ defmodule MydiaWeb.MediaLive.Show.FileEvents do
     end
   end
 
+  def show_season_delete_confirm(%{"season-number" => season}, socket) do
+    case Integer.parse(to_string(season)) do
+      {season_number, ""} ->
+        {:noreply,
+         socket
+         |> assign(:season_to_delete, season_number)
+         |> assign(:season_delete_episodes, false)
+         |> assign(:file_delete_mode, :trash)}
+
+      _ ->
+        {:noreply, socket}
+    end
+  end
+
+  def hide_season_delete_confirm(_params, socket),
+    do: {:noreply, assign(socket, :season_to_delete, nil)}
+
+  def toggle_season_delete_options(params, socket) do
+    {:noreply, socket} = toggle_file_delete_mode(params, socket)
+    {:noreply, assign(socket, :season_delete_episodes, params["delete_episodes"] == "true")}
+  end
+
+  @doc """
+  Deletes every file of the season picked in the season delete modal, with the
+  same trash/permanent/library-only modes as a single file, and optionally
+  removes the season's episodes from the library as well.
+  """
+  def delete_season(_params, socket) do
+    with :ok <- Authorization.authorize_delete_media(socket) do
+      season_number = socket.assigns.season_to_delete
+      mode = socket.assigns.file_delete_mode
+      delete_episodes? = socket.assigns.season_delete_episodes
+      media_item = socket.assigns.media_item
+
+      episodes = Enum.filter(media_item.episodes, &(&1.season_number == season_number))
+      files = Enum.flat_map(episodes, & &1.media_files)
+
+      file_failures = Enum.count(files, &(not file_deleted?(delete_file(&1, mode))))
+
+      episode_failures =
+        if delete_episodes? and file_failures == 0,
+          do: Enum.count(episodes, &(not match?({:ok, _}, Media.delete_episode(&1)))),
+          else: 0
+
+      socket =
+        socket
+        |> assign(:season_to_delete, nil)
+        |> assign(:media_item, load_media_item(socket.assigns.current_scope, media_item.id))
+
+      socket =
+        if file_failures + episode_failures == 0 do
+          put_flash(
+            socket,
+            :info,
+            gettext("Season %{season} deleted (%{count} files)",
+              season: season_number,
+              count: length(files)
+            )
+          )
+        else
+          put_flash(
+            socket,
+            :error,
+            gettext("Some files or episodes of season %{season} could not be deleted",
+              season: season_number
+            )
+          )
+        end
+
+      {:noreply, socket}
+    else
+      {:unauthorized, socket} -> {:noreply, socket}
+    end
+  end
+
+  defp delete_file(file, :trash), do: Library.trash_media_file(file, reason: :manual)
+  defp delete_file(file, :permanent), do: Library.delete_media_file(file, delete_files: true)
+
+  defp delete_file(file, :library_only),
+    do: Library.delete_media_file(file, delete_files: false)
+
+  defp file_deleted?({:ok, _}), do: true
+  defp file_deleted?(_), do: false
+
   defp delete_file_success_message(:trash),
     do: gettext("Moved to trash. Restore it from Configuration > Trash until it's purged.")
 

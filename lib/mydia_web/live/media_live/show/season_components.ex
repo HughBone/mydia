@@ -550,8 +550,19 @@ defmodule MydiaWeb.MediaLive.Show.SeasonComponents do
             and breaks daisyUI's sibling radius handling — so the hint moves to
             `title` beside each button's existing aria-label. --%>
       <div class="join border border-base-300 rounded-lg [&>*:not(:first-child)]:border-l [&>*:not(:first-child)]:border-base-300">
-        <%!-- This one keeps a text label: it acts on a whole season, so it should
-              outrank the row-level bolt. --%>
+        <button
+          type="button"
+          id={"season-#{@season_number}-manual-search"}
+          phx-click="manual_search_season"
+          phx-value-season-number={@season_number}
+          aria-label={gettext("Manual search")}
+          title={gettext("Manual search")}
+          class="join-item btn btn-sm btn-ghost gap-1"
+        >
+          <.icon name="hero-magnifying-glass" class="w-4 h-4" />
+          {gettext("Search")}
+        </button>
+
         <button
           type="button"
           id={"season-#{@season_number}-auto-search"}
@@ -560,7 +571,7 @@ defmodule MydiaWeb.MediaLive.Show.SeasonComponents do
           phx-value-season-number={@season_number}
           aria-label={gettext("Auto search season")}
           title={gettext("Auto search season")}
-          class="join-item btn btn-sm btn-ghost gap-1"
+          class="join-item btn btn-sm btn-square btn-ghost"
           disabled={@auto_searching_season == @season_number}
         >
           <%= if @auto_searching_season == @season_number do %>
@@ -568,19 +579,6 @@ defmodule MydiaWeb.MediaLive.Show.SeasonComponents do
           <% else %>
             <.icon name="hero-bolt" class="w-4 h-4 text-primary" />
           <% end %>
-          {gettext("Auto")}
-        </button>
-
-        <button
-          type="button"
-          id={"season-#{@season_number}-manual-search"}
-          phx-click="manual_search_season"
-          phx-value-season-number={@season_number}
-          aria-label={gettext("Manual search")}
-          title={gettext("Manual search")}
-          class="join-item btn btn-sm btn-square btn-ghost"
-        >
-          <.icon name="hero-magnifying-glass" class="w-4 h-4" />
         </button>
 
         <button
@@ -613,6 +611,18 @@ defmodule MydiaWeb.MediaLive.Show.SeasonComponents do
           ]}
         >
           <.monitoring_icon state={@season_state} class="w-4 h-4" />
+        </button>
+
+        <button
+          type="button"
+          id={"season-#{@season_number}-delete"}
+          phx-click="show_season_delete_confirm"
+          phx-value-season-number={@season_number}
+          aria-label={gettext("Delete season")}
+          title={gettext("Delete season")}
+          class="join-item btn btn-sm btn-square btn-ghost hover:text-error"
+        >
+          <.icon name="hero-trash" class="w-4 h-4" />
         </button>
       </div>
     </div>

@@ -379,6 +379,14 @@
       file_delete_mode={@file_delete_mode}
     />
   <% end %>
+  <%= if @season_to_delete do %>
+    <Modals.season_delete_confirm_modal
+      season_number={@season_to_delete}
+      episodes={Enum.filter(@media_item.episodes, &(&1.season_number == @season_to_delete))}
+      file_delete_mode={@file_delete_mode}
+      delete_episodes={@season_delete_episodes}
+    />
+  <% end %>
   <%= if @show_file_details_modal && @file_details do %>
     <Modals.file_details_modal
       file_details={@file_details}

@@ -91,6 +91,8 @@ defmodule MydiaWeb.MediaLive.Show do
      |> assign(:show_file_delete_confirm, false)
      |> assign(:file_to_delete, nil)
      |> assign(:file_delete_mode, :trash)
+     |> assign(:season_to_delete, nil)
+     |> assign(:season_delete_episodes, false)
      |> assign(:show_file_details_modal, false)
      |> assign(:file_details, nil)
      |> assign(:file_origin, nil)
@@ -329,6 +331,18 @@ defmodule MydiaWeb.MediaLive.Show do
 
   def handle_event("toggle_file_delete_mode", params, socket),
     do: FileEvents.toggle_file_delete_mode(params, socket)
+
+  def handle_event("show_season_delete_confirm", params, socket),
+    do: FileEvents.show_season_delete_confirm(params, socket)
+
+  def handle_event("hide_season_delete_confirm", params, socket),
+    do: FileEvents.hide_season_delete_confirm(params, socket)
+
+  def handle_event("toggle_season_delete_options", params, socket),
+    do: FileEvents.toggle_season_delete_options(params, socket)
+
+  def handle_event("delete_season", params, socket),
+    do: FileEvents.delete_season(params, socket)
 
   def handle_event("delete_media_file", params, socket),
     do: FileEvents.delete_media_file(params, socket)

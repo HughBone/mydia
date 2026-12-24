@@ -387,6 +387,109 @@ defmodule MydiaWeb.MediaLive.Show.Modals do
     """
   end
 
+  @doc """
+  Season delete confirmation modal: deletes all files of one season with the
+  same three modes as a single file, and can also drop the season's episodes.
+  """
+  attr :season_number, :integer, required: true
+  attr :episodes, :list, required: true
+  attr :file_delete_mode, :atom, required: true
+  attr :delete_episodes, :boolean, required: true
+
+  def season_delete_confirm_modal(assigns) do
+    files = Enum.flat_map(assigns.episodes, & &1.media_files)
+
+    assigns =
+      assigns
+      |> assign(:file_count, length(files))
+      |> assign(:total_size, files |> Enum.map(&(&1.size || 0)) |> Enum.sum())
+
+    ~H"""
+    <div id="season-delete-modal" class="modal modal-open">
+      <div class="modal-box">
+        <h3 class="font-bold text-lg mb-4">
+          {gettext("Delete Season %{season}?", season: @season_number)}
+        </h3>
+        <div class="bg-base-200 p-3 rounded-box mb-4 text-sm">
+          <p>
+            <span class="font-semibold">{gettext("Episodes:")}</span> {length(@episodes)}
+          </p>
+          <p>
+            <span class="font-semibold">{gettext("Files:")}</span> {@file_count} ({format_file_size(
+              @total_size
+            )})
+          </p>
+        </div>
+
+        <form id="season-delete-form" phx-change="toggle_season_delete_options">
+          <div class="space-y-2.5 mb-4">
+            <label
+              :for={
+                {mode, color, title, hint} <- [
+                  {:library_only, "primary", gettext("Remove from library, leave files on disk"),
+                   gettext("A later scan will find the files again and re-import them")},
+                  {:trash, "warning", gettext("Move to trash"),
+                   gettext("Recoverable from Configuration > Trash until it is purged")},
+                  {:permanent, "error", gettext("Delete permanently"),
+                   gettext("Erases the files now, with no way to undo it")}
+                ]
+              }
+              class={[
+                "flex items-start gap-3 p-3.5 rounded-lg border-2 cursor-pointer transition-all hover:shadow-sm",
+                @file_delete_mode == mode && "border-#{color} bg-#{color}/10",
+                @file_delete_mode != mode && "border-base-300 hover:border-#{color}/50"
+              ]}
+            >
+              <input
+                type="radio"
+                name="file_delete_mode"
+                value={mode}
+                class={"radio radio-#{color} mt-0.5 flex-shrink-0"}
+                checked={@file_delete_mode == mode}
+              />
+              <div>
+                <div class="font-medium mb-1">{title}</div>
+                <div class="text-sm opacity-75">{hint}</div>
+              </div>
+            </label>
+          </div>
+
+          <label class="label cursor-pointer justify-start gap-3 mb-2">
+            <input type="hidden" name="delete_episodes" value="false" />
+            <input
+              id="season-delete-episodes"
+              type="checkbox"
+              name="delete_episodes"
+              value="true"
+              class="checkbox checkbox-error checkbox-sm"
+              checked={@delete_episodes}
+            />
+            <span class="text-sm">
+              {gettext("Also remove the season's episodes from the library")}
+            </span>
+          </label>
+        </form>
+
+        <div class="modal-action">
+          <button type="button" phx-click="hide_season_delete_confirm" class="btn btn-ghost">
+            {gettext("Cancel")}
+          </button>
+          <button
+            id="season-delete-confirm"
+            type="button"
+            phx-click="delete_season"
+            class={["btn", confirm_class(@file_delete_mode)]}
+          >
+            <.icon name="hero-trash" class="w-4 h-4" />
+            {confirm_label(@file_delete_mode)}
+          </button>
+        </div>
+      </div>
+      <div class="modal-backdrop" phx-click="hide_season_delete_confirm"></div>
+    </div>
+    """
+  end
+
   defp confirm_class(:permanent), do: "btn-error"
   defp confirm_class(:trash), do: "btn-warning"
   defp confirm_class(:library_only), do: "btn-primary"

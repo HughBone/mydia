@@ -498,6 +498,7 @@ defmodule Mydia.Config.Loader do
         System.get_env("#{prefix}DEFAULT_FOR_ANIME"),
         &parse_boolean/1
       )
+      |> put_if_present(:is_default, System.get_env("#{prefix}IS_DEFAULT"), &parse_boolean/1)
       |> put_if_present(
         :indexer_names,
         System.get_env("#{prefix}INDEXERS"),

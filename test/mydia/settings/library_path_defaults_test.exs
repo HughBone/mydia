@@ -184,5 +184,88 @@ defmodule Mydia.Settings.LibraryPathDefaultsTest do
 
       assert entry.default_for_movies == true
     end
+
+    test "LIBRARY_PATH_<N>_IS_DEFAULT sets the flag matching the library's type" do
+      for {type, flag} <- [
+            {"movies", :default_for_movies},
+            {"series", :default_for_series},
+            {"anime", :default_for_anime}
+          ] do
+        System.put_env("LIBRARY_PATH_1_PATH", "/tmp/env-#{type}")
+        System.put_env("LIBRARY_PATH_1_TYPE", type)
+        System.put_env("LIBRARY_PATH_1_IS_DEFAULT", "true")
+
+        on_exit(fn ->
+          for var <- ~w(PATH TYPE IS_DEFAULT), do: System.delete_env("LIBRARY_PATH_1_#{var}")
+        end)
+
+        {:ok, config} = Mydia.Config.Loader.load(config_file: "nonexistent.yml")
+        entry = Enum.find(config.library_paths, &(&1.path == "/tmp/env-#{type}"))
+
+        flags = Map.take(entry, [:default_for_movies, :default_for_series, :default_for_anime])
+
+        assert flags ==
+                 Map.put(
+                   %{
+                     default_for_movies: false,
+                     default_for_series: false,
+                     default_for_anime: false
+                   },
+                   flag,
+                   true
+                 )
+      end
+    end
+  end
+
+  describe "apply_config_defaults/1" do
+    alias Mydia.Library.LibraryPathSync
+
+    defp runtime_path(path, attrs) do
+      struct(
+        %LibraryPath{
+          id: "runtime::library_path::#{path}",
+          path: path,
+          type: :movies,
+          monitored: true
+        },
+        attrs
+      )
+    end
+
+    test "makes the configured default the default over a library added in the UI" do
+      builtin = runtime_path("/media/movies", %{default_for_movies: true})
+      LibraryPathSync.upsert_runtime_paths([builtin])
+
+      kids = library_path_fixture(%{type: "movies", path: "/media/kids-movies"})
+      {:ok, _} = Settings.set_default_library(kids, :movies)
+
+      LibraryPathSync.apply_config_defaults([builtin])
+
+      assert Settings.default_library_for(:movies).path == "/media/movies"
+    end
+
+    test "flags each kind from its own configured library" do
+      movies = runtime_path("/media/movies", %{default_for_movies: true})
+      tv = runtime_path("/media/tv", %{type: :series, default_for_series: true})
+      anime = runtime_path("/media/anime", %{type: :anime, default_for_anime: true})
+      LibraryPathSync.upsert_runtime_paths([movies, tv, anime])
+
+      LibraryPathSync.apply_config_defaults([movies, tv, anime])
+
+      assert Settings.default_library_for(:movies).path == "/media/movies"
+      assert Settings.default_library_for(:series).path == "/media/tv"
+      assert Settings.default_library_for(:anime).path == "/media/anime"
+    end
+
+    test "leaves defaults alone when no configured library claims one" do
+      LibraryPathSync.upsert_runtime_paths([runtime_path("/media/movies", %{})])
+      kids = library_path_fixture(%{type: "movies", path: "/media/kids-movies"})
+      {:ok, _} = Settings.set_default_library(kids, :movies)
+
+      LibraryPathSync.apply_config_defaults([runtime_path("/media/movies", %{})])
+
+      assert Settings.default_library_for(:movies).id == kids.id
+    end
   end
 end

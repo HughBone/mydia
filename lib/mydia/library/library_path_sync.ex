@@ -60,6 +60,8 @@ defmodule Mydia.Library.LibraryPathSync do
     # Disable env-sourced paths that are no longer in config
     disabled_count = disable_removed_env_paths(runtime_path_strings)
 
+    apply_config_defaults(runtime_paths)
+
     {:ok, %{synced: synced_count, disabled: disabled_count}}
   end
 
@@ -87,6 +89,39 @@ defmodule Mydia.Library.LibraryPathSync do
           count
       end
     end)
+  end
+
+  @doc """
+  Makes each configured library flagged as a default (`LIBRARY_PATH_<N>_IS_DEFAULT`,
+  `is_default:` in YAML, or the per-kind `DEFAULT_FOR_*`) the default for that
+  kind in the database.
+
+  The admin UI cannot edit env/YAML libraries, so config is the only place their
+  default can be set, and it wins over a flag set in the UI on every boot. When
+  two configured libraries claim the same kind, the first one listed wins.
+  """
+  @spec apply_config_defaults([LibraryPath.t()]) :: :ok
+  def apply_config_defaults(runtime_paths) do
+    for {kind, flag} <- [
+          movies: :default_for_movies,
+          series: :default_for_series,
+          anime: :default_for_anime
+        ],
+        %LibraryPath{path: path} <- [
+          Enum.find(runtime_paths, &(is_runtime_path?(&1) and Map.get(&1, flag) == true))
+        ],
+        %LibraryPath{} = row <- [Repo.get_by(LibraryPath, path: path, disabled: false)],
+        not Map.get(row, flag) do
+      case Settings.set_default_library(row, kind) do
+        {:ok, _} ->
+          Logger.info("Made configured library #{path} the default for #{kind}")
+
+        {:error, reason} ->
+          Logger.warning("Could not make #{path} the default for #{kind}: #{inspect(reason)}")
+      end
+    end
+
+    :ok
   end
 
   @doc """

@@ -258,6 +258,10 @@ defmodule Mydia.Config.Schema do
       field :default_for_movies, :boolean, default: false
       field :default_for_series, :boolean, default: false
       field :default_for_anime, :boolean, default: false
+      # Makes this library the default for its own type (movies, series or
+      # anime): shorthand for the matching default_for_* flag. Applied to the
+      # database at boot by Mydia.Library.LibraryPathSync.
+      field :is_default, :boolean, default: false
       # Indexer names (Prowlarr/Jackett indexers, or a Mydia indexer for all of
       # it) the library searches. Unset or empty means every enabled indexer.
       field :indexer_names, {:array, :string}
@@ -502,14 +506,34 @@ defmodule Mydia.Config.Schema do
       :default_for_movies,
       :default_for_series,
       :default_for_anime,
+      :is_default,
       :indexer_names
     ])
     |> validate_required([:path, :type])
     |> validate_inclusion(:type, [:movies, :series, :anime, :mixed, :music, :books, :adult])
+    |> apply_is_default()
     |> coerce_mixed_library_type()
     |> coerce_removed_library_types()
     |> clamp_scan_interval()
     |> clamp_library_name()
+  end
+
+  # is_default sets the default flag matching the library's type. It runs before
+  # the type coercions below, so a removed type never claims a default.
+  @default_flag_for_type %{
+    movies: :default_for_movies,
+    series: :default_for_series,
+    anime: :default_for_anime
+  }
+
+  defp apply_is_default(changeset) do
+    with true <- get_field(changeset, :is_default),
+         flag when not is_nil(flag) <-
+           Map.get(@default_flag_for_type, get_field(changeset, :type)) do
+      put_change(changeset, flag, true)
+    else
+      _ -> changeset
+    end
   end
 
   # The :mixed library type was removed; an old config entry becomes a TV library.

@@ -26,9 +26,15 @@ defmodule Mydia.Media.SortTitle do
 
   @doc "The title accent-folded and lowercased. `nil` folds to `\"\"`."
   @spec fold(String.t() | nil) :: String.t()
-  def fold(title) do
-    title = title || ""
+  def fold(nil), do: ""
 
+  # Plain ASCII has nothing to decompose, strip or fold, and most titles are
+  # plain ASCII: a library listing folds every title it sorts.
+  def fold(title) when is_binary(title) do
+    if ascii?(title), do: String.downcase(title, :ascii), else: fold_unicode(title)
+  end
+
+  defp fold_unicode(title) do
     # Invalid UTF-8 has no NFD form, and the Unicode regex would raise on it.
     # Its raw bytes still sort, and still file under some letter or #.
     case :unicode.characters_to_nfd_binary(title) do
@@ -48,10 +54,17 @@ defmodule Mydia.Media.SortTitle do
   is nothing but an article keeps it, so it still sorts somewhere sensible.
   """
   @spec key(String.t() | nil) :: String.t()
-  def key(title) do
-    folded = fold(title)
+  def key(title), do: title |> fold() |> key_of_folded()
+
+  @doc "`key/1` of a title that has already been through `fold/1`."
+  @spec key_of_folded(String.t()) :: String.t()
+  def key_of_folded(folded) do
     stripped = String.replace(folded, @article, "", global: false)
 
     if String.trim(stripped) == "", do: folded, else: stripped
   end
+
+  defp ascii?(<<c, rest::binary>>) when c < 128, do: ascii?(rest)
+  defp ascii?(<<>>), do: true
+  defp ascii?(_binary), do: false
 end

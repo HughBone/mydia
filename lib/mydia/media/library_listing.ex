@@ -18,6 +18,7 @@ defmodule Mydia.Media.LibraryListing do
   """
 
   import Ecto.Query
+  import Mydia.DB, only: [json_extract: 2]
 
   alias Mydia.Accounts.Scope
   alias Mydia.Downloads.Download
@@ -46,6 +47,11 @@ defmodule Mydia.Media.LibraryListing do
     next_air_date: nil
   }
   @no_files %{file_count: 0, resolutions: [], total_size: 0}
+
+  # The MediaItem columns the snapshot reads from every matching item: to
+  # classify, filter, search and sort it. Everything else, the metadata blob
+  # above all, is only loaded for the rows that render.
+  @listing_fields [:id, :type, :title, :original_title, :year, :monitored, :inserted_at]
 
   # The options that filter the items query itself. Everything else is applied
   # in memory, and :search in particular must stay out: Media's own :search
@@ -118,7 +124,7 @@ defmodule Mydia.Media.LibraryListing do
     {title_rows, description_rows} =
       scope
       |> Media.media_items_query(Keyword.take(opts, @filter_keys))
-      |> build_rows()
+      |> build_rows(&listing_items(&1, opts))
       |> filter_quality(Keyword.get(opts, :quality))
       |> filter_progress(Keyword.get(opts, :progress))
       |> search(query)
@@ -134,13 +140,14 @@ defmodule Mydia.Media.LibraryListing do
     letter_start = window_start(letter_offsets, Keyword.get(opts, :letter), sort_by)
     start = max(letter_start - Keyword.get(opts, :above, 0), 0)
 
+    ids = Enum.map(rows, & &1.id)
+
     %Snapshot{
-      ids: Enum.map(rows, & &1.id),
+      ids: ids,
+      # The snapshot's own rows carry listing_items/1's partial items, so the
+      # rows that render are loaded whole, as every later batch is.
       rows:
-        rows
-        |> Enum.drop(start)
-        |> Enum.take(letter_start - start + limit)
-        |> put_progress(user_id),
+        rows(scope, ids |> Enum.drop(start) |> Enum.take(letter_start - start + limit), user_id),
       start: start,
       letter_start: letter_start,
       letter_offsets: letter_offsets,
@@ -184,8 +191,8 @@ defmodule Mydia.Media.LibraryListing do
 
   # Loads the items, then scopes every aggregate to the same query, so a
   # smart-section base query is evaluated identically each time.
-  defp build_rows(items_query) do
-    case Repo.all(items_query) do
+  defp build_rows(items_query, load_items \\ &Repo.all/1) do
+    case load_items.(items_query) do
       [] ->
         []
 
@@ -198,6 +205,71 @@ defmodule Mydia.Media.LibraryListing do
         Enum.map(items, &to_row(&1, series, files, downloading))
     end
   end
+
+  # Every matching item, with only @listing_fields and the metadata fields the
+  # listing reads pulled out of the JSON in SQL: release_date always (a movie's
+  # availability), overview only while searching and vote_average only for the
+  # rating sort, as each extraction parses the blob again. Decoding each item's
+  # whole metadata (cast, crew, videos, seasons) into structs was nearly all of
+  # a large library's load time, and only the rows on screen ever render it.
+  # These items never leave snapshot/2.
+  defp listing_items(items_query, opts) do
+    sort_by = Keyword.get(opts, :sort_by)
+
+    items_query
+    |> select([m], %{
+      item: struct(m, ^@listing_fields),
+      release_date: json_extract(m.metadata, "$.release_date"),
+      overview: nil,
+      vote_average: nil
+    })
+    |> maybe_select_metadata(:overview, (Keyword.get(opts, :search) || "") != "")
+    |> maybe_select_metadata(:vote_average, sort_by in ~w(rating_asc rating_desc))
+    |> Repo.all()
+    |> Enum.map(fn %{item: %MediaItem{} = item} = fields ->
+      %MediaItem{
+        item
+        | metadata: %MediaMetadata{
+            provider_id: nil,
+            provider: nil,
+            media_type: nil,
+            overview: fields.overview,
+            vote_average: listing_number(fields.vote_average),
+            release_date: listing_date(fields.release_date)
+          }
+      }
+    end)
+  end
+
+  defp maybe_select_metadata(query, _field, false), do: query
+
+  defp maybe_select_metadata(query, :overview, true),
+    do: select_merge(query, [m], %{overview: json_extract(m.metadata, "$.overview")})
+
+  defp maybe_select_metadata(query, :vote_average, true),
+    do: select_merge(query, [m], %{vote_average: json_extract(m.metadata, "$.vote_average")})
+
+  # PostgreSQL's ->> returns text, SQLite's json_extract the JSON number.
+  defp listing_number(value) when is_number(value), do: value
+
+  defp listing_number(value) when is_binary(value) do
+    case Float.parse(value) do
+      {number, _rest} -> number
+      :error -> nil
+    end
+  end
+
+  defp listing_number(_value), do: nil
+
+  # As MetadataType parses it: a malformed date is no date, not a crash.
+  defp listing_date(value) when is_binary(value) do
+    case Date.from_iso8601(value) do
+      {:ok, date} -> date
+      _ -> nil
+    end
+  end
+
+  defp listing_date(_value), do: nil
 
   defp to_row(%MediaItem{type: "movie"} = item, _series, files, downloading) do
     files = Map.get(files, item.id, @no_files)
@@ -483,8 +555,9 @@ defmodule Mydia.Media.LibraryListing do
   # article-led twin ("Harbor Watch", "The Harbor Watch"), and the item id
   # breaks any remaining tie so the order stays total across offset pages.
   defp title_key(%LibraryRow{item: item}) do
-    key = SortTitle.key(item.title)
-    {if(initial_of(key) == "#", do: 0, else: 1), key, SortTitle.fold(item.title), item.id}
+    folded = SortTitle.fold(item.title)
+    key = SortTitle.key_of_folded(folded)
+    {if(initial_of(key) == "#", do: 0, else: 1), key, folded, item.id}
   end
 
   defp initial_of(<<c, _rest::binary>>) when c in ?a..?z, do: <<c>>

@@ -639,6 +639,26 @@ defmodule Mydia.Media.LibraryListingTest do
       assert nothing.visible_ids == MapSet.new()
     end
 
+    # The snapshot sorts and filters on a few columns pulled out in SQL; the
+    # rows it hands back to render must still be whole items.
+    test "rendered rows carry the whole item and its metadata", %{user: user} do
+      item =
+        media_item_fixture(%{
+          title: "Lantern Quay",
+          original_title: "Quai des Lanternes",
+          metadata: %{
+            "poster_path" => "/lantern.jpg",
+            "overview" => "A ferry at dusk",
+            "genres" => ["Drama"]
+          }
+        })
+
+      assert [row] = page(user, sort_by: "title_asc").rows
+      assert row.item == Repo.get!(MediaItem, item.id)
+      assert row.item.metadata.poster_path == "/lantern.jpg"
+      assert row.item.metadata.genres == ["Drama"]
+    end
+
     test "rows/3 keeps the given order and drops ids that are gone", %{user: user} do
       a = media_item_fixture(%{title: "Quillback"})
       b = media_item_fixture(%{title: "Ashen Ferry"})

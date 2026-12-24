@@ -103,6 +103,7 @@ defmodule MydiaWeb.AdminNav do
     do: gettext("Plex and Jellyfin refresh and watched-status sync")
 
   def page_description(:requests), do: gettext("Approve or reject media requests from guests")
+
   def page_description(:search),
     do: gettext("Search for movies and TV shows across your configured indexers")
 

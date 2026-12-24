@@ -165,3 +165,6 @@ bench/cardigann/data/
 
 # Generated HDR test clips (scripts/generate-hdr-fixtures.sh). Never committed.
 test/fixtures/hdr/
+
+# Leftover Rust build output from the removed WebAssembly plugin system
+/plugins/

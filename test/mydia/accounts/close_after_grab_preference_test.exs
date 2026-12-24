@@ -6,21 +6,21 @@ defmodule Mydia.Accounts.CloseAfterGrabPreferenceTest do
   alias Mydia.Accounts
   alias Mydia.Accounts.UserPreference
 
-  test "defaults to false" do
+  test "defaults to true" do
     user = user_fixture()
     pref = Accounts.get_user_preference!(user)
 
-    refute UserPreference.close_manual_search_after_grab?(pref)
+    assert UserPreference.close_manual_search_after_grab?(pref)
   end
 
-  test "persists true via update_preference/2" do
+  test "persists false via update_preference/2" do
     user = user_fixture()
     pref = Accounts.get_user_preference!(user)
 
-    {:ok, _} = Accounts.update_preference(pref, %{"close_manual_search_after_grab" => true})
+    {:ok, _} = Accounts.update_preference(pref, %{"close_manual_search_after_grab" => false})
 
     reloaded = Accounts.get_user_preference!(user)
-    assert UserPreference.close_manual_search_after_grab?(reloaded)
+    refute UserPreference.close_manual_search_after_grab?(reloaded)
   end
 
   test "rejects non-boolean values" do

@@ -57,7 +57,9 @@ defmodule Mydia.Media.FileAccess do
       stacktrace: stacktrace
     })
 
-    Logger.warning(Exception.message(%MissingScopeError{}) <> "\n" <> Exception.format_stacktrace(stacktrace))
+    Logger.warning(
+      Exception.message(%MissingScopeError{}) <> "\n" <> Exception.format_stacktrace(stacktrace)
+    )
   end
 
   defp owning_item(%MediaFile{media_item_id: id}) when is_binary(id), do: Repo.get(MediaItem, id)

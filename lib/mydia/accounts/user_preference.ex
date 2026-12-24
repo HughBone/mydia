@@ -20,7 +20,7 @@ defmodule Mydia.Accounts.UserPreference do
   @defaults %{
     "metadata_language" => "en",
     "theme" => "system",
-    "close_manual_search_after_grab" => false,
+    "close_manual_search_after_grab" => true,
     "recommendations_expanded" => false,
     "discover_hide_owned" => false,
     "discover_show_ignored" => false,

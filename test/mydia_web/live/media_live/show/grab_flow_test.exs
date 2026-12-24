@@ -74,8 +74,15 @@ defmodule MydiaWeb.MediaLive.Show.GrabFlowTest do
 
   test "download click inserts the record and returns without waiting", %{
     conn: conn,
-    movie: movie
+    movie: movie,
+    admin: admin
   } do
+    # Opt out of closing after a grab so the row's failure state stays visible.
+    pref = Mydia.Accounts.get_user_preference!(admin)
+
+    {:ok, _} =
+      Mydia.Accounts.update_preference(pref, %{"close_manual_search_after_grab" => false})
+
     {:ok, view, _html} = live(conn, ~p"/media/#{movie.id}")
     open_with_release(view)
 
@@ -100,7 +107,7 @@ defmodule MydiaWeb.MediaLive.Show.GrabFlowTest do
     download_id = download.id
     assert_receive {:grab_failed, %{download_id: ^download_id}}, 2_000
 
-    # The modal stays open by default, and the row shows the failure.
+    # With the preference off, the modal stays open and the row shows the failure.
     render_async(view)
     assert has_element?(view, "#manual-search-modal")
     assert has_element?(view, ~s(button.btn-error[phx-click="download_from_search"]))
@@ -144,19 +151,10 @@ defmodule MydiaWeb.MediaLive.Show.GrabFlowTest do
     render_click(view, "toggle_close_after_grab", %{})
 
     pref = Mydia.Accounts.get_user_preference!(admin)
-    assert Mydia.Accounts.UserPreference.close_manual_search_after_grab?(pref)
+    refute Mydia.Accounts.UserPreference.close_manual_search_after_grab?(pref)
   end
 
-  test "grab closes the modal when the preference is enabled", %{
-    conn: conn,
-    movie: movie,
-    admin: admin
-  } do
-    pref = Mydia.Accounts.get_user_preference!(admin)
-
-    {:ok, _} =
-      Mydia.Accounts.update_preference(pref, %{"close_manual_search_after_grab" => true})
-
+  test "grab closes the modal by default", %{conn: conn, movie: movie} do
     {:ok, view, _html} = live(conn, ~p"/media/#{movie.id}")
 
     open_with_release(view)

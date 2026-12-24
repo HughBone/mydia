@@ -558,4 +558,24 @@ defmodule Mydia.Downloads do
       options: config.connection_settings || %{}
     }
   end
+
+  def requeue_import(download) do
+    case update_download(
+           download,
+           Mydia.Downloads.Download.cleared_import_failure_attrs()
+         ) do
+      {:ok, updated} ->
+        %{
+          "download_id" => updated.id,
+          "save_path" => nil,
+          "cleanup_client" => true,
+          "use_hardlinks" => true
+        }
+        |> Mydia.Jobs.MediaImport.new()
+        |> Mydia.Jobs.insert()
+
+      error ->
+        error
+    end
+  end
 end

@@ -39,6 +39,16 @@ defmodule MydiaWeb.Router do
     plug MydiaWeb.Plugs.ApiAuth
   end
 
+  pipeline :import_mcp do
+    plug MydiaWeb.Plugs.LibraryApiAuth
+  end
+
+  scope "/api", MydiaWeb do
+    pipe_through :import_mcp
+    post "/mcp", ImportMCPController, :handle_request
+    get "/mcp", ImportMCPController, :unsupported
+  end
+
   # Library API pipeline - API keys only, supplied as a header.
   #
   # Deliberately does NOT reuse :api_auth: that pipeline accepts a Guardian

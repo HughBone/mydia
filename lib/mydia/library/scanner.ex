@@ -61,7 +61,8 @@ defmodule Mydia.Library.Scanner do
 
     case validate_directory(directory_path) do
       :ok ->
-        result = do_scan(directory_path, recursive, extensions, progress_callback, path_callback)
+        result =
+          do_scan(directory_path, recursive, extensions, progress_callback, path_callback, opts)
 
         Logger.info("Library scan completed",
           directory: directory_path,
@@ -205,8 +206,9 @@ defmodule Mydia.Library.Scanner do
     end
   end
 
-  defp do_scan(directory_path, recursive, extensions, progress_callback, path_callback) do
+  defp do_scan(directory_path, recursive, extensions, progress_callback, path_callback, opts) do
     initial_state = %{
+      follow_symlinks: Keyword.get(opts, :follow_symlinks, true),
       files: [],
       errors: [],
       file_count: 0,
@@ -258,27 +260,11 @@ defmodule Mydia.Library.Scanner do
           state
         end
 
+      {:ok, %File.Stat{type: :symlink}} when not state.follow_symlinks ->
+        state
+
       {:ok, %File.Stat{type: :symlink}} ->
-        # Follow symlink to check what it points to
-        case File.stat(path) do
-          {:ok, %File.Stat{type: :directory}} when recursive ->
-            if trash_directory?(path) do
-              state
-            else
-              walk_directory(path, recursive, extensions, progress_callback, path_callback, state)
-            end
-
-          {:ok, %File.Stat{type: :regular}} ->
-            process_file(path, extensions, progress_callback, path_callback, state)
-
-          {:ok, _} ->
-            state
-
-          {:error, reason} ->
-            error = %{path: path, reason: reason, type: :symlink_resolution_error}
-            Logger.debug("Failed to resolve symlink", path: path, reason: reason)
-            %{state | errors: [error | state.errors]}
-        end
+        follow_link(path, recursive, extensions, progress_callback, path_callback, state)
 
       {:ok, %File.Stat{type: :regular}} ->
         process_file(path, extensions, progress_callback, path_callback, state)
@@ -290,6 +276,29 @@ defmodule Mydia.Library.Scanner do
       {:error, reason} ->
         error = %{path: path, reason: reason, type: :stat_error}
         Logger.debug("Failed to stat file", path: path, reason: reason)
+        %{state | errors: [error | state.errors]}
+    end
+  end
+
+  defp follow_link(path, recursive, extensions, progress_callback, path_callback, state) do
+    # Follow symlink to check what it points to
+    case File.stat(path) do
+      {:ok, %File.Stat{type: :directory}} when recursive ->
+        if trash_directory?(path) do
+          state
+        else
+          walk_directory(path, recursive, extensions, progress_callback, path_callback, state)
+        end
+
+      {:ok, %File.Stat{type: :regular}} ->
+        process_file(path, extensions, progress_callback, path_callback, state)
+
+      {:ok, _} ->
+        state
+
+      {:error, reason} ->
+        error = %{path: path, reason: reason, type: :symlink_resolution_error}
+        Logger.debug("Failed to resolve symlink", path: path, reason: reason)
         %{state | errors: [error | state.errors]}
     end
   end

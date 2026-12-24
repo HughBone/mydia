@@ -47,25 +47,7 @@ defmodule Mydia.Library.ImportRuns do
   end
 
   defp start_review_run(library_path, user_id) do
-    # The run and its job commit together: a run with no job would stay
-    # active forever and block every later scan of the path.
-    result =
-      Repo.transaction(fn ->
-        with {:ok, run} <-
-               create_import_run(%{
-                 library_path_id: library_path.id,
-                 user_id: user_id,
-                 mode: :review
-               }),
-             {:ok, _job} <-
-               %{"import_run_id" => run.id}
-               |> Mydia.Jobs.ImportRun.new()
-               |> Mydia.Jobs.insert() do
-          run
-        else
-          {:error, reason} -> Repo.rollback(reason)
-        end
-      end)
+    result = start_scan(library_path, user_id, nil)
 
     case result do
       {:ok, run} ->
@@ -83,6 +65,32 @@ defmodule Mydia.Library.ImportRuns do
 
         []
     end
+  end
+
+  def start_scan(library_path, user_id, folder, opts \\ []) do
+    job_args =
+      Map.reject(%{"folder" => folder, "follow_symlinks" => opts[:follow_symlinks]}, fn {_, v} ->
+        is_nil(v)
+      end)
+
+    # The run and its job commit together: a run with no job would stay
+    # active forever and block every later scan of the path.
+    Repo.transaction(fn ->
+      with {:ok, run} <-
+             create_import_run(%{
+               library_path_id: library_path.id,
+               user_id: user_id,
+               mode: :review
+             }),
+           {:ok, _job} <-
+             Map.put(job_args, "import_run_id", run.id)
+             |> Mydia.Jobs.ImportRun.new()
+             |> Mydia.Jobs.insert() do
+        run
+      else
+        {:error, reason} -> Repo.rollback(reason)
+      end
+    end)
   end
 
   @doc """

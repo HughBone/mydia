@@ -46,10 +46,11 @@ defmodule Mydia.ImportCandidates.EpisodeOrder do
   library path. Run once a scan has written its candidates.
   """
   @spec fill_library(binary()) :: non_neg_integer()
-  def fill_library(library_path_id) do
+  def fill_library(library_path_id, folder \\ nil) do
     ImportCandidate
     |> where([c], c.library_path_id == ^library_path_id)
     |> where([c], is_nil(c.dismissed_at) and is_nil(c.queued_op))
+    |> Mydia.Library.ImportFolder.restrict(folder)
     |> where([c], c.media_type == "tv_show")
     |> Repo.all()
     |> Enum.group_by(& &1.anchor_key)

@@ -120,7 +120,7 @@ defmodule Mydia.Jobs.MediaImport do
 
         :ok
 
-      not is_nil(download.imported_at) ->
+      not is_nil(download.imported_at) and not resolving_files?(download, args) ->
         # Idempotency guard: download already imported. Duplicate enqueues
         # from polling, retries, or snooze races land here harmlessly. Do
         # NOT fall into the snooze loop or re-import below.
@@ -155,6 +155,16 @@ defmodule Mydia.Jobs.MediaImport do
         end
     end
   end
+
+  # Partial successes already carry imported_at. Only explicit file selections
+  # may finish those rows, and only while they still need resolution.
+  defp resolving_files?(%{match_status: "unresolved_files"}, %Args{
+         partial: false,
+         target_files: [_ | _]
+       }),
+       do: true
+
+  defp resolving_files?(_, _), do: false
 
   defp perform_unblocked(%{completed_at: nil} = download, args, attempt, raw_args),
     do: Failure.handle_incomplete_download(download, args, attempt, raw_args)

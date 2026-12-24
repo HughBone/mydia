@@ -106,6 +106,10 @@ defmodule Mydia.Downloads.Queue.Rematch do
   end
 
   def resolve_file_mappings(%Download{} = download, mappings) when is_list(mappings) do
+    with {:ok, _job} <- enqueue_mappings(download, mappings), do: {:ok, download}
+  end
+
+  def enqueue_mappings(%Download{} = download, mappings) do
     # Build target_files for the MediaImport job (mappings always use string keys)
     target_files =
       Enum.map(mappings, fn mapping ->
@@ -117,16 +121,13 @@ defmodule Mydia.Downloads.Queue.Rematch do
 
     # Don't clear match_status or unresolved_files metadata here — the import job
     # clears them on success. This preserves data for retry if import fails.
-    case %{
-           "download_id" => download.id,
-           "target_files" => target_files,
-           "use_hardlinks" => true
-         }
-         |> Mydia.Jobs.MediaImport.new()
-         |> Mydia.Jobs.insert() do
-      {:ok, _job} -> {:ok, download}
-      {:error, changeset} -> {:error, changeset}
-    end
+    %{
+      "download_id" => download.id,
+      "target_files" => target_files,
+      "use_hardlinks" => true
+    }
+    |> Mydia.Jobs.MediaImport.new()
+    |> Mydia.Jobs.insert()
   end
 
   @doc """

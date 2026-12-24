@@ -482,6 +482,7 @@ defmodule Mydia.ImportCandidates.Review do
   def outstanding(library_path_id, limit, opts \\ []) do
     library_path_id
     |> outstanding_query()
+    |> Mydia.Library.ImportFolder.restrict(opts[:folder])
     |> maybe_after_id(Keyword.get(opts, :after))
     |> order_by([c], asc: c.id)
     |> limit(^limit)
@@ -498,9 +499,10 @@ defmodule Mydia.ImportCandidates.Review do
   how large the outstanding set is.
   """
   @spec count_outstanding(binary()) :: non_neg_integer()
-  def count_outstanding(library_path_id) do
+  def count_outstanding(library_path_id, folder \\ nil) do
     library_path_id
     |> outstanding_query()
+    |> Mydia.Library.ImportFolder.restrict(folder)
     |> Repo.aggregate(:count)
   end
 

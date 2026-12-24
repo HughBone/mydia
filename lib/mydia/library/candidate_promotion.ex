@@ -325,6 +325,7 @@ defmodule Mydia.Library.CandidatePromotion do
       :last_error,
       :next_retry_at,
       :dismissed_at,
+      :queued_op,
       :discovered_at,
       :updated_at
     ])

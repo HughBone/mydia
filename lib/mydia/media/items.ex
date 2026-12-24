@@ -469,8 +469,6 @@ defmodule Mydia.Media.Items do
     end
   end
 
-  defp apply_initial_season_monitoring(%MediaItem{monitored: false}, _season_monitoring), do: :ok
-
   defp apply_initial_season_monitoring(%MediaItem{} = media_item, "future") do
     Monitoring.apply_episode_monitoring(media_item, :future)
   end

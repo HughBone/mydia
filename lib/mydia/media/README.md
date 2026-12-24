@@ -348,18 +348,19 @@ user can unmonitor an empty season. Mydia renders seasons by grouping existing
 episode rows, so that state is neither visible nor settable. A seasons table
 would buy two sources of truth that can disagree.
 
-What is stored is `media_items.monitor_new_seasons` (`:all | :none`), because a
-season that does not exist yet has no episodes to inherit from. It has to stay
-independent of the presets. Inferring it from the applied preset (tried
-2026-08-13, reverted) makes two states unreachable: keeping everything currently
-monitored without chasing new seasons, and setting the flag at all without a bulk
-rewrite that destroys hand-curated per-season monitoring. It also lets a preset
-contradict itself, since `:future` unmonitors every aired episode while implying
-new seasons are wanted.
+Seasons that do not exist yet always arrive monitored. The old per-show "New
+seasons" checkbox (`media_items.monitor_new_seasons`) was removed from the UI and
+is no longer read; the column remains only so old rows and activity history
+still load.
+
+Episode flags are also independent of the show's own `monitored` flag. The show
+flag is the master switch that every search query already joins on, so an
+unmonitored show keeps its episodes wanted ("All Episodes") and simply searches
+for none of them until it is switched on.
 
 Admission order for a newly discovered episode (`should_monitor_new_episode?/2`):
-show unmonitored gives false; a season that already has episodes gives
-`any?(monitored)`; season 0 gives false; otherwise `monitor_new_seasons`.
+a season that already has episodes gives `any?(monitored)`; season 0 gives
+false; otherwise true.
 
 Any path that empties a season erases its intent. `provider_switch.ex` deletes
 all episodes before re-upserting, so it captures the per-season verdict first and

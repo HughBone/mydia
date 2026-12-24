@@ -213,33 +213,6 @@ defmodule Mydia.MediaTest do
       assert {:error, {:invalid_type, _}} = Media.apply_episode_monitoring(media_item, :all)
     end
 
-    test "set_monitor_new_seasons/2 is independent of the presets" do
-      # The state the folded-in version could not express: keep everything I
-      # have monitored, but do not chase seasons that show up later.
-      media_item = media_item_fixture(%{type: "tv_show", monitored: true})
-      episode_fixture(media_item_id: media_item.id, season_number: 1, episode_number: 1)
-
-      {:ok, _} = Media.apply_episode_monitoring(media_item, :all)
-      {:ok, updated} = Media.set_monitor_new_seasons(media_item, :none)
-
-      assert updated.monitor_new_seasons == :none
-      assert Enum.all?(Media.list_episodes(Scope.unrestricted(), media_item.id), & &1.monitored)
-      refute Media.should_monitor_new_episode?(updated, 9)
-      assert Media.should_monitor_new_episode?(updated, 1)
-    end
-
-    test "set_monitor_new_seasons/2 writes through a stale struct" do
-      media_item = media_item_fixture(%{type: "tv_show", monitor_new_seasons: :all})
-
-      {:ok, _} = Media.set_monitor_new_seasons(media_item, :none)
-      # media_item is now stale, still holding :all. A changeset would see no
-      # change and skip the write.
-      {:ok, _} = Media.set_monitor_new_seasons(media_item, :all)
-
-      assert Media.get_media_item!(Scope.unrestricted(), media_item.id).monitor_new_seasons ==
-               :all
-    end
-
     test "derive_monitoring_preset/1 says :none when nothing is monitored" do
       # Regression: :none was checked last and several partitions produce the
       # empty set, so a fully-aired show with nothing monitored read back as
@@ -371,19 +344,6 @@ defmodule Mydia.MediaTest do
   describe "new episode admission" do
     import Mydia.MediaFixtures
 
-    test "an unmonitored show admits nothing" do
-      media_item = media_item_fixture(%{type: "tv_show", monitored: false})
-
-      episode_fixture(
-        media_item_id: media_item.id,
-        season_number: 1,
-        episode_number: 1,
-        monitored: true
-      )
-
-      refute Media.should_monitor_new_episode?(media_item, 1)
-    end
-
     test "a season with any monitored episode admits new episodes" do
       media_item = media_item_fixture(%{type: "tv_show", monitored: true})
 
@@ -426,18 +386,17 @@ defmodule Mydia.MediaTest do
       refute Media.should_monitor_new_episode?(media_item, 3)
     end
 
-    test "a brand new season follows monitor_new_seasons: :all" do
+    test "a brand new season is always admitted, even with monitor_new_seasons: :none" do
       media_item =
-        media_item_fixture(%{type: "tv_show", monitored: true, monitor_new_seasons: :all})
+        media_item_fixture(%{type: "tv_show", monitored: true, monitor_new_seasons: :none})
 
       assert Media.should_monitor_new_episode?(media_item, 4)
     end
 
-    test "a brand new season follows monitor_new_seasons: :none" do
-      media_item =
-        media_item_fixture(%{type: "tv_show", monitored: true, monitor_new_seasons: :none})
+    test "an unmonitored show still admits new episodes; the show flag gates searching" do
+      media_item = media_item_fixture(%{type: "tv_show", monitored: false})
 
-      refute Media.should_monitor_new_episode?(media_item, 4)
+      assert Media.should_monitor_new_episode?(media_item, 1)
     end
 
     test "a brand new specials season is never admitted" do

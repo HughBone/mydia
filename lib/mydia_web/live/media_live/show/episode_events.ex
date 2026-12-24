@@ -88,27 +88,6 @@ defmodule MydiaWeb.MediaLive.Show.EpisodeEvents do
     end
   end
 
-  def toggle_monitor_new_seasons(_params, socket) do
-    with :ok <- Authorization.authorize_update_media(socket) do
-      media_item = socket.assigns.media_item
-      mode = if media_item.monitor_new_seasons == :all, do: :none, else: :all
-
-      {:ok, updated} = Media.set_monitor_new_seasons(media_item, mode)
-
-      message =
-        if mode == :all,
-          do: gettext("New seasons will be monitored"),
-          else: gettext("New seasons will not be monitored")
-
-      {:noreply,
-       socket
-       |> assign(:media_item, load_media_item(socket.assigns.current_scope, updated.id))
-       |> put_flash(:info, message)}
-    else
-      {:unauthorized, socket} -> {:noreply, socket}
-    end
-  end
-
   def toggle_episode_monitored(%{"episode-id" => episode_id}, socket) do
     with :ok <- Authorization.authorize_update_media(socket) do
       episode = Media.get_episode!(socket.assigns.current_scope, episode_id)

@@ -269,28 +269,6 @@ defmodule MydiaWeb.MediaLive.Show.Components do
               </div>
 
               <div class="flex items-center gap-4 whitespace-nowrap">
-                <%!-- Standing rule, not an action. Independent of the presets
-                    on purpose: "everything I have, but do not chase new
-                    seasons" is a real thing to want, and inferring this from
-                    the preset made it unsayable. --%>
-                <label
-                  class="flex items-center gap-1.5 cursor-pointer text-base-content/70"
-                  title={
-                    gettext(
-                      "Whether a season added later arrives monitored. Episodes added to a season you already have follow that season instead."
-                    )
-                  }
-                >
-                  <input
-                    type="checkbox"
-                    id="monitor-new-seasons-toggle"
-                    class="checkbox checkbox-xs"
-                    checked={@media_item.monitor_new_seasons == :all}
-                    phx-click="toggle_monitor_new_seasons"
-                  />
-                  <span>{gettext("New seasons")}</span>
-                </label>
-
                 <%!-- One-shot bulk actions. --%>
                 <MonitoringMenu.episode_monitoring_menu episodes={@media_item.episodes} />
               </div>

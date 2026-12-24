@@ -248,7 +248,7 @@ defmodule Mydia.Media.CreateMediaItemSeasonMonitoringTest do
   end
 
   describe "monitored: false" do
-    test "unmonitored show creates all episodes unmonitored regardless of season_monitoring",
+    test "unmonitored show still creates its episodes monitored; the show flag gates searching",
          %{config: config, tmdb_id: tmdb_id} do
       assert {:ok, media_item} =
                Media.create_media_item(
@@ -266,7 +266,9 @@ defmodule Mydia.Media.CreateMediaItemSeasonMonitoringTest do
 
       episodes = Repo.all(from(e in Episode, where: e.media_item_id == ^media_item.id))
       assert length(episodes) == 5
-      assert Enum.all?(episodes, fn e -> not e.monitored end)
+      refute Repo.get!(Mydia.Media.MediaItem, media_item.id).monitored
+      # Season 0 stays opt-in; every regular episode is monitored.
+      assert Enum.all?(episodes, fn e -> e.monitored or e.season_number == 0 end)
     end
   end
 

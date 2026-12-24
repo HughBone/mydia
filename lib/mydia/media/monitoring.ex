@@ -7,7 +7,7 @@ defmodule Mydia.Media.Monitoring do
   import Ecto.Query, warn: false
   alias Mydia.Repo
   alias Mydia.Accounts.Scope
-  alias Mydia.Media.{Episode, Episodes, Items, MediaItem}
+  alias Mydia.Media.{Episode, Episodes, MediaItem}
   alias Mydia.Events
   alias Mydia.Library.MediaFile
 
@@ -181,38 +181,6 @@ defmodule Mydia.Media.Monitoring do
     |> elem(0)
   end
 
-  @doc """
-  Sets whether seasons that do not exist yet arrive monitored.
-
-  Deliberately independent of the presets. Inferring it from the preset made
-  two states unreachable: "monitor everything I have but do not chase new
-  seasons", and setting the flag at all without a bulk rewrite that destroys
-  hand-curated per-season monitoring. It also let a preset contradict itself,
-  since :future unmonitors every aired episode while implying new seasons are
-  wanted.
-  """
-  @spec set_monitor_new_seasons(MediaItem.t(), :all | :none) ::
-          {:ok, MediaItem.t()} | {:error, term()}
-  def set_monitor_new_seasons(%MediaItem{} = media_item, mode) when mode in [:all, :none] do
-    # update_all rather than a changeset: the caller's struct may be stale, and
-    # a changeset whose value matches the stale struct produces no change, so
-    # the write would silently skip while the row still held the old value.
-    MediaItem
-    |> where([m], m.id == ^media_item.id)
-    |> Repo.update_all(set: [monitor_new_seasons: mode, updated_at: DateTime.utc_now()])
-
-    updated = Items.get_media_item!(Scope.system(), media_item.id)
-
-    Events.media_item_updated(
-      updated,
-      :user,
-      "media_context",
-      "New season monitoring set to #{mode}"
-    )
-
-    {:ok, updated}
-  end
-
   # Partition episodes into those to monitor and those to unmonitor based on preset
   defp partition_episodes_by_preset(episodes, :all) do
     # Monitor all episodes (except season 0 specials)
@@ -271,15 +239,16 @@ defmodule Mydia.Media.Monitoring do
   Decides whether an episode discovered by a refresh, scan, or provider switch
   should arrive monitored.
 
+  Independent of the show's own `monitored` flag: that flag is the master
+  switch every search already checks, so episodes default to wanted and an
+  unmonitored show simply searches for none of them until it is switched on.
+
   A new episode inherits the season it lands in, so unmonitoring a season also
-  stops that season's future episodes. A season that does not exist yet has
-  nothing to inherit, so it falls back to the show's `monitor_new_seasons`
-  setting. Specials are opt-in: a brand-new season 0 is never admitted, but an
-  existing season 0 that the user has monitored is.
+  stops that season's future episodes. A season that does not exist yet always
+  arrives monitored. Specials are opt-in: a brand-new season 0 is never
+  admitted, but an existing season 0 that the user has monitored is.
   """
   @spec should_monitor_new_episode?(MediaItem.t(), integer()) :: boolean()
-  def should_monitor_new_episode?(%MediaItem{monitored: false}, _season_number), do: false
-
   def should_monitor_new_episode?(%MediaItem{} = media_item, season_number) do
     monitored_flags =
       Episode
@@ -289,7 +258,7 @@ defmodule Mydia.Media.Monitoring do
       |> Repo.all()
 
     case monitored_flags do
-      [] -> season_number > 0 and media_item.monitor_new_seasons == :all
+      [] -> season_number > 0
       flags -> Enum.any?(flags)
     end
   end

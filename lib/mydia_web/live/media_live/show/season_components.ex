@@ -473,7 +473,7 @@ defmodule MydiaWeb.MediaLive.Show.SeasonComponents do
 
     chip =
       cond do
-        counts.missing > 0 ->
+        counts.missing > 0 and assigns.season_number != 0 ->
           %{
             class: "badge badge-warning",
             label: ngettext("%{count} missing", "%{count} missing", counts.missing)

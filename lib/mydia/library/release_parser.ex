@@ -355,6 +355,7 @@ defmodule Mydia.Library.ReleaseParser do
   # ---- parse_with_path/2 helpers ----
 
   defp merge_tv_folder(filename_result, filename, file_path, tv, tv_folder_info) do
+    filename_result = with_bare_episode_number(filename_result, filename)
     folder_title = if tv_folder_info, do: tv_folder_info.title, else: tv.show_name
     folder_year = if tv_folder_info, do: tv_folder_info.year, else: nil
     external_id = if tv_folder_info, do: tv_folder_info.external_id, else: nil
@@ -386,6 +387,38 @@ defmodule Mydia.Library.ReleaseParser do
       engine_flags: filename_result.engine_flags
     }
     |> SampleDetector.apply_detection(file_path)
+  end
+
+  # Inside a TV season folder, a filename with no SxxEyy marker often
+  # carries the episode as a bare number: `001 - Departure.mp4`,
+  # `Show - 12 [1080p].mkv`, `07.mkv`. The filename parser cannot treat a
+  # bare number as an episode on its own (it could be part of a title),
+  # but the folder already says this is TV, so take it here. Four-digit
+  # values in the 1900-2099 range are left alone as likely years.
+  @bare_episode_res [
+    ~r/^\s*(\d{1,4})(?:\s*[-–—_.]\s|\s*$|\s+)/u,
+    ~r/\s[-–—]\s+(\d{1,4})(?=\s|$|[\[(._-])/u
+  ]
+
+  defp with_bare_episode_number(%ParsedFileInfo{episodes: eps} = result, filename)
+       when eps in [nil, []] do
+    stem = Path.rootname(filename)
+
+    case Enum.find_value(@bare_episode_res, &bare_episode(&1, stem)) do
+      nil -> result
+      ep -> %{result | episodes: [ep]}
+    end
+  end
+
+  defp with_bare_episode_number(result, _filename), do: result
+
+  defp bare_episode(regex, stem) do
+    with [_, digits] <- Regex.run(regex, stem),
+         n when n > 0 and (n < 1900 or n > 2099) <- String.to_integer(digits) do
+      n
+    else
+      _ -> nil
+    end
   end
 
   defp merge_movie_folder(filename_result, filename, file_path, movie_info) do

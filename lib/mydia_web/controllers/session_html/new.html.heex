@@ -37,13 +37,27 @@
           <label class="label" for="user_password">
             <span class="label-text">{gettext("Password")}</span>
           </label>
-          <input
-            type="password"
-            name="user[password]"
-            id="user_password"
-            class="input input-bordered w-full"
-            required
-          />
+          <div class="input input-bordered w-full flex items-center gap-2 pr-1">
+            <input
+              type="password"
+              name="user[password]"
+              id="user_password"
+              class="grow"
+              autocomplete="current-password"
+              required
+            />
+            <button
+              type="button"
+              id="toggle-password-visibility"
+              class="btn btn-ghost btn-xs btn-square"
+              aria-label="Show password"
+              aria-pressed="false"
+              onclick="const i=document.getElementById('user_password');const show=i.type==='password';i.type=show?'text':'password';this.setAttribute('aria-pressed',show);this.setAttribute('aria-label',show?'Hide password':'Show password');this.querySelector('.pw-show').classList.toggle('hidden',show);this.querySelector('.pw-hide').classList.toggle('hidden',!show);"
+            >
+              <.icon name="hero-eye" class="pw-show w-4 h-4" />
+              <.icon name="hero-eye-slash" class="pw-hide hidden w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <div class="form-control mt-6">

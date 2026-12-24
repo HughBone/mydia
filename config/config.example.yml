@@ -189,6 +189,12 @@ downloads:
   # release beats a dub-only one. Each show can override this from its page.
   audio_language: original
 
+  # For monitored anime, prefer a release with both English and Japanese audio
+  # over every other release (resolution included). When none is offered,
+  # search falls back to audio_language above.
+  # Environment variable: DOWNLOAD_ANIME_DUAL_AUDIO (true/false)
+  anime_dual_audio: false
+
   # Subtitles to go and fetch, most preferred first. This is what a season
   # fetch looks for and what subtitle search starts from.
   # Environment variable: DOWNLOAD_SUBTITLE_LANGUAGE (comma-separated)

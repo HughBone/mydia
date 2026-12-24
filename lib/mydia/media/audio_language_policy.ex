@@ -20,22 +20,37 @@ defmodule Mydia.Media.AudioLanguagePolicy do
   counts how many preferred languages it carries, which breaks ties in favour
   of dual audio. An empty list, or no policy at all, ranks every release 0,
   which leaves ranking exactly as it was before languages were considered.
+
+  ## Anime dual audio
+
+  With `downloads.anime_dual_audio` on (`DOWNLOAD_ANIME_DUAL_AUDIO`), a
+  monitored anime item also requires `required`, English and Japanese
+  together. `release_rank/2` puts every release carrying all of them ahead of
+  every release that does not, and the preference list orders each group, so
+  search grabs a dual-audio release whenever one is offered and falls back to
+  the usual choice when none is. `rank/2` ignores `required`: it answers
+  whether a file has the preferred language at all, which is what the upgrade
+  gap checks need.
   """
 
+  alias Mydia.Media.MediaCategory
   alias Mydia.Media.MediaItem
   alias Mydia.Metadata.LanguageCode
 
   @original "original"
+  @dual_audio ["en", "ja"]
+  @anime_categories Enum.map(MediaCategory.anime_categories(), &Atom.to_string/1)
 
   @enforce_keys [:languages, :source]
-  defstruct [:languages, :source, :original_language]
+  defstruct [:languages, :source, :original_language, required: []]
 
   @type source :: :show | :server
 
   @type t :: %__MODULE__{
           languages: [String.t()],
           source: source(),
-          original_language: String.t() | nil
+          original_language: String.t() | nil,
+          required: [String.t()]
         }
 
   @doc """
@@ -57,20 +72,48 @@ defmodule Mydia.Media.AudioLanguagePolicy do
 
   @doc """
   The policy that governs `media_item`: its own download audio choice when set,
-  otherwise the server's. Pass `server_language:` to avoid reading the runtime
-  config (tests, or a caller that already holds it).
+  otherwise the server's, plus the dual-audio requirement for a monitored anime
+  item when `downloads.anime_dual_audio` is on. Pass `server_language:` and
+  `anime_dual_audio:` to avoid reading the runtime config (tests, or a caller
+  that already holds it).
   """
   @spec effective(MediaItem.t(), keyword()) :: t()
   def effective(%MediaItem{} = media_item, opts \\ []) do
     original = LanguageCode.original_language_from(media_item.metadata)
 
-    case media_item.download_audio_language do
-      choice when is_binary(choice) ->
-        new(expand(choice), :show, original)
+    policy =
+      case media_item.download_audio_language do
+        choice when is_binary(choice) ->
+          new(expand(choice), :show, original)
 
-      _ ->
-        choice = Keyword.get_lazy(opts, :server_language, &server_language/0)
-        new(expand(choice), :server, original)
+        _ ->
+          choice = Keyword.get_lazy(opts, :server_language, &server_language/0)
+          new(expand(choice), :server, original)
+      end
+
+    if requires_dual_audio?(media_item, opts),
+      do: %{policy | required: @dual_audio},
+      else: policy
+  end
+
+  # Only monitored anime: an unmonitored item is never searched automatically,
+  # and a manual search on it should rank as it always has.
+  defp requires_dual_audio?(%MediaItem{monitored: true, category: category}, opts)
+       when category in @anime_categories,
+       do: Keyword.get_lazy(opts, :anime_dual_audio, &anime_dual_audio?/0)
+
+  defp requires_dual_audio?(_media_item, _opts), do: false
+
+  @doc """
+  `downloads.anime_dual_audio` from the layered runtime config, read through
+  `Mydia.Config.get/0` so a value saved in the settings UI applies without a
+  restart.
+  """
+  @spec anime_dual_audio?() :: boolean()
+  def anime_dual_audio? do
+    case Mydia.Config.get() do
+      %{downloads: %{anime_dual_audio: true}} -> true
+      _ -> false
     end
   end
 
@@ -107,6 +150,27 @@ defmodule Mydia.Media.AudioLanguagePolicy do
     Enum.find_index(preferred, &(&1 in languages)) || length(preferred)
   end
 
+  @doc """
+  The rank release search sorts by: `rank/2`, pushed behind every release that
+  carries all of the policy's `required` languages when `languages` misses one.
+  Lower is better.
+  """
+  @spec release_rank(t() | nil, [String.t()]) :: non_neg_integer()
+  def release_rank(nil, _languages), do: 0
+
+  def release_rank(%__MODULE__{languages: preferred} = policy, languages) do
+    if missing_required?(policy, languages),
+      do: length(preferred) + 1 + rank(policy, languages),
+      else: rank(policy, languages)
+  end
+
+  @doc "Whether `languages` lacks any of the policy's `required` languages."
+  @spec missing_required?(t() | nil, [String.t()]) :: boolean()
+  def missing_required?(nil, _languages), do: false
+
+  def missing_required?(%__MODULE__{required: required}, languages),
+    do: not Enum.all?(required, &(&1 in languages))
+
   @doc "How many preferred languages `languages` carries."
   @spec matches(t() | nil, [String.t()]) :: non_neg_integer()
   def matches(nil, _languages), do: 0
@@ -118,8 +182,13 @@ defmodule Mydia.Media.AudioLanguagePolicy do
   @spec event_fields(t() | nil) :: map()
   def event_fields(nil), do: %{}
 
-  def event_fields(%__MODULE__{languages: languages, source: source}) do
-    %{"audio_preference" => languages, "audio_preference_source" => Atom.to_string(source)}
+  def event_fields(%__MODULE__{languages: languages, source: source, required: required}) do
+    fields = %{
+      "audio_preference" => languages,
+      "audio_preference_source" => Atom.to_string(source)
+    }
+
+    if required == [], do: fields, else: Map.put(fields, "audio_required", required)
   end
 
   defp resolve(@original, nil), do: []

@@ -584,7 +584,9 @@ defmodule Mydia.Indexers.ReleaseRanker do
   #      the search never outranks one that does, regardless of language,
   #      resolution, or format
   #   2. language rank, so a release in a preferred audio language beats one
-  #      without it among everything the hard removals kept
+  #      without it among everything the hard removals kept (under anime dual
+  #      audio, a release with English and Japanese beats every other one;
+  #      see AudioLanguagePolicy.release_rank/2)
   #   3. resolution preference index, so a profile's resolution choice is never
   #      overridden by a format score
   #   4. language matches, so dual audio beats a single matching language
@@ -971,7 +973,7 @@ defmodule Mydia.Indexers.ReleaseRanker do
     %{
       audio_languages: languages,
       audio_assumed: assumed?,
-      language_rank: AudioLanguagePolicy.rank(policy, languages),
+      language_rank: AudioLanguagePolicy.release_rank(policy, languages),
       language_matches: AudioLanguagePolicy.matches(policy, languages)
     }
   end

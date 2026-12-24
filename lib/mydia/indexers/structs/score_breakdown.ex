@@ -33,6 +33,7 @@ defmodule Mydia.Indexers.Structs.ScoreBreakdown do
   Language fields (defaults in brackets), filled from the release title against
   the search's `Mydia.Media.AudioLanguagePolicy`:
   - `:language_rank` (0) - position of the best preferred language, lower is better
+    (`Mydia.Media.AudioLanguagePolicy.release_rank/2`)
   - `:language_matches` (0) - how many preferred languages the title carries
   - `:audio_languages` ([]) - detected audio languages, canonical codes
   - `:audio_assumed` (false) - true when the title named no audio language

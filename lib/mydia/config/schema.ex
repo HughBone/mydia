@@ -150,6 +150,12 @@ defmodule Mydia.Config.Schema do
       # Mydia.Media.AudioLanguagePolicy.
       field :audio_language, :string, default: "original"
 
+      # When true, search for a monitored anime item (category anime_series or
+      # anime_movie) prefers a release carrying both English and Japanese audio
+      # over every other release, falling back to audio_language ordering when
+      # none is offered. See Mydia.Media.AudioLanguagePolicy.release_rank/2.
+      field :anime_dual_audio, :boolean, default: false
+
       # Which subtitle languages to go and get, most preferred first. Read by
       # the season bulk fetch to decide what a file is missing, and by the
       # search modal to seed its language chips.
@@ -367,7 +373,8 @@ defmodule Mydia.Config.Schema do
       :release_blacklist_default_ttl_days,
       :auto_reject_limit,
       :min_seeders,
-      :audio_language
+      :audio_language,
+      :anime_dual_audio
     ])
     |> validate_number(:monitor_interval_minutes, greater_than: 0)
     |> validate_number(:release_blacklist_default_ttl_days, greater_than: 0)

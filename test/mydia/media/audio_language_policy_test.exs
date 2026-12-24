@@ -144,4 +144,78 @@ defmodule Mydia.Media.AudioLanguagePolicyTest do
       assert AudioLanguagePolicy.rank(policy, ["it"]) == 0
     end
   end
+
+  describe "anime dual audio" do
+    defp anime(attrs \\ %{}) do
+      struct(
+        %MediaItem{
+          category: "anime_series",
+          monitored: true,
+          download_audio_language: nil,
+          metadata: metadata("ja")
+        },
+        attrs
+      )
+    end
+
+    defp effective(item, enabled?),
+      do:
+        AudioLanguagePolicy.effective(item,
+          server_language: "original",
+          anime_dual_audio: enabled?
+        )
+
+    test "requires English and Japanese for monitored anime when enabled" do
+      assert effective(anime(), true).required == ["en", "ja"]
+      assert effective(anime(%{category: "anime_movie"}), true).required == ["en", "ja"]
+    end
+
+    test "requires nothing when disabled, unmonitored or not anime" do
+      assert effective(anime(), false).required == []
+      assert effective(anime(%{monitored: false}), true).required == []
+      assert effective(anime(%{category: "tv_show"}), true).required == []
+      assert effective(anime(%{category: nil}), true).required == []
+    end
+
+    test "release_rank puts every dual-audio release ahead of every other" do
+      policy = effective(anime(), true)
+
+      dual = AudioLanguagePolicy.release_rank(policy, ["en", "ja"])
+
+      for other <- [["ja"], ["en"], ["it"], []] do
+        assert dual < AudioLanguagePolicy.release_rank(policy, other)
+      end
+
+      # Outside the dual tier the usual preference still orders releases.
+      assert AudioLanguagePolicy.release_rank(policy, ["ja"]) <
+               AudioLanguagePolicy.release_rank(policy, ["it"])
+    end
+
+    test "rank/2 ignores the requirement, so upgrade gap checks are unchanged" do
+      policy = effective(anime(), true)
+
+      assert AudioLanguagePolicy.rank(policy, ["ja"]) == 0
+    end
+
+    test "release_rank equals rank without a requirement" do
+      policy = effective(anime(), false)
+
+      for languages <- [["en", "ja"], ["ja"], ["en"], ["it"]] do
+        assert AudioLanguagePolicy.release_rank(policy, languages) ==
+                 AudioLanguagePolicy.rank(policy, languages)
+      end
+    end
+
+    test "event fields record the requirement" do
+      assert effective(anime(), true)
+             |> AudioLanguagePolicy.event_fields()
+             |> Map.get("audio_required") ==
+               ["en", "ja"]
+
+      refute Map.has_key?(
+               AudioLanguagePolicy.event_fields(effective(anime(), false)),
+               "audio_required"
+             )
+    end
+  end
 end

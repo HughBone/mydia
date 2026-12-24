@@ -545,6 +545,17 @@ defmodule MydiaWeb.AdminSettingsLive.Index do
               "downloads.min_seeders",
               all_db_settings
             )
+        },
+        %{
+          key: "downloads.anime_dual_audio",
+          type: :boolean,
+          value: config.downloads.anime_dual_audio,
+          source:
+            Settings.config_source(
+              "DOWNLOAD_ANIME_DUAL_AUDIO",
+              "downloads.anime_dual_audio",
+              all_db_settings
+            )
         }
       ],
       "Library" => [

@@ -68,17 +68,16 @@ defmodule Mydia.Upgrades.FileLanguages do
   @doc """
   How `candidate` compares with `current` under `policy`: `:better` when its
   rank is lower, `:worse` when higher, and `:equal` when the ranks tie, either
-  side is unknown, or there is no preference to rank by.
+  side is unknown, or there is no preference to rank by. Ranks are
+  `AudioLanguagePolicy.release_rank/2`, so under anime dual audio a dual-audio
+  file beats a single-language one.
   """
   @spec compare(AudioLanguagePolicy.t() | nil, languages(), languages()) ::
           :better | :worse | :equal
-  def compare(
-        %AudioLanguagePolicy{languages: [_ | _]} = policy,
-        {:known, current},
-        {:known, candidate}
-      ) do
-    current_rank = AudioLanguagePolicy.rank(policy, current)
-    candidate_rank = AudioLanguagePolicy.rank(policy, candidate)
+  def compare(%AudioLanguagePolicy{} = policy, {:known, current}, {:known, candidate})
+      when policy.languages != [] or policy.required != [] do
+    current_rank = AudioLanguagePolicy.release_rank(policy, current)
+    candidate_rank = AudioLanguagePolicy.release_rank(policy, candidate)
 
     cond do
       candidate_rank < current_rank -> :better

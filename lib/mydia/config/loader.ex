@@ -307,6 +307,11 @@ defmodule Mydia.Config.Loader do
     )
     |> put_if_present(:audio_language, System.get_env("DOWNLOAD_AUDIO_LANGUAGE"))
     |> put_if_present(
+      :anime_dual_audio,
+      System.get_env("DOWNLOAD_ANIME_DUAL_AUDIO"),
+      &parse_boolean/1
+    )
+    |> put_if_present(
       :subtitle_language,
       # DOWNLOAD_SUBTITLE_LANGUAGE is the name that matches
       # DOWNLOAD_AUDIO_LANGUAGE. SUBTITLE_LANGUAGE is the name this setting

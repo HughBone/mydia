@@ -50,6 +50,7 @@ defmodule Mydia.Config.LoaderTest do
         "OBAN_POLL_INTERVAL",
         "AUTO_SEARCH_MIN_SEEDERS",
         "DOWNLOAD_AUDIO_LANGUAGE",
+        "DOWNLOAD_ANIME_DUAL_AUDIO",
         "TRASH_RETENTION_DAYS",
         "SUBTITLE_LANGUAGE",
         "DOWNLOAD_SUBTITLE_LANGUAGE",
@@ -903,6 +904,15 @@ defmodule Mydia.Config.LoaderTest do
       {:ok, config} = Loader.load(config_file: "nonexistent.yml")
 
       assert config.downloads.audio_language == "ja"
+    end
+
+    test "anime dual audio defaults to off and DOWNLOAD_ANIME_DUAL_AUDIO turns it on" do
+      {:ok, config} = Loader.load(config_file: "nonexistent.yml")
+      refute config.downloads.anime_dual_audio
+
+      System.put_env("DOWNLOAD_ANIME_DUAL_AUDIO", "true")
+      {:ok, config} = Loader.load(config_file: "nonexistent.yml")
+      assert config.downloads.anime_dual_audio
     end
 
     test "download audio defaults to original" do

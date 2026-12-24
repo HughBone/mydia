@@ -34,6 +34,7 @@ defmodule MydiaWeb.AdminSettingsLive.Labels do
   def label("media.tv_path"), do: gettext("TV Path")
   def label("downloads.monitor_interval_minutes"), do: gettext("Monitor Interval (minutes)")
   def label("downloads.min_seeders"), do: gettext("Minimum Seeders (automatic search)")
+  def label("downloads.anime_dual_audio"), do: gettext("Prefer Dual Audio for Anime")
   def label("library.auto_repair_enabled"), do: gettext("Auto-Repair Database Issues")
   def label("library.auto_repair_threshold"), do: gettext("Auto-Repair Threshold")
   def label(key), do: key
@@ -45,6 +46,12 @@ defmodule MydiaWeb.AdminSettingsLive.Labels do
     do:
       gettext(
         ~s(Minimum seeders a result must report for automatic searches to consider it. This is a hard filter applied before ranking, so a torrent below it is removed rather than demoted. Manual searches have their own control, and Usenet results report no seeders at all and are exempt. 0, the default, filters nothing. Careful above 0: some indexers report 0 when they mean "unknown" rather than "dead", so a floor can silently empty their results.)
+      )
+
+  def description("downloads.anime_dual_audio"),
+    do:
+      gettext(
+        "For monitored anime, search grabs a release with both English and Japanese audio whenever one is available, ahead of resolution and every other preference. When none is offered it falls back to the download audio language. Off by default."
       )
 
   def description("library.auto_repair_enabled"),

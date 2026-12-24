@@ -154,6 +154,16 @@ defmodule MydiaWeb.AdminSettingsLiveTest do
       assert Mydia.Config.get().auth.local_enabled == !before
     end
 
+    test "anime dual audio is off by default and toggles on", %{view: view} do
+      refute Mydia.Config.get().downloads.anime_dual_audio
+
+      view
+      |> element("input[type='checkbox'][phx-value-key='downloads.anime_dual_audio']")
+      |> render_click()
+
+      assert Mydia.Config.get().downloads.anime_dual_audio
+    end
+
     test "a save whose merged config is invalid says it applies after a restart", %{view: view} do
       {:ok, _} =
         Settings.upsert_config_setting(%{

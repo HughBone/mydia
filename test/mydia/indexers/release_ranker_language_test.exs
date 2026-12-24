@@ -114,6 +114,15 @@ defmodule Mydia.Indexers.ReleaseRankerLanguageTest do
     assert Enum.find_index(titles, &(&1 == @varyg)) > 1
   end
 
+  test "anime dual audio puts the dual-audio release first even under an English-first show" do
+    policy = %{AudioLanguagePolicy.new(["en"], :show, "ja") | required: ["en", "ja"]}
+
+    titles = ranked_titles(policy)
+
+    assert hd(titles) == @blackrabbit
+    assert Enum.at(titles, 1) == @english_dub
+  end
+
   test "language outranks resolution preference" do
     titles = ranked_titles(AudioLanguagePolicy.new(["original", "en"], :server, "ja"))
 

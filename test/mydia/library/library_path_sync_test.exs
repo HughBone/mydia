@@ -149,42 +149,4 @@ defmodule Mydia.Library.LibraryPathSyncTest do
       assert Repo.get_by!(LibraryPath, path: path).indexer_names == []
     end
   end
-
-  describe "flag_builtin_defaults/1" do
-    test "makes the configured movies library the default over a later one that sorts first" do
-      builtin = runtime_path("/media/movies")
-      sync!([builtin])
-
-      {:ok, _kids} =
-        Settings.create_library_path(%{path: "/media/kids-movies", type: :movies})
-
-      LibraryPathSync.flag_builtin_defaults([builtin])
-
-      assert Settings.default_library_for(:movies).path == "/media/movies"
-    end
-
-    test "leaves a flag the admin already set" do
-      builtin = runtime_path("/media/movies")
-      sync!([builtin])
-
-      {:ok, kids} = Settings.create_library_path(%{path: "/media/kids-movies", type: :movies})
-      {:ok, _} = Settings.set_default_library(kids, :movies)
-
-      LibraryPathSync.flag_builtin_defaults([builtin])
-
-      assert Settings.default_library_for(:movies).id == kids.id
-    end
-
-    test "flags each kind from its own configured path" do
-      movies = runtime_path("/media/movies")
-      tv = runtime_path("/media/tv", %{type: :series})
-      sync!([tv, movies])
-
-      LibraryPathSync.flag_builtin_defaults([tv, movies])
-
-      assert Settings.default_library_for(:movies).path == "/media/movies"
-      assert Settings.default_library_for(:series).path == "/media/tv"
-      assert Settings.default_library_for(:anime) == nil
-    end
-  end
 end

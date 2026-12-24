@@ -60,8 +60,6 @@ defmodule Mydia.Library.LibraryPathSync do
     # Disable env-sourced paths that are no longer in config
     disabled_count = disable_removed_env_paths(runtime_path_strings)
 
-    flag_builtin_defaults(runtime_paths)
-
     {:ok, %{synced: synced_count, disabled: disabled_count}}
   end
 
@@ -90,39 +88,6 @@ defmodule Mydia.Library.LibraryPathSync do
       end
     end)
   end
-
-  @doc """
-  Makes each configured (built-in) library the default for its kind when no
-  library holds that flag yet.
-
-  The backfill migration that introduced the default flags runs before the
-  first boot syncs `MOVIES_PATH`/`TV_PATH` into the table, so on a fresh
-  install the built-in libraries were never flagged. With nothing flagged, add
-  fell back to whichever compatible library sorted first by path, so adding a
-  "Kids Movies" library at `/media/kids-movies` silently made it the target for
-  every new movie. The first configured path of each type wins, which is
-  `MOVIES_PATH`/`TV_PATH` when set. A flag the admin already set is never moved.
-  """
-  @spec flag_builtin_defaults([LibraryPath.t()]) :: :ok
-  def flag_builtin_defaults(runtime_paths) do
-    for {kind, type} <- [movies: :movies, series: :series, anime: :anime],
-        is_nil(Settings.default_library_for(kind)),
-        %LibraryPath{path: path} <- [Enum.find(runtime_paths, &builtin_of_type?(&1, type))],
-        %LibraryPath{} = row <- [Repo.get_by(LibraryPath, path: path, disabled: false)] do
-      case Settings.set_default_library(row, kind) do
-        {:ok, _} ->
-          Logger.info("Made configured library #{path} the default for #{kind}")
-
-        {:error, reason} ->
-          Logger.warning("Could not make #{path} the default for #{kind}: #{inspect(reason)}")
-      end
-    end
-
-    :ok
-  end
-
-  defp builtin_of_type?(%LibraryPath{type: type} = path, type), do: is_runtime_path?(path)
-  defp builtin_of_type?(_path, _type), do: false
 
   @doc """
   Populates library_path_id and relative_path for all media files.

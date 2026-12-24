@@ -13,9 +13,8 @@ defmodule Mydia.Media.AddDefaults do
     2. for a movie's library only: the library most of its franchise lives
        in, from `Mydia.Media.FranchiseLibrary` (#1293)
     3. the user's preference, where nil means inherit
-    4. the instance setting (for a library, the flagged default, which boot
-       sets to the configured `MOVIES_PATH`/`TV_PATH` library when unset)
-    5. a hard fallback (for a library, the oldest compatible one)
+    4. the instance setting
+    5. a hard fallback
 
   The library layers are evaluated lazily, so the franchise lookup, which can
   reach the relay, never runs when an explicit library was given.
@@ -181,14 +180,8 @@ defmodule Mydia.Media.AddDefaults do
     end
   end
 
-  # With no default flagged, the library that has existed longest: the
-  # built-in one rather than whichever later library ("Kids Movies") happens
-  # to sort first by path.
   defp fallback_library_id(media_type) do
-    media_type
-    |> MediaAddHelpers.candidate_libraries()
-    |> Enum.sort_by(&{is_nil(&1.inserted_at), &1.inserted_at && DateTime.to_unix(&1.inserted_at)})
-    |> case do
+    case MediaAddHelpers.candidate_libraries(media_type) do
       [first | _] -> first.id
       [] -> nil
     end

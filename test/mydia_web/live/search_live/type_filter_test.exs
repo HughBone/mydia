@@ -61,8 +61,8 @@ defmodule MydiaWeb.SearchLive.TypeFilterTest do
 
   defp page_with(conn, results) do
     indexer = pending_indexer()
-    {:ok, view, _html} = live(conn, ~p"/search")
-    render_patch(view, ~p"/search?q=invented")
+    {:ok, view, _html} = live(conn, ~p"/admin/search")
+    render_patch(view, ~p"/admin/search?q=invented")
     wait_for_progress(view)
 
     send_progress(view, indexer, results)

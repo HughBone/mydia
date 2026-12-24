@@ -30,7 +30,7 @@ defmodule MydiaWeb.SearchLive.RestrictedMetadataSearchTest do
   end
 
   defp matched_titles(conn, user) do
-    {:ok, view, _html} = live(log_in_user(conn, user), ~p"/search")
+    {:ok, view, _html} = live(log_in_user(conn, user), ~p"/admin/search")
 
     render_hook(view, "manual_search_submit", %{"search_query" => "Stub"})
     render_async(view)

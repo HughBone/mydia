@@ -156,7 +156,9 @@ defmodule MydiaWeb.Router do
       live "/anime/:id", MediaLive.Show, :show
       live "/import", ImportMediaLive.Index, :index
       live "/review", ImportMediaLive.Index, :index
-      live "/search", SearchLive.Index, :index
+      # Shown as a tab of the admin Administration hub, but kept in this session
+      # so media editors who are not admins can still use it.
+      live "/admin/search", SearchLive.Index, :index
       live "/downloads", DownloadsLive.Index, :index
       live "/calendar", CalendarLive.Index, :index
       live "/activity", ActivityLive.Index, :index

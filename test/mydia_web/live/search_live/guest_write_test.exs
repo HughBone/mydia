@@ -16,7 +16,7 @@ defmodule MydiaWeb.SearchLive.GuestWriteTest do
 
   setup %{conn: conn} do
     conn = log_in_user(conn, user_fixture(%{role: "guest"}))
-    {:ok, view, _html} = live(conn, ~p"/search")
+    {:ok, view, _html} = live(conn, ~p"/admin/search")
 
     {:ok, [match]} =
       Metadata.search(Metadata.default_relay_config(), "invented", media_type: :movie)

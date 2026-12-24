@@ -44,7 +44,7 @@ defmodule MydiaWeb.SearchLive.InfoLinkTest do
         enabled: true
       })
 
-    {:ok, view, _html} = live(conn, ~p"/search")
+    {:ok, view, _html} = live(conn, ~p"/admin/search")
 
     view
     |> form("#indexer-search-form", %{"search" => "The Matrix"})

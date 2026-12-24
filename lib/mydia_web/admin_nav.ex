@@ -38,6 +38,7 @@ defmodule MydiaWeb.AdminNav do
     :subtitle_providers,
     :media_servers,
     :requests,
+    :search,
     :jobs,
     :release_blacklist,
     :duplicates,
@@ -70,6 +71,7 @@ defmodule MydiaWeb.AdminNav do
   def page_label(:subtitle_providers), do: gettext("Subtitle Providers")
   def page_label(:media_servers), do: gettext("Media Servers")
   def page_label(:requests), do: gettext("Requests")
+  def page_label(:search), do: gettext("Search")
   def page_label(:jobs), do: gettext("Background Jobs")
   def page_label(:release_blacklist), do: gettext("Release Blacklist")
   def page_label(:duplicates), do: gettext("Duplicates")
@@ -101,6 +103,9 @@ defmodule MydiaWeb.AdminNav do
     do: gettext("Plex and Jellyfin refresh and watched-status sync")
 
   def page_description(:requests), do: gettext("Approve or reject media requests from guests")
+  def page_description(:search),
+    do: gettext("Search for movies and TV shows across your configured indexers")
+
   def page_description(:jobs), do: gettext("Scheduled jobs and execution history")
   def page_description(:release_blacklist), do: gettext("Releases blocked from future searches")
   def page_description(:duplicates), do: gettext("Items with more than one file to review")
@@ -178,6 +183,12 @@ defmodule MydiaWeb.AdminNav do
         hub: :administration,
         icon: "hero-inbox-stack",
         path: ~p"/admin/requests"
+      },
+      %Page{
+        key: :search,
+        hub: :administration,
+        icon: "hero-magnifying-glass",
+        path: ~p"/admin/search"
       },
       %Page{
         key: :jobs,

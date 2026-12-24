@@ -181,7 +181,7 @@ Components can be tested using `Phoenix.LiveViewTest`:
 
 ```elixir
 test "disambiguation modal displays matches", %{conn: conn} do
-  {:ok, view, _html} = live(conn, ~p"/search")
+  {:ok, view, _html} = live(conn, ~p"/admin/search")
 
   # Trigger disambiguation
   view

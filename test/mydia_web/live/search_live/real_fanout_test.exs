@@ -48,8 +48,8 @@ defmodule MydiaWeb.SearchLive.RealFanoutTest do
       base_url: "http://localhost:#{bypass.port}"
     })
 
-    {:ok, view, _html} = live(conn, ~p"/search")
-    render_patch(view, ~p"/search?q=Dune")
+    {:ok, view, _html} = live(conn, ~p"/admin/search")
+    render_patch(view, ~p"/admin/search?q=Dune")
 
     html = eventually(view, fn html -> html =~ "search-results-count" end)
     assert html =~ "Dune.2021.1080p.BluRay"
@@ -91,8 +91,8 @@ defmodule MydiaWeb.SearchLive.RealFanoutTest do
         base_url: "http://localhost:#{bypass.port}"
       })
 
-    {:ok, view, _html} = live(conn, ~p"/search")
-    render_patch(view, ~p"/search?q=Fictional+Feature")
+    {:ok, view, _html} = live(conn, ~p"/admin/search")
+    render_patch(view, ~p"/admin/search?q=Fictional+Feature")
 
     eventually(view, fn _html -> has_element?(view, "#indexer-paused-#{config.id}") end)
     assert has_element?(view, "#indexer-paused-#{config.id}", "Fictional Tracker")
@@ -129,8 +129,8 @@ defmodule MydiaWeb.SearchLive.RealFanoutTest do
       })
 
     guest = create_test_user(%{role: "guest"})
-    {:ok, view, _html} = live(log_in_user(build_conn(), guest), ~p"/search")
-    render_patch(view, ~p"/search?q=Fictional+Feature")
+    {:ok, view, _html} = live(log_in_user(build_conn(), guest), ~p"/admin/search")
+    render_patch(view, ~p"/admin/search?q=Fictional+Feature")
 
     eventually(view, fn _html -> has_element?(view, "#indexer-paused-#{config.id}") end)
 

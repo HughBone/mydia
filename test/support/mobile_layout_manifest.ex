@@ -63,7 +63,7 @@ defmodule MydiaWeb.MobileLayoutManifest do
       "/tv/:id" => %{path: &"/tv/#{&1.show}", states: []},
       "/import" => page("/import"),
       "/review" => {:exclude, "redirects to /import for old bookmarks; /import is swept"},
-      "/search" => page("/search"),
+      "/admin/search" => page("/admin/search"),
       "/downloads" => page("/downloads", [{"issues", [{:visit_query, "tab=issues"}]}]),
       "/calendar" => page("/calendar"),
       "/activity" => page("/activity"),

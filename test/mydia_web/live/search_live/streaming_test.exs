@@ -236,9 +236,9 @@ defmodule MydiaWeb.SearchLive.StreamingTest do
   test "a fresh search shows the spinner, not a zero-result card", %{conn: conn} do
     pending_indexer_fixture("slow-indexer")
 
-    {:ok, view, _html} = live(conn, ~p"/search")
+    {:ok, view, _html} = live(conn, ~p"/admin/search")
 
-    render_patch(view, ~p"/search?q=Dune")
+    render_patch(view, ~p"/admin/search?q=Dune")
 
     assert has_element?(view, "#search-loading-state")
     refute has_element?(view, "#search-results-count")
@@ -251,8 +251,8 @@ defmodule MydiaWeb.SearchLive.StreamingTest do
   test "the results card appears once an indexer reports", %{conn: conn} do
     indexer = pending_indexer_fixture("slow-indexer")
 
-    {:ok, view, _html} = live(conn, ~p"/search")
-    render_patch(view, ~p"/search?q=Dune")
+    {:ok, view, _html} = live(conn, ~p"/admin/search")
+    render_patch(view, ~p"/admin/search?q=Dune")
     wait_for_indexer_progress(view)
 
     dune = search_result("Dune.2021.1080p.BluRay")
@@ -294,8 +294,8 @@ defmodule MydiaWeb.SearchLive.StreamingTest do
   test "a result contributed by a retry survives the full search completing", %{conn: conn} do
     {_indexer, gate} = gated_indexer_fixture("gated-indexer")
 
-    {:ok, view, _html} = live(conn, ~p"/search")
-    render_patch(view, ~p"/search?q=Dune")
+    {:ok, view, _html} = live(conn, ~p"/admin/search")
+    render_patch(view, ~p"/admin/search?q=Dune")
     wait_for_indexer_progress(view)
 
     # on_start fires before any HTTP request, so wait_for_indexer_progress/1
@@ -337,9 +337,9 @@ defmodule MydiaWeb.SearchLive.StreamingTest do
     fast_indexer = pending_indexer_fixture("fast-indexer")
     slow_indexer = pending_indexer_fixture("slow-indexer")
 
-    {:ok, view, _html} = live(conn, ~p"/search")
+    {:ok, view, _html} = live(conn, ~p"/admin/search")
 
-    render_patch(view, ~p"/search?q=Dune")
+    render_patch(view, ~p"/admin/search?q=Dune")
 
     # Let the real on_start land (keyed to fast_indexer.id and
     # slow_indexer.id) before sending anything synthetic.
@@ -370,8 +370,8 @@ defmodule MydiaWeb.SearchLive.StreamingTest do
   test "progress from a superseded search is ignored", %{conn: conn} do
     pending_indexer_fixture("fast-indexer")
 
-    {:ok, view, _html} = live(conn, ~p"/search")
-    render_patch(view, ~p"/search?q=Dune")
+    {:ok, view, _html} = live(conn, ~p"/admin/search")
+    render_patch(view, ~p"/admin/search?q=Dune")
 
     stale_result = search_result("Dune.Stale.Result.From.Old.Search")
 
@@ -401,8 +401,8 @@ defmodule MydiaWeb.SearchLive.StreamingTest do
   test "a matching (non-stale) search_id does surface the same content", %{conn: conn} do
     pending_indexer_fixture("fast-indexer")
 
-    {:ok, view, _html} = live(conn, ~p"/search")
-    render_patch(view, ~p"/search?q=Dune")
+    {:ok, view, _html} = live(conn, ~p"/admin/search")
+    render_patch(view, ~p"/admin/search?q=Dune")
     wait_for_indexer_progress(view)
 
     result = search_result("Dune.Stale.Result.From.Old.Search")
@@ -429,13 +429,13 @@ defmodule MydiaWeb.SearchLive.StreamingTest do
   test "submitting a search pushes the query into the URL", %{conn: conn} do
     pending_indexer_fixture("fast-indexer")
 
-    {:ok, view, _html} = live(conn, ~p"/search")
+    {:ok, view, _html} = live(conn, ~p"/admin/search")
 
     view
     |> element("#indexer-search-form")
     |> render_submit(%{"search" => "Dune"})
 
-    assert_patched(view, ~p"/search?q=Dune")
+    assert_patched(view, ~p"/admin/search?q=Dune")
   end
 
   # The retry itself starts a real (second) search against the indexer, keyed
@@ -465,8 +465,8 @@ defmodule MydiaWeb.SearchLive.StreamingTest do
   } do
     indexer = pending_indexer_fixture("flaky-indexer")
 
-    {:ok, view, _html} = live(conn, ~p"/search")
-    render_patch(view, ~p"/search?q=Dune")
+    {:ok, view, _html} = live(conn, ~p"/admin/search")
+    render_patch(view, ~p"/admin/search?q=Dune")
     wait_for_indexer_progress(view)
 
     succeeded = %IndexerProgress{
@@ -520,8 +520,8 @@ defmodule MydiaWeb.SearchLive.StreamingTest do
   test "retrying a failed indexer does not crash the LiveView", %{conn: conn} do
     indexer = pending_indexer_fixture("flaky-indexer")
 
-    {:ok, view, _html} = live(conn, ~p"/search")
-    render_patch(view, ~p"/search?q=Dune")
+    {:ok, view, _html} = live(conn, ~p"/admin/search")
+    render_patch(view, ~p"/admin/search?q=Dune")
     wait_for_indexer_progress(view)
 
     failed = %IndexerProgress{

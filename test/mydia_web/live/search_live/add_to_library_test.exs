@@ -43,7 +43,7 @@ defmodule MydiaWeb.SearchLive.AddToLibraryTest do
 
   defp mount_search_live(conn, token) do
     conn = authenticate_conn(conn, token)
-    {:ok, view, _html} = live(conn, ~p"/search")
+    {:ok, view, _html} = live(conn, ~p"/admin/search")
     view
   end
 

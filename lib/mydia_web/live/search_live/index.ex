@@ -121,7 +121,7 @@ defmodule MydiaWeb.SearchLive.Index do
        |> assign(:results_empty?, false)
        |> stream(:search_results, [], reset: true)}
     else
-      {:noreply, push_patch(socket, to: ~p"/search?#{[q: query]}")}
+      {:noreply, push_patch(socket, to: ~p"/admin/search?#{[q: query]}")}
     end
   end
 

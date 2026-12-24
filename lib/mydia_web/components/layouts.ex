@@ -214,12 +214,6 @@ defmodule MydiaWeb.Layouts do
               <%= if Authorization.can_update_media?(@current_user) do %>
                 <.nav_title id="nav-title-acquisition" label={gettext("Acquisition")} />
                 <.nav_item
-                  path="/search"
-                  icon="hero-magnifying-glass"
-                  label={gettext("Search")}
-                  current_path={@current_path}
-                />
-                <.nav_item
                   path="/downloads"
                   icon="hero-arrow-down-tray"
                   label={gettext("Downloads")}

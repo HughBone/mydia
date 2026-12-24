@@ -78,7 +78,7 @@ defmodule MydiaWeb.PersonComponents do
         :if={@open}
         id={"#{@id}-box"}
         phx-mounted={JS.focus(to: "#person-modal-close")}
-        class="modal-box max-w-4xl w-11/12 max-h-[90vh] p-0 flex flex-col overflow-hidden"
+        class="modal-box max-w-4xl w-11/12 max-h-[min(90vh,calc(100dvh-2rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)))] p-0 flex flex-col overflow-hidden"
       >
         <div
           id="person-modal-header"

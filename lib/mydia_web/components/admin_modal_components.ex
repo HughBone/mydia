@@ -45,6 +45,7 @@ defmodule MydiaWeb.AdminModalComponents do
       <div class={[
         "modal-box flex flex-col overflow-hidden",
         "max-sm:w-full max-sm:max-w-none max-sm:h-full max-sm:max-h-none max-sm:rounded-none",
+        "max-sm:pt-[calc(1.5rem+env(safe-area-inset-top,0px))] max-sm:pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]",
         "[&_.label]:whitespace-normal",
         box_width(@size)
       ]}>

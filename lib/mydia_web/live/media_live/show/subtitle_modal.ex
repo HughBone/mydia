@@ -36,7 +36,7 @@ defmodule MydiaWeb.MediaLive.Show.SubtitleModal do
   def subtitle_manage_modal(assigns) do
     ~H"""
     <div class="modal modal-bottom sm:modal-middle modal-open" id="subtitle-manage-modal">
-      <div class="modal-box max-w-none sm:max-w-2xl max-h-[92dvh] sm:max-h-[85vh] flex flex-col overflow-hidden p-0">
+      <div class="modal-box max-w-none sm:max-w-2xl max-h-[min(92dvh,calc(100dvh-1rem-env(safe-area-inset-top,0px)))] sm:max-h-[85vh] flex flex-col overflow-hidden p-0">
         <div class="bg-base-100 border-b border-base-300 p-4 sm:p-6">
           <div class="flex items-start justify-between gap-4">
             <div class="min-w-0">
@@ -147,7 +147,7 @@ defmodule MydiaWeb.MediaLive.Show.SubtitleModal do
 
     ~H"""
     <div class="modal modal-bottom sm:modal-middle modal-open" id="subtitle-search-modal">
-      <div class="modal-box max-w-none sm:max-w-3xl max-h-[92dvh] sm:max-h-[85vh] flex flex-col overflow-hidden p-0">
+      <div class="modal-box max-w-none sm:max-w-3xl max-h-[min(92dvh,calc(100dvh-1rem-env(safe-area-inset-top,0px)))] sm:max-h-[85vh] flex flex-col overflow-hidden p-0">
         <%!-- Header --%>
         <div class="bg-base-100 border-b border-base-300 p-4 sm:p-6">
           <div class="flex items-start justify-between gap-4">

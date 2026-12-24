@@ -46,7 +46,8 @@ defmodule MydiaWeb.DownloadsLive.DetailDrawer do
       phx-window-keydown="close_details"
       phx-key="Escape"
     >
-      <div class="modal-box h-full max-h-none w-full max-w-lg rounded-none">
+      <%!-- Full height: clear the iOS status bar and home indicator --%>
+      <div class="modal-box h-full max-h-none w-full max-w-lg rounded-none pt-[calc(1.5rem+env(safe-area-inset-top,0px))] pb-[calc(1.5rem+env(safe-area-inset-bottom,0px))]">
         <div class="py-4">
           <div class="flex flex-col gap-5 min-h-full">
             <div class="flex items-start gap-4 pr-8">
@@ -244,7 +245,7 @@ defmodule MydiaWeb.DownloadsLive.DetailDrawer do
           <button
             id="download-detail-close"
             type="button"
-            class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
+            class="btn btn-sm btn-circle btn-ghost absolute right-2 top-[calc(0.5rem+env(safe-area-inset-top,0px))]"
             aria-label={gettext("Close")}
             phx-click="close_details"
           >

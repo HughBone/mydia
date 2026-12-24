@@ -24,7 +24,7 @@ defmodule MydiaWeb.MediaLive.Show.FindFileComponents do
 
     ~H"""
     <div id="find-file-modal" class="modal modal-open">
-      <div class="modal-box max-w-3xl flex flex-col max-h-[90vh]">
+      <div class="modal-box max-w-3xl flex flex-col max-h-[min(90vh,calc(100dvh-2rem-env(safe-area-inset-top,0px)-env(safe-area-inset-bottom,0px)))]">
         <h3 class="font-bold text-lg mb-1">
           {gettext("Find a file for %{title}", title: @title)}
         </h3>

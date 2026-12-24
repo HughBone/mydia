@@ -815,9 +815,13 @@ defmodule MydiaWeb.MediaLive.Show.Modals do
 
     ~H"""
     <div class="modal modal-open" id="manual-search-modal">
+      <%!-- Full-screen on phones: the safe-area padding keeps the header (and its
+           close button) clear of the iOS status bar, which the PWA draws over
+           the page (black-translucent). --%>
       <div class={[
         "modal-box relative flex flex-col overflow-hidden p-0",
         "max-sm:h-dvh max-sm:max-h-none max-sm:w-full max-sm:max-w-none max-sm:rounded-none",
+        "max-sm:pt-[env(safe-area-inset-top,0px)] max-sm:pb-[env(safe-area-inset-bottom,0px)]",
         "sm:h-[90vh] sm:max-w-4xl lg:max-w-6xl xl:max-w-[min(120rem,92vw)]"
       ]}>
         <%!-- Header --%>

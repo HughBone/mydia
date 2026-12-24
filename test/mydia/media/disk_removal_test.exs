@@ -11,7 +11,6 @@ defmodule Mydia.Media.DiskRemovalTest do
   alias Mydia.Media.DiskRemoval.Preview
   alias Mydia.Repo
   alias Mydia.Settings.LibraryPath
-  alias Mydia.Subtitles.Subtitle
 
   @moduletag :tmp_dir
 
@@ -37,20 +36,9 @@ defmodule Mydia.Media.DiskRemovalTest do
     file
   end
 
-  defp subtitle!(file, path, hash) do
+  defp sidecar!(path) do
     File.mkdir_p!(Path.dirname(path))
     File.write!(path, "1\n")
-
-    %Subtitle{}
-    |> Subtitle.changeset(%{
-      media_file_id: file.id,
-      language: "en",
-      provider: "test",
-      subtitle_hash: hash,
-      file_path: path,
-      format: "srt"
-    })
-    |> Repo.insert!()
   end
 
   defp file_ids(plan), do: plan.files |> Enum.map(& &1.id) |> Enum.sort()
@@ -100,26 +88,27 @@ defmodule Mydia.Media.DiskRemovalTest do
       assert Enum.all?(show_plan.files, &match?(%LibraryPath{}, &1.library_path))
     end
 
-    test "keeps only the subtitles that sit beside their video", %{root: root, lp: lp} do
+    test "collects only the sidecars named after their video", %{root: root, lp: lp} do
       item = media_item_fixture(%{type: "movie", title: "Harbor Lights"})
       file = movie_file(lp, item, "Harbor Lights (2011)/Harbor Lights (2011).mkv")
       beside = Path.join(root, "Harbor Lights (2011)/Harbor Lights (2011).en.srt")
-      subtitle!(file, beside, "hash-beside")
-      subtitle!(file, Path.join(root, "cache/extracted.en.srt"), "hash-cache")
+      sidecar!(beside)
+      sidecar!(Path.join(root, "Harbor Lights (2011)/other.en.srt"))
+      sidecar!(Path.join(root, "cache/extracted.en.srt"))
 
-      assert DiskRemoval.plan([item.id]).subtitle_paths == %{file.id => [beside]}
+      assert DiskRemoval.plan([item.id]).sidecar_paths == %{file.id => [beside]}
     end
   end
 
   describe "run/1" do
-    test "deletes files and subtitles, removes the clean folder and prunes its parent",
+    test "deletes files and sidecars, removes the clean folder and prunes its parent",
          %{root: root, lp: lp} do
       item = media_item_fixture(%{type: "movie", title: "Harbor Lights"})
       rel = "Collection A/Harbor Lights (2011)/Harbor Lights (2011).mkv"
-      file = movie_file(lp, item, rel)
-      subtitle!(file, Path.join(root, "Collection A/Harbor Lights (2011)/hl.en.srt"), "hash-1")
+      movie_file(lp, item, rel)
+      sidecar!(Path.join(root, "Collection A/Harbor Lights (2011)/Harbor Lights (2011).en.srt"))
       cached = Path.join(root, "cache/extracted.en.srt")
-      subtitle!(file, cached, "hash-2")
+      sidecar!(cached)
       File.write!(Path.join(root, "Collection A/Harbor Lights (2011)/poster.jpg"), "art")
 
       plan = DiskRemoval.plan([item.id])
@@ -137,9 +126,9 @@ defmodule Mydia.Media.DiskRemovalTest do
     test "in a kept folder removes only the item's files, then prunes what they emptied",
          %{root: root, lp: lp} do
       item = media_item_fixture(%{type: "movie", title: "Reel One"})
-      file = movie_file(lp, item, "Shared Reels/Disc 1/Reel One.mkv")
+      movie_file(lp, item, "Shared Reels/Disc 1/Reel One.mkv")
       srt = Path.join(root, "Shared Reels/Disc 1/Reel One.en.srt")
-      subtitle!(file, srt, "hash-one")
+      sidecar!(srt)
       File.write!(Path.join(root, "Shared Reels/Disc 1/Reel One.nfo"), "<movie/>")
 
       other = media_item_fixture(%{type: "movie", title: "Reel Two"})

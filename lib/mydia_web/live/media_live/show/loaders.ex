@@ -10,11 +10,9 @@ defmodule MydiaWeb.MediaLive.Show.Loaders do
   alias Mydia.Downloads
   alias Mydia.Events
   alias Mydia.Events.Presentation
-  alias Mydia.Subtitles
   alias Mydia.Library.MediaFile
   alias MydiaWeb.ActivityLive.EventText
   alias MydiaWeb.MediaLive.Show.DownloadSummary
-  alias MydiaWeb.MediaLive.Show.Helpers
 
   def load_media_item(scope, id) do
     preload_list = build_preload_list()
@@ -25,7 +23,7 @@ defmodule MydiaWeb.MediaLive.Show.Loaders do
     # Untrashed media files, extras included: the movie page needs to see
     # extras in order to display them, split out from versions in the
     # component. Use MediaFile.versions/0 instead wherever the caller needs
-    # to pick *the* file for a media item (playback, subtitles, upgrades).
+    # to pick *the* file for a media item (playback, upgrades).
     active_files_query = MediaFile.active() |> preload(:library_path)
 
     [
@@ -103,44 +101,6 @@ defmodule MydiaWeb.MediaLive.Show.Loaders do
     else
       {nil, nil}
     end
-  end
-
-  @doc """
-  Every subtitle track for every media file of a media item, with its stored
-  offset attached.
-
-  Reads `Extractor.list_subtitle_tracks/2` rather than `Subtitles.list_subtitles/1`
-  so embedded tracks appear too. Embedded tracks are where bad timing is most
-  often baked in and least fixable, so hiding them is exactly backwards for a
-  screen whose job is fixing timing. This reads the stored `metadata.streams`
-  capture and does not shell out to ffprobe.
-
-  Covers episode media files as well as the item's own, via
-  `Helpers.all_media_files/1`: `media_item.media_files` alone is always
-  empty for a TV show.
-  """
-  def load_media_file_subtitle_tracks(media_item) do
-    media_files = Helpers.all_media_files(media_item)
-    ids = Enum.map(media_files, & &1.id)
-
-    offsets_by_file = Subtitles.TrackSettings.offsets_for_media_files(ids)
-
-    media_files
-    |> Enum.map(fn media_file ->
-      offsets = Map.get(offsets_by_file, media_file.id, %{})
-
-      tracks =
-        media_file
-        |> Subtitles.Extractor.list_subtitle_tracks()
-        |> Enum.map(fn track ->
-          ref = to_string(track.track_id)
-
-          Map.put(track, :offset_ms, Map.get(offsets, ref, 0))
-        end)
-
-      {media_file.id, tracks}
-    end)
-    |> Map.new()
   end
 
   @doc """

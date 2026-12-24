@@ -5,7 +5,6 @@ defmodule MydiaWeb.MediaLive.Show do
   alias Mydia.Metadata.Ref
   alias Mydia.Settings
   alias MydiaWeb.MediaLive.Show.Modals
-  alias MydiaWeb.MediaLive.Show.SubtitleModal
   alias MydiaWeb.MediaLive.Show.Components
   alias MydiaWeb.MediaLive.Show.DownloadComponents
   alias MydiaWeb.MediaLive.Show.FranchiseComponents
@@ -16,7 +15,6 @@ defmodule MydiaWeb.MediaLive.Show do
   alias MydiaWeb.MediaLive.Show.LibraryEvents
   alias MydiaWeb.MediaLive.Show.CategoryEvents
   alias MydiaWeb.MediaLive.Show.DownloadAudioEvents
-  alias MydiaWeb.MediaLive.Show.SubtitleEvents
   alias MydiaWeb.MediaLive.Show.FileEvents
   alias MydiaWeb.MediaLive.Show.Messages
   alias MydiaWeb.MediaLive.Show.PickerModals
@@ -50,7 +48,6 @@ defmodule MydiaWeb.MediaLive.Show do
     if connected?(socket) do
       Phoenix.PubSub.subscribe(Mydia.PubSub, "downloads")
       Phoenix.PubSub.subscribe(Mydia.PubSub, "events:all")
-      Phoenix.PubSub.subscribe(Mydia.PubSub, "subtitles")
     end
 
     media_item = load_media_item(socket.assigns.current_scope, id)
@@ -140,7 +137,6 @@ defmodule MydiaWeb.MediaLive.Show do
      # File metadata refresh state
      |> assign(:refreshing_file_metadata, false)
      |> assign(:rescanning_season, nil)
-     |> assign(:fetching_season_subtitles, nil)
      # File rename modal state
      |> assign(:show_rename_modal, false)
      |> assign(:rename_previews, [])
@@ -153,40 +149,6 @@ defmodule MydiaWeb.MediaLive.Show do
      # Next episode for TV shows
      |> assign(:next_episode, next_episode)
      |> assign(:next_episode_state, next_episode_state)
-     # Subtitle state
-     |> assign(:show_subtitle_search_modal, false)
-     |> assign(:show_subtitle_manage_modal, false)
-     |> assign(:manage_tracks, [])
-     # Whether a child modal (search/upload) was opened from within the
-     # manage modal, so closing it (or a successful action) returns there
-     # instead of dropping to the bare page. Only true while a child modal
-     # opened from the manage modal is in flight.
-     |> assign(:return_to_manage, false)
-     |> assign(:subtitle_search_state, :idle)
-     |> assign(:downloading_subtitle_index, nil)
-     |> assign(:subtitle_search_results, [])
-     |> assign(:subtitle_providers, [])
-     |> assign(:selected_media_file, nil)
-     |> assign(
-       :selected_languages,
-       Settings.get_config([:downloads, :subtitle_language], ["en"])
-     )
-     |> assign(:media_file_subtitle_tracks, load_media_file_subtitle_tracks(media_item))
-     |> assign(:show_subtitle_upload_modal, false)
-     |> assign(:subtitle_upload_error, nil)
-     # The extension filter lives on the file input itself, in SubtitleModal,
-     # not here. `accept:` resolves every entry through MIME.has_type?/1, and
-     # none of the four subtitle extensions is registered by default, so making
-     # it work meant `config :mime, :types`. That configures a dependency's
-     # compile-time key, which any builder that compiles dependencies in
-     # isolation cannot see, and it left the NixOS module of v0.14.0-beta.4
-     # aborting during boot. See dependency_compile_env_test.exs.
-     #
-     # Nothing is lost: accept only ever screened the client-supplied filename.
-     # Mydia.Subtitles.Format.detect/1 on the received bytes is the real gate,
-     # in SubtitleEvents.finish_upload/6, and the size and count limits below
-     # are independent of accept.
-     |> allow_upload(:subtitle, accept: :any, max_entries: 1, max_file_size: 2_000_000)
      # Franchise section state
      |> assign(:franchise, nil)
      |> assign(:adding_franchise_tmdb_ids, MapSet.new())
@@ -459,59 +421,6 @@ defmodule MydiaWeb.MediaLive.Show do
   def handle_event("retest_paused", %{"id" => indexer_id}, socket),
     do: SearchEvents.handle_retry_indexer(indexer_id, socket, retest_paused: true)
 
-  # Subtitle events
-
-  def handle_event("open_subtitle_search", params, socket),
-    do: SubtitleEvents.open_subtitle_search(params, socket)
-
-  def handle_event("close_subtitle_search_modal", params, socket),
-    do: SubtitleEvents.close_subtitle_search_modal(params, socket)
-
-  def handle_event("update_subtitle_languages", params, socket),
-    do: SubtitleEvents.update_subtitle_languages(params, socket)
-
-  def handle_event("clear_subtitle_languages", params, socket),
-    do: SubtitleEvents.clear_subtitle_languages(params, socket)
-
-  def handle_event("perform_subtitle_search", params, socket),
-    do: SubtitleEvents.perform_subtitle_search(params, socket)
-
-  def handle_event("download_subtitle_result", params, socket),
-    do: SubtitleEvents.download_subtitle_result(params, socket)
-
-  def handle_event("delete_subtitle", params, socket),
-    do: SubtitleEvents.delete_subtitle(params, socket)
-
-  def handle_event("set_subtitle_offset", params, socket),
-    do: SubtitleEvents.set_subtitle_offset(params, socket)
-
-  def handle_event("nudge_subtitle_offset", params, socket),
-    do: SubtitleEvents.nudge_subtitle_offset(params, socket)
-
-  def handle_event("rescan_subtitles", params, socket),
-    do: SubtitleEvents.rescan_subtitles(params, socket)
-
-  def handle_event("open_subtitle_upload", params, socket),
-    do: SubtitleEvents.open_subtitle_upload(params, socket)
-
-  def handle_event("close_subtitle_upload", params, socket),
-    do: SubtitleEvents.close_subtitle_upload(params, socket)
-
-  def handle_event("validate_subtitle_upload", params, socket),
-    do: SubtitleEvents.validate_subtitle_upload(params, socket)
-
-  def handle_event("save_subtitle_upload", params, socket),
-    do: SubtitleEvents.save_subtitle_upload(params, socket)
-
-  def handle_event("open_subtitle_manage", params, socket),
-    do: SubtitleEvents.open_subtitle_manage(params, socket)
-
-  def handle_event("close_subtitle_manage", params, socket),
-    do: SubtitleEvents.close_subtitle_manage(params, socket)
-
-  def handle_event("fetch_season_subtitles", params, socket),
-    do: SubtitleEvents.fetch_season_subtitles(params, socket)
-
   # Category, trailer, and quality profile events
 
   def handle_event("show_category_modal", params, socket),
@@ -749,60 +658,6 @@ defmodule MydiaWeb.MediaLive.Show do
   def handle_info({:event_created, event}, socket),
     do: {:noreply, EpisodeFetchEvents.handle_event_created(event, socket)}
 
-  def handle_info({:subtitles_updated, _media_file_id}, socket) do
-    tracks = load_media_file_subtitle_tracks(socket.assigns.media_item)
-
-    socket = assign(socket, :media_file_subtitle_tracks, tracks)
-
-    # The manage modal renders from :manage_tracks, not
-    # :media_file_subtitle_tracks, so a season fetch finishing while the
-    # modal is open must also refresh :manage_tracks or newly downloaded
-    # tracks never appear in it. Same pattern as rescan, delete, and offset.
-    socket =
-      case socket.assigns.selected_media_file do
-        nil -> socket
-        media_file -> assign(socket, :manage_tracks, Map.get(tracks, media_file.id, []))
-      end
-
-    {:noreply, socket}
-  end
-
-  def handle_info({:subtitle_season_finished, media_item_id, season_number}, socket) do
-    socket =
-      if media_item_id == socket.assigns.media_item.id do
-        assign(
-          socket,
-          :media_file_subtitle_tracks,
-          load_media_file_subtitle_tracks(socket.assigns.media_item)
-        )
-      else
-        socket
-      end
-
-    # Only clear the spinner when the finishing season is the one being
-    # tracked. A user can start season 2's fetch while season 1's is still in
-    # flight; season 1 finishing must not clear season 2's spinner and
-    # re-enable its button while that job is still running. The reload above
-    # still happens regardless, since the work did happen.
-    socket =
-      if media_item_id == socket.assigns.media_item.id &&
-           socket.assigns.fetching_season_subtitles == season_number do
-        assign(socket, :fetching_season_subtitles, nil)
-      else
-        socket
-      end
-
-    {:noreply, socket}
-  end
-
-  def handle_info({:subtitle_season_timeout, season_num}, socket) do
-    if socket.assigns.fetching_season_subtitles == season_num do
-      {:noreply, assign(socket, :fetching_season_subtitles, nil)}
-    else
-      {:noreply, socket}
-    end
-  end
-
   def handle_info({grab, _payload} = event, socket)
       when grab in [:grab_completed, :grab_failed, :grab_duplicate],
       do: SearchEvents.handle_grab_event(event, socket)
@@ -899,15 +754,6 @@ defmodule MydiaWeb.MediaLive.Show do
 
   def handle_async(:rename_files, result, socket),
     do: RenameEvents.handle_rename_files_async(result, socket)
-
-  def handle_async(:subtitle_search, result, socket),
-    do: SubtitleEvents.handle_subtitle_search_async(result, socket)
-
-  def handle_async(:download_subtitle, result, socket),
-    do: SubtitleEvents.handle_download_subtitle_async(result, socket)
-
-  def handle_async(:rescan_subtitles, result, socket),
-    do: SubtitleEvents.handle_rescan_subtitles_async(result, socket)
 
   def handle_async(:load_franchise, result, socket),
     do: FranchiseEvents.handle_load_result(result, socket)

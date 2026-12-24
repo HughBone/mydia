@@ -9,8 +9,7 @@ defmodule Mydia.Jobs.LibraryScanner do
   - Tracks scan status and errors
 
   Known-file maintenance -- detecting modified/deleted owned files, restoring
-  a file that reappears at a previously-trashed path, adopting/reaping
-  sidecar subtitles, and reaping `ImportCandidate` rows whose paths
+  a file that reappears at a previously-trashed path, and reaping `ImportCandidate` rows whose paths
   disappeared -- always runs, regardless of a library path's `auto_import`
   setting. Discovery of paths this library does not yet own only runs when
   `auto_import` is true: see `scan_library_path/2` and
@@ -36,7 +35,6 @@ defmodule Mydia.Jobs.LibraryScanner do
   require Logger
   alias Mydia.{Library, Settings, Metadata}
   alias Mydia.ImportCandidates
-  alias Mydia.Subtitles.Sidecars
 
   # Upper bound of the insert-time jitter applied to automatic scans.
   @max_startup_delay_ms 30 * 60 * 1000
@@ -257,13 +255,7 @@ defmodule Mydia.Jobs.LibraryScanner do
              progress_callback: progress_callback,
              video_extensions: extensions
            ) do
-      summary = summarize(process_scan_result(library_path, scan_result, opts))
-
-      if reconcile_sidecars?(summary) do
-        reconcile_sidecars(library_path)
-      end
-
-      summary
+      summarize(process_scan_result(library_path, scan_result, opts))
     else
       {:error, :not_found} ->
         handle_scan_error(library_path, "Library path does not exist: #{library_path.path}")
@@ -328,50 +320,6 @@ defmodule Mydia.Jobs.LibraryScanner do
 
   # Errors from handle_scan_error/2 pass through unchanged.
   defp summarize(other), do: other
-
-  @doc false
-  # Public only so this guard can be unit-tested directly. `summary` reads
-  # `{:ok, _}` when Library.Scanner.scan/2 succeeded and process_scan_result/3
-  # ran to completion, and `{:error, _}` both when the filesystem scan itself
-  # failed (the `with` block's `else` clauses handle that and never reach the
-  # call site this guards) and when process_scan_result/3 raised internally
-  # and its own rescue converted that into handle_scan_error/2's error tuple
-  # rather than letting the exception escape. That second case is what this
-  # guard exists for: without it, reconciliation would run against a scan the
-  # job reports as failed.
-  @spec reconcile_sidecars?({:ok, ScanSummary.t()} | {:error, term()}) :: boolean()
-  def reconcile_sidecars?(summary), do: match?({:ok, _}, summary)
-
-  # Sidecar subtitle adoption runs after media files are upserted, because it needs their rows to attach to. A failure
-  # never fails the scan: the videos are indexed either way, and a missing row
-  # is recoverable by rescanning. Always :ok, so a call site never has to
-  # distinguish "reconciled" from "skipped after logging".
-  @spec reconcile_sidecars(Settings.LibraryPath.t()) :: :ok
-  defp reconcile_sidecars(library_path) do
-    media_files =
-      Library.list_media_files(library_path_id: library_path.id, preload: [:library_path])
-
-    tally = Sidecars.reconcile_all(media_files)
-
-    if tally.adopted > 0 or tally.reaped > 0 do
-      Logger.info("Sidecar subtitles reconciled",
-        library_path_id: library_path.id,
-        adopted: tally.adopted,
-        reaped: tally.reaped,
-        skipped: tally.skipped
-      )
-    end
-
-    :ok
-  rescue
-    error ->
-      Logger.warning("Sidecar reconciliation failed",
-        library_path_id: library_path.id,
-        error: Exception.format(:error, error, __STACKTRACE__)
-      )
-
-      :ok
-  end
 
   # The auto-import boundary. Known-file maintenance (modification,
   # deletion/trashing, trashed-path restoration) and candidate reaping run

@@ -3167,8 +3167,6 @@ defmodule Mydia.MediaTest do
     alias Mydia.Library
     alias Mydia.Media.DiskRemoval
     alias Mydia.Media.MediaItem
-    alias Mydia.Repo
-    alias Mydia.Subtitles.Subtitle
 
     import Mydia.MediaFixtures
     import Mydia.SettingsFixtures
@@ -3199,24 +3197,13 @@ defmodule Mydia.MediaTest do
     end
 
     test "a movie folder with artwork and a subtitle is removed entirely", %{root: root, lp: lp} do
-      {item, file} =
+      {item, _file} =
         place_movie(lp, "Harbor Lights (2011)/Harbor Lights (2011).mkv", "Harbor Lights")
 
       folder = Path.join(root, "Harbor Lights (2011)")
       File.write!(Path.join(folder, "poster.jpg"), "art")
       srt = Path.join(folder, "Harbor Lights (2011).en.srt")
       File.write!(srt, "1\n")
-
-      %Subtitle{}
-      |> Subtitle.changeset(%{
-        media_file_id: file.id,
-        language: "en",
-        provider: "test",
-        subtitle_hash: "hash-harbor",
-        file_path: srt,
-        format: "srt"
-      })
-      |> Repo.insert!()
 
       assert {:ok, %MediaItem{},
               %DiskRemoval{files_failed: 0, folders_removed: [^folder], folders_kept: []}} =

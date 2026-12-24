@@ -123,7 +123,7 @@ defmodule Mydia.Config.Loader do
           # normalize_yaml_keys/1 runs first: it downcases and atomizes every
           # key, so the shim below reads :streaming and :downloads, matching
           # the atom keys every other YAML consumer sees.
-          {:ok, data |> normalize_yaml_keys() |> migrate_legacy_subtitle_language()}
+          {:ok, normalize_yaml_keys(data)}
 
         {:ok, _other} ->
           {:error, "YAML file must contain a map at the root level"}
@@ -181,32 +181,6 @@ defmodule Mydia.Config.Loader do
   defp stringify_keys(map) when is_map(map) do
     Map.new(map, fn {key, value} -> {key |> to_string() |> String.downcase(), value} end)
   end
-
-  # A YAML file written before this key moved has streaming.subtitle_language
-  # meaning acquisition, which is the only meaning it has ever had. Move it,
-  # so an operator who has not edited their file keeps the subtitle languages
-  # they asked for instead of silently losing them. The rest of the
-  # `streaming:` section configured the removed player and is ignored.
-  defp migrate_legacy_subtitle_language(%{streaming: streaming} = yaml) when is_map(streaming) do
-    downloads = Map.get(yaml, :downloads, %{})
-    legacy = Map.get(streaming, :subtitle_language)
-
-    if is_map(downloads) and is_list(legacy) and
-         not Map.has_key?(downloads, :subtitle_language) do
-      require Logger
-
-      Logger.warning(
-        "config: streaming.subtitle_language was read as downloads.subtitle_language. " <>
-          "Rename it in your YAML to silence this."
-      )
-
-      Map.put(yaml, :downloads, Map.put(downloads, :subtitle_language, legacy))
-    else
-      yaml
-    end
-  end
-
-  defp migrate_legacy_subtitle_language(other), do: other
 
   defp load_database_config do
     # Returns {:ok, %{}} if database is unavailable (e.g., during initial setup)
@@ -310,15 +284,6 @@ defmodule Mydia.Config.Loader do
       :anime_dual_audio,
       System.get_env("DOWNLOAD_ANIME_DUAL_AUDIO"),
       &parse_boolean/1
-    )
-    |> put_if_present(
-      :subtitle_language,
-      # DOWNLOAD_SUBTITLE_LANGUAGE is the name that matches
-      # DOWNLOAD_AUDIO_LANGUAGE. SUBTITLE_LANGUAGE is the name this setting
-      # shipped under while it lived in the streaming section, and it keeps
-      # working: its meaning has not changed, only where the key lives.
-      System.get_env("DOWNLOAD_SUBTITLE_LANGUAGE") || System.get_env("SUBTITLE_LANGUAGE"),
-      &parse_string_list/1
     )
   end
 

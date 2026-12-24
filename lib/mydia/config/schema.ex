@@ -155,15 +155,6 @@ defmodule Mydia.Config.Schema do
       # over every other release, falling back to audio_language ordering when
       # none is offered. See Mydia.Media.AudioLanguagePolicy.release_rank/2.
       field :anime_dual_audio, :boolean, default: false
-
-      # Which subtitle languages to go and get, most preferred first. Read by
-      # the season bulk fetch to decide what a file is missing, and by the
-      # search modal to seed its language chips.
-      #
-      # Unlike audio_language this takes no "original" sentinel. It names
-      # languages to acquire, and resolving "original" per item would make a
-      # bulk run's target set depend on metadata that may be absent.
-      field :subtitle_language, {:array, :string}, default: ["en"]
     end
 
     embeds_one :logging, Mydia.Config.Schema.Logging, on_replace: :update
@@ -221,17 +212,6 @@ defmodule Mydia.Config.Schema do
       field :rate_limit, :integer
       field :timeout, :integer, default: 30000
       field :connection_settings, :map, default: %{}
-    end
-
-    embeds_many :subtitle_providers, SubtitleProvider, on_replace: :delete, primary_key: false do
-      @type t :: %__MODULE__{}
-      field :name, :string
-      field :type, :string
-      field :enabled, :boolean, default: true
-      field :priority, :integer, default: 0
-      field :username, :string
-      field :password, :string
-      field :api_key, :string
     end
 
     embeds_many :media_servers, MediaServer, on_replace: :delete, primary_key: false do
@@ -294,7 +274,6 @@ defmodule Mydia.Config.Schema do
     |> cast_embed(:proxy)
     |> cast_embed(:download_clients, with: &DownloadClientChangeset.changeset/2)
     |> cast_embed(:indexers, with: &indexer_changeset/2)
-    |> cast_embed(:subtitle_providers, with: &subtitle_provider_changeset/2)
     |> cast_embed(:media_servers, with: &media_server_changeset/2)
     |> cast_embed(:library_paths, with: &library_path_changeset/2)
     |> cast_embed(:path_mappings, with: &PathMappingChangeset.changeset/2)
@@ -388,10 +367,6 @@ defmodule Mydia.Config.Schema do
     # rather than silently behaving like 0.
     |> validate_number(:min_seeders, greater_than_or_equal_to: 0)
     |> validate_download_audio_language()
-    # A scoped cast with empty_values disabled: the default would drop a stray
-    # "" from the array before validate_subtitle_language/1 could reject it.
-    |> cast(attrs, [:subtitle_language], empty_values: [])
-    |> validate_subtitle_language()
   end
 
   # "original" or a language Mydia.Metadata.LanguageCode recognizes. nil passes
@@ -404,24 +379,6 @@ defmodule Mydia.Config.Schema do
         [audio_language: "must be \"original\" or a known language code"]
       end
     end)
-  end
-
-  # A most-preferred-first list of non-empty language codes.
-  defp validate_subtitle_language(changeset) do
-    case get_field(changeset, :subtitle_language) do
-      nil ->
-        changeset
-
-      codes when is_list(codes) ->
-        if Enum.all?(codes, &(is_binary(&1) and String.trim(&1) != "")) do
-          changeset
-        else
-          add_error(changeset, :subtitle_language, "must contain only non-empty language codes")
-        end
-
-      _ ->
-        add_error(changeset, :subtitle_language, "must be a list of language codes")
-    end
   end
 
   defp indexer_changeset(schema, attrs) do
@@ -464,22 +421,6 @@ defmodule Mydia.Config.Schema do
     else
       changeset
     end
-  end
-
-  defp subtitle_provider_changeset(schema, attrs) do
-    schema
-    |> cast(attrs, [
-      :name,
-      :type,
-      :enabled,
-      :priority,
-      :username,
-      :password,
-      :api_key
-    ])
-    |> validate_required([:name, :type])
-    |> validate_inclusion(:type, ["relay", "opensubtitles", "gestdown", "subdl"])
-    |> validate_number(:priority, greater_than_or_equal_to: 0)
   end
 
   defp media_server_changeset(schema, attrs) do

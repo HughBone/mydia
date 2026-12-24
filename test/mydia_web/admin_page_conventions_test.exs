@@ -42,12 +42,12 @@ defmodule MydiaWeb.AdminPageConventionsTest do
 
     assert length(keys) >= 18
     assert "jobs_live" in keys
-    assert "admin_subtitle_providers_live" in keys
+    assert "admin_settings_live" in keys
     assert Enum.all?(pages, &(&1.files != [])), "a page resolved to no files"
 
     assert Enum.any?(
              pages,
-             &(&1.key == "admin_subtitle_providers_live" and
+             &(&1.key == "admin_settings_live" and
                  Enum.any?(&1.files, fn f -> String.ends_with?(f, ".html.heex") end))
            )
 

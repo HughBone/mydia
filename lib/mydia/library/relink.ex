@@ -6,7 +6,7 @@ defmodule Mydia.Library.Relink do
   Without this a rename shows up as two unrelated events, a path that vanished
   and a path that appeared, and the new path becomes a fresh row while the old
   one is trashed as missing. The fresh row has lost everything keyed to the old
-  row's id: subtitles, detected segments, track settings and episode links.
+  row's id: detected segments and episode links.
 
   A gone row and a found file pair when their sizes are equal and they share
   either a parent directory (a rename) or a file name (a move). Only

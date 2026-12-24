@@ -1,13 +1,8 @@
 defmodule MydiaWeb.MediaLive.Show.ScoreBreakdown do
   @moduledoc """
-  Score breakdown rows shared by the release search and subtitle search modals.
-
-  Both modals explain a ranking the same way, so the rows live here rather than
-  in either one. The two scales differ: the release ranker works in percentages
-  of a 100-point total, and the subtitle scorer works in absolute points out of
-  a per-factor maximum. `score_row/1` covers both through `:weight`, which is
-  omitted when there is no percentage to show, and `:max`, which colours by
-  ratio rather than against a fixed scale.
+  Score breakdown rows for the release search modal. `score_row/1` takes an
+  optional `:weight`, omitted when there is no percentage to show, and `:max`,
+  which colours by ratio rather than against a fixed scale.
   """
   use Phoenix.Component
   use Gettext, backend: MydiaWeb.Gettext

@@ -26,10 +26,8 @@ defmodule MydiaWeb.MediaLive.Show.SeasonComponents do
   attr :expanded_chunks, :any, default: MapSet.new()
   attr :auto_searching_season, :any, default: nil
   attr :rescanning_season, :any, default: nil
-  attr :fetching_season_subtitles, :any, default: nil
   attr :auto_searching_episode, :any, default: nil
   attr :current_user_id, :string, default: nil
-  attr :media_file_subtitle_tracks, :map, default: %{}
 
   def season_section(assigns) do
     ~H"""
@@ -41,7 +39,6 @@ defmodule MydiaWeb.MediaLive.Show.SeasonComponents do
         expanded?={@expanded?}
         auto_searching_season={@auto_searching_season}
         rescanning_season={@rescanning_season}
-        fetching_season_subtitles={@fetching_season_subtitles}
       />
 
       <%= if @expanded? do %>
@@ -58,7 +55,6 @@ defmodule MydiaWeb.MediaLive.Show.SeasonComponents do
                   expanded_episodes={@expanded_episodes}
                   auto_searching_episode={@auto_searching_episode}
                   current_user_id={@current_user_id}
-                  media_file_subtitle_tracks={@media_file_subtitle_tracks}
                 />
               </div>
             <% else %>
@@ -92,7 +88,6 @@ defmodule MydiaWeb.MediaLive.Show.SeasonComponents do
                   expanded_episodes={@expanded_episodes}
                   auto_searching_episode={@auto_searching_episode}
                   current_user_id={@current_user_id}
-                  media_file_subtitle_tracks={@media_file_subtitle_tracks}
                 />
               </div>
             <% end %>
@@ -125,7 +120,6 @@ defmodule MydiaWeb.MediaLive.Show.SeasonComponents do
   attr :expanded_episodes, :any, required: true
   attr :auto_searching_episode, :any, default: nil
   attr :current_user_id, :string, default: nil
-  attr :media_file_subtitle_tracks, :map, default: %{}
 
   defp episode_rows(assigns) do
     ~H"""
@@ -353,7 +347,6 @@ defmodule MydiaWeb.MediaLive.Show.SeasonComponents do
                   file={file}
                   episode={episode}
                   current_user_id={@current_user_id}
-                  subtitle_tracks={Map.get(@media_file_subtitle_tracks, file.id, [])}
                 />
               </div>
             <% else %>
@@ -458,7 +451,6 @@ defmodule MydiaWeb.MediaLive.Show.SeasonComponents do
   attr :expanded?, :boolean, required: true
   attr :auto_searching_season, :any, default: nil
   attr :rescanning_season, :any, default: nil
-  attr :fetching_season_subtitles, :any, default: nil
 
   def season_header(assigns) do
     downloading =
@@ -621,23 +613,6 @@ defmodule MydiaWeb.MediaLive.Show.SeasonComponents do
           ]}
         >
           <.monitoring_icon state={@season_state} class="w-4 h-4" />
-        </button>
-
-        <button
-          type="button"
-          id={"season-#{@season_number}-subtitles"}
-          phx-click="fetch_season_subtitles"
-          phx-value-season-number={@season_number}
-          aria-label={gettext("Get subtitles for this season")}
-          title={gettext("Get subtitles for this season")}
-          class="join-item btn btn-sm btn-square btn-ghost"
-          disabled={@fetching_season_subtitles == @season_number}
-        >
-          <%= if @fetching_season_subtitles == @season_number do %>
-            <span class="loading loading-spinner loading-sm"></span>
-          <% else %>
-            <.icon name="hero-language" class="w-4 h-4" />
-          <% end %>
         </button>
       </div>
     </div>

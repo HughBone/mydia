@@ -8,7 +8,6 @@ defmodule Mydia.Library.RelinkTest do
   alias Mydia.Library.Structs.FileMetadata
   alias Mydia.Repo
   alias Mydia.Settings.LibraryPath
-  alias Mydia.Subtitles.Subtitle
 
   @lp %LibraryPath{id: "lp-a", path: "/lib"}
 
@@ -144,20 +143,8 @@ defmodule Mydia.Library.RelinkTest do
       {lp, file}
     end
 
-    test "repoints an active row and keeps its dependents" do
+    test "repoints an active row in place" do
       {lp, file} = setup_file("A/old.mkv")
-
-      {:ok, subtitle} =
-        %Subtitle{}
-        |> Subtitle.changeset(%{
-          media_file_id: file.id,
-          language: "en",
-          provider: "test",
-          subtitle_hash: "h1",
-          file_path: "/tmp/x.srt",
-          format: "srt"
-        })
-        |> Repo.insert()
 
       info = %{path: Path.join(lp.path, "A/new.mkv"), size: 777}
       assert {:ok, updated} = Relink.relink(file, info, lp)
@@ -166,7 +153,6 @@ defmodule Mydia.Library.RelinkTest do
       assert updated.relative_path == "A/new.mkv"
       assert updated.size == 777
       assert %DateTime{} = updated.verified_at
-      assert Repo.get!(Subtitle, subtitle.id).media_file_id == file.id
     end
 
     test "clears a missing trash state" do

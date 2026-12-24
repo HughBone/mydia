@@ -76,8 +76,8 @@ location is `relative_path` joined onto the preloaded `library_path`.
 
 Reading it is a latent crash, not stale data. `Path.basename(nil)` raises
 `FunctionClauseError` in `IO.chardata_to_string/1`, which kills the LiveView on
-render. That is how the subtitle search modal took down the media detail page on
-every click of Search (fixed in PR #467).
+render. That is how a modal on the media detail page once took the page down on
+every click (fixed in PR #467).
 
 The column is unwritten in practice rather than structurally dead.
 `populate_media_file_relative_paths` skips files sitting outside every configured

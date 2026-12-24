@@ -202,7 +202,6 @@ defmodule MydiaWeb.Router do
       live "/custom-formats", AdminCustomFormatsLive.Index, :index
       live "/clients", AdminDownloadClientsLive.Index, :index
       live "/indexers", AdminIndexersLive.Index, :index
-      live "/subtitle-providers", AdminSubtitleProvidersLive, :index
       live "/library-paths", AdminLibraryPathsLive.Index, :index
       live "/duplicates", AdminDuplicatesLive.Index, :index
       live "/trash", AdminTrashLive.Index, :index

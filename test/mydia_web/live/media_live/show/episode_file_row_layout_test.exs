@@ -108,7 +108,7 @@ defmodule MydiaWeb.MediaLive.Show.EpisodeFileRowLayoutTest do
     end
 
     test "gives the action buttons a full-size tap target until the column is wide" do
-      class = class_of(render_expanded(), "#subtitle-open-file-1")
+      class = class_of(render_expanded(), "#file-details-open-file-1")
 
       assert class =~ "@md/eprow:btn-xs"
 

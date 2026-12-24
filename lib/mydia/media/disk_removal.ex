@@ -1,7 +1,7 @@
 defmodule Mydia.Media.DiskRemoval do
   @moduledoc """
-  Removes deleted media items from disk: their files, the subtitles beside
-  them, and each of their folders that holds nothing else
+  Removes deleted media items from disk: their files, the sidecars beside
+  them (subtitles, NFOs, EDLs), and each of their folders that holds nothing else
   (getmydia/mydia#890).
 
   `Mydia.Media.delete_media_item/2` and `delete_media_items/2` call `plan/1`
@@ -18,6 +18,7 @@ defmodule Mydia.Media.DiskRemoval do
   alias Mydia.Library
   alias Mydia.Library.Dirs
   alias Mydia.Library.ItemFolders
+  alias Mydia.Library.LibraryMove.Sidecars
   alias Mydia.Library.MediaFile
   alias Mydia.Media.DiskRemoval.Plan
   alias Mydia.Media.DiskRemoval.Preview
@@ -25,7 +26,6 @@ defmodule Mydia.Media.DiskRemoval do
   alias Mydia.Media.MediaItem
   alias Mydia.Repo
   alias Mydia.Settings.LibraryPath
-  alias Mydia.Subtitles.Subtitle
 
   defstruct files_failed: 0, folders_removed: [], folders_kept: []
 
@@ -49,12 +49,11 @@ defmodule Mydia.Media.DiskRemoval do
   """
   @spec plan([binary()]) :: Plan.t()
   def plan(media_item_ids) when is_list(media_item_ids) do
-    query = files_query(media_item_ids)
-    files = query |> preload(:library_path) |> Repo.all()
+    files = media_item_ids |> files_query() |> preload(:library_path) |> Repo.all()
 
     %Plan{
       files: files,
-      subtitle_paths: subtitle_paths(files, query),
+      sidecar_paths: sidecar_paths(files),
       folders: ItemFolders.folders_for(files)
     }
   end
@@ -67,31 +66,20 @@ defmodule Mydia.Media.DiskRemoval do
     )
   end
 
-  # Only a subtitle beside its own video is removed. A row can point anywhere
-  # (an extraction cache, for one), and nothing outside the item's
-  # directories is this delete's to touch.
-  defp subtitle_paths(files, files_query) do
-    dirs = Map.new(files, &{&1.id, video_dir(&1)})
-    file_ids = select(files_query, [mf], mf.id)
-
-    from(s in Subtitle,
-      where: s.media_file_id in subquery(file_ids) and not is_nil(s.file_path),
-      select: {s.media_file_id, s.file_path}
-    )
-    |> Repo.all()
-    |> Enum.filter(fn {id, path} -> dirs[id] != nil and Path.dirname(path) == dirs[id] end)
-    |> Enum.group_by(fn {id, _path} -> id end, fn {_id, path} -> path end)
-  end
-
-  defp video_dir(file) do
-    case MediaFile.storage_path(file) do
-      nil -> nil
-      path -> Path.dirname(path)
-    end
+  # The sidecar files that belong to each video, listed now while every
+  # sibling row still exists to decide ownership. A folder that cannot be
+  # listed contributes none: its sidecars stay rather than block the delete.
+  defp sidecar_paths(files) do
+    Map.new(files, fn file ->
+      case Sidecars.for(file) do
+        {:ok, paths} -> {file.id, paths}
+        {:error, _} -> {file.id, []}
+      end
+    end)
   end
 
   @doc """
-  Deletes the planned files (each video and its `.nfo`), the subtitles of
+  Deletes the planned files (each video and its `.nfo`), the sidecars of
   the ones that went, then each folder `Mydia.Library.ItemFolders.finish/1`
   finds nothing else in, then prunes the directories the deletes emptied.
 
@@ -105,7 +93,7 @@ defmodule Mydia.Media.DiskRemoval do
     removed = for {file, :ok} <- results, do: file
 
     Enum.each(removed, fn file ->
-      plan.subtitle_paths |> Map.get(file.id, []) |> Enum.each(&delete_subtitle/1)
+      plan.sidecar_paths |> Map.get(file.id, []) |> Enum.each(&delete_sidecar/1)
     end)
 
     outcomes = Enum.map(plan.folders, &ItemFolders.finish/1)
@@ -127,13 +115,13 @@ defmodule Mydia.Media.DiskRemoval do
     result
   end
 
-  defp delete_subtitle(path) do
+  defp delete_sidecar(path) do
     case Mydia.Storage.delete_path(path) do
       :ok ->
         :ok
 
       {:error, reason} ->
-        Logger.warning("Failed to delete subtitle file", path: path, reason: inspect(reason))
+        Logger.warning("Failed to delete sidecar file", path: path, reason: inspect(reason))
     end
   end
 

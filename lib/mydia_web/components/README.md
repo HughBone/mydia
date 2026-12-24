@@ -14,8 +14,8 @@ release there.
 Measured 2026-08-23: the vendored file reports `version = "5.5.18"` while the
 built CSS reports `/*! 🌼 daisyUI 5.7.7 */`, and they disagree on real rules. The
 `.filter` component is the example that bit. Vendored 5.5.18 collapses every
-unchecked option when any option is checked, which would make the subtitle
-dialog's multi-select language chips vanish after the first pick. Shipping 5.7.7
+unchecked option when any option is checked, which would make multi-select
+chips vanish after the first pick. Shipping 5.7.7
 excludes checkboxes from that trigger
 (`:has(:checked:not(.filter-reset, [type="checkbox"]))`), so multi-select works.
 Reading the vendored file produced a confident and wrong bug report.

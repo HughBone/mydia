@@ -12,18 +12,6 @@ defmodule MydiaWeb.LanguagesTest do
     assert Languages.name("xx") == "xx"
   end
 
-  test "common/0 returns the eight chip languages in display order" do
-    assert Enum.map(Languages.common(), &elem(&1, 0)) == ~w(en es fr de it pt ja zh)
-  end
-
-  test "every common code also appears in all/0" do
-    all_codes = Enum.map(Languages.all(), &elem(&1, 0))
-
-    for {code, _name} <- Languages.common() do
-      assert code in all_codes
-    end
-  end
-
   test "all/0 pairs every code with a non-empty display name" do
     for {code, name} <- Languages.all() do
       assert is_binary(code) and byte_size(code) == 2

@@ -35,7 +35,6 @@ defmodule MydiaWeb.AdminNav do
     :indexers,
     :library_paths,
     :path_mappings,
-    :subtitle_providers,
     :media_servers,
     :requests,
     :search,
@@ -68,7 +67,6 @@ defmodule MydiaWeb.AdminNav do
   def page_label(:indexers), do: gettext("Indexers")
   def page_label(:library_paths), do: gettext("Library")
   def page_label(:path_mappings), do: gettext("Path Mappings")
-  def page_label(:subtitle_providers), do: gettext("Subtitle Providers")
   def page_label(:media_servers), do: gettext("Media Servers")
   def page_label(:requests), do: gettext("Requests")
   def page_label(:search), do: gettext("Search")
@@ -95,9 +93,6 @@ defmodule MydiaWeb.AdminNav do
 
   def page_description(:path_mappings),
     do: gettext("Translate download client paths to paths this server sees")
-
-  def page_description(:subtitle_providers),
-    do: gettext("Where subtitles are searched and downloaded")
 
   def page_description(:media_servers),
     do: gettext("Plex and Jellyfin refresh and watched-status sync")
@@ -166,12 +161,6 @@ defmodule MydiaWeb.AdminNav do
         hub: :configuration,
         icon: "hero-arrows-right-left",
         path: ~p"/admin/path-mappings"
-      },
-      %Page{
-        key: :subtitle_providers,
-        hub: :configuration,
-        icon: "hero-chat-bubble-bottom-center-text",
-        path: ~p"/admin/subtitle-providers"
       },
       %Page{
         key: :media_servers,

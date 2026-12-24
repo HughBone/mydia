@@ -4,13 +4,12 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageSettings do
   writes.
 
   Every language setting is grouped here whichever config section owns its
-  key, so download audio, subtitles and the metadata language sit together.
+  key, so download audio and the metadata language sit together.
   The keys keep their sections, and each row is written with its own section
   as the category.
 
   Download audio (`downloads.audio_language`) decides which releases search
-  prefers. Download subtitles (`downloads.subtitle_language`) decides which
-  subtitles get fetched and seeds subtitle search.
+  prefers.
   """
 
   alias Mydia.Metadata.LanguageCode
@@ -18,17 +17,7 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageSettings do
 
   @env_vars %{
     "downloads.audio_language" => "DOWNLOAD_AUDIO_LANGUAGE",
-    "downloads.subtitle_language" => "DOWNLOAD_SUBTITLE_LANGUAGE",
     "metadata.language" => "METADATA_LANGUAGE"
-  }
-
-  # The name downloads.subtitle_language shipped under while it lived in the
-  # old streaming section. Mydia.Config.Loader still reads it and it still means
-  # acquisition, so the row it controls has to show the ENV badge and lock:
-  # otherwise the row would look editable while the variable silently
-  # outranks anything written from here.
-  @legacy_env_vars %{
-    "downloads.subtitle_language" => "SUBTITLE_LANGUAGE"
   }
 
   # An ISO 639-1 (2-letter) or 639-2 (3-letter) primary subtag, optionally
@@ -45,7 +34,6 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageSettings do
 
     %{
       "downloads.audio_language" => config.downloads.audio_language,
-      "downloads.subtitle_language" => config.downloads.subtitle_language || [],
       "metadata.language" => config.metadata.language
     }
     |> Map.new(fn {key, value} ->
@@ -53,14 +41,9 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageSettings do
     end)
   end
 
-  # The layer a key's value comes from, for its badge and its edit lock. A key
-  # whose variable was renamed counts as environment-controlled under either
-  # name, because the loader reads both.
+  # The layer a key's value comes from, for its badge and its edit lock.
   defp source_for(key, db_settings) do
-    case Settings.config_source(@env_vars[key], key, db_settings) do
-      :env -> :env
-      source -> if Settings.env_var_set?(@legacy_env_vars[key]), do: :env, else: source
-    end
+    Settings.config_source(@env_vars[key], key, db_settings)
   end
 
   @doc """
@@ -89,7 +72,6 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageSettings do
       params
       |> submitted_fields()
       |> Enum.flat_map(fn field -> parse({field, Map.get(params, field)}, params) end)
-      |> Enum.map(fn {key, value} -> {key, keep_order(key, settings[key].value, value)} end)
       |> Enum.reject(fn {key, value} ->
         settings[key].source == :env or settings[key].value == value
       end)
@@ -127,17 +109,9 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageSettings do
   # this change. Without `_target`, every present field is used, matching the
   # behaviour before per-field targeting existed.
   defp submitted_fields(%{"_target" => [field | _]}) when is_binary(field),
-    do: [field_for_target(field)]
+    do: [field]
 
   defp submitted_fields(params), do: params |> Map.delete("_target") |> Map.keys()
-
-  # The "More languages" picker is a separate form field from the chip
-  # checkboxes it feeds, so a change fired from it targets
-  # "subtitle_language_add" while the value it should parse lives under
-  # "subtitle_language". Route it there; every other target names its own
-  # field already.
-  defp field_for_target("subtitle_language_add"), do: "subtitle_language"
-  defp field_for_target(field), do: field
 
   @doc """
   The languages a picker offers: `MydiaWeb.Languages.all/0`, plus any current
@@ -177,42 +151,10 @@ defmodule MydiaWeb.AdminSettingsLive.LanguageSettings do
       else: [{"metadata.language", :invalid}]
   end
 
-  # Acquisition subtitles: the chips and picker that seed subtitle search.
-  defp parse({"subtitle_language", codes}, params) when is_list(codes),
-    do: parse_subtitle_languages(codes, params["subtitle_language_add"])
-
   defp parse(_field, _params), do: []
-
-  # A row whose chips are all gone leaves the key alone rather than pinning ""
-  # into the database: the setting must name a language.
-  defp parse_subtitle_languages(codes, added) do
-    key = "downloads.subtitle_language"
-
-    languages =
-      (codes ++ List.wrap(added))
-      |> Enum.reject(&(&1 in [nil, ""]))
-      |> Enum.uniq()
-
-    cond do
-      languages == [] -> []
-      Enum.all?(languages, &LanguageCode.known?/1) -> [{key, languages}]
-      true -> [{key, :invalid}]
-    end
-  end
 
   defp audio_choice?(code), do: code == "original" or LanguageCode.known?(code)
 
-  # Chips submit in display order, not preference order. Keep the configured
-  # order for languages that stay and append new ones, so an unrelated change
-  # on the form never rewrites a YAML or default list just by reordering it.
-  defp keep_order("downloads.subtitle_language", current, submitted)
-       when is_list(submitted) do
-    Enum.filter(current, &(&1 in submitted)) ++ Enum.reject(submitted, &(&1 in current))
-  end
-
-  defp keep_order(_key, _current, value), do: value
-
-  defp encode(list) when is_list(list), do: Enum.join(list, ",")
   defp encode(value), do: to_string(value)
 
   defp category("downloads." <> _), do: :downloads

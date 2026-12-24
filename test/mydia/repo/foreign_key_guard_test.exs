@@ -11,28 +11,28 @@ defmodule Mydia.Repo.ForeignKeyGuardTest do
   import Mydia.MediaFixtures
 
   alias Mydia.Library.MediaFileEpisode
-  alias Mydia.Subtitles.TrackSetting
+  alias Mydia.Media.Episode
 
-  defp track_setting_changeset(media_file_id) do
-    TrackSetting.changeset(%TrackSetting{}, %{
-      media_file_id: media_file_id,
-      track_ref: "3",
-      offset_ms: 0
+  defp episode_changeset(media_item_id) do
+    Episode.changeset(%Episode{}, %{
+      media_item_id: media_item_id,
+      season_number: 1,
+      episode_number: 1
     })
   end
 
   describe "insert/2, one declared foreign key" do
     test "a valid insert is untouched" do
-      media_file = media_file_fixture()
+      media_item = media_item_fixture(%{type: "tv_show"})
 
-      assert {:ok, setting} = Repo.insert(track_setting_changeset(media_file.id))
-      assert setting.offset_ms == 0
+      assert {:ok, episode} = Repo.insert(episode_changeset(media_item.id))
+      assert episode.media_item_id == media_item.id
     end
 
     test "a well-formed but nonexistent id becomes a changeset error" do
-      assert {:error, changeset} = Repo.insert(track_setting_changeset(Ecto.UUID.generate()))
+      assert {:error, changeset} = Repo.insert(episode_changeset(Ecto.UUID.generate()))
 
-      assert %{media_file_id: ["does not exist"]} = errors_on(changeset)
+      assert %{media_item_id: ["does not exist"]} = errors_on(changeset)
       assert changeset.action == :insert
     end
 
@@ -54,11 +54,11 @@ defmodule Mydia.Repo.ForeignKeyGuardTest do
       # pre-existing Ecto/Postgrex behaviour.
       if Mydia.AdapterHelpers.postgres?() do
         assert_raise Ecto.ChangeError, fn ->
-          Repo.insert(track_setting_changeset("garbage"))
+          Repo.insert(episode_changeset("garbage"))
         end
       else
-        assert {:error, changeset} = Repo.insert(track_setting_changeset("garbage"))
-        assert %{media_file_id: [_ | _]} = errors_on(changeset)
+        assert {:error, changeset} = Repo.insert(episode_changeset("garbage"))
+        assert %{media_item_id: [_ | _]} = errors_on(changeset)
       end
     end
   end
@@ -83,13 +83,13 @@ defmodule Mydia.Repo.ForeignKeyGuardTest do
 
   describe "update/2" do
     test "a nonexistent id becomes a changeset error" do
-      media_file = media_file_fixture()
-      {:ok, setting} = Repo.insert(track_setting_changeset(media_file.id))
+      media_item = media_item_fixture(%{type: "tv_show"})
+      {:ok, episode} = Repo.insert(episode_changeset(media_item.id))
 
-      changeset = TrackSetting.changeset(setting, %{media_file_id: Ecto.UUID.generate()})
+      changeset = Episode.changeset(episode, %{media_item_id: Ecto.UUID.generate()})
 
       assert {:error, changeset} = Repo.update(changeset)
-      assert %{media_file_id: ["does not exist"]} = errors_on(changeset)
+      assert %{media_item_id: ["does not exist"]} = errors_on(changeset)
       assert changeset.action == :update
     end
   end
@@ -97,9 +97,9 @@ defmodule Mydia.Repo.ForeignKeyGuardTest do
   describe "insert_or_update/2" do
     test "a nonexistent id becomes a changeset error" do
       assert {:error, changeset} =
-               Repo.insert_or_update(track_setting_changeset(Ecto.UUID.generate()))
+               Repo.insert_or_update(episode_changeset(Ecto.UUID.generate()))
 
-      assert %{media_file_id: ["does not exist"]} = errors_on(changeset)
+      assert %{media_item_id: ["does not exist"]} = errors_on(changeset)
       assert changeset.action == :insert
     end
   end
@@ -109,7 +109,7 @@ defmodule Mydia.Repo.ForeignKeyGuardTest do
       # Stripping the declared constraint leaves the guard nothing to attribute
       # to on SQLite, and leaves Ecto's own matcher nothing to match on
       # PostgreSQL. Both must stay loud: an undeclared constraint is a real bug.
-      changeset = %{track_setting_changeset(Ecto.UUID.generate()) | constraints: []}
+      changeset = %{episode_changeset(Ecto.UUID.generate()) | constraints: []}
 
       assert_raise Ecto.ConstraintError, fn -> Repo.insert(changeset) end
     end
@@ -117,11 +117,11 @@ defmodule Mydia.Repo.ForeignKeyGuardTest do
     test "an Ecto.Multi step halts instead of raising" do
       result =
         Ecto.Multi.new()
-        |> Ecto.Multi.insert(:setting, track_setting_changeset(Ecto.UUID.generate()))
+        |> Ecto.Multi.insert(:episode, episode_changeset(Ecto.UUID.generate()))
         |> Repo.transaction()
 
-      assert {:error, :setting, changeset, %{}} = result
-      assert %{media_file_id: ["does not exist"]} = errors_on(changeset)
+      assert {:error, :episode, changeset, %{}} = result
+      assert %{media_item_id: ["does not exist"]} = errors_on(changeset)
     end
   end
 end

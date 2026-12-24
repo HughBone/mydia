@@ -100,30 +100,6 @@ defmodule Mydia.Jobs.LibraryScannerDiscoveryTest do
         assert Repo.reload!(owned.media_file).size == File.stat!(owned.absolute_path).size
         refute Repo.get(ImportCandidate, stale.id)
       end
-
-      test "adopt a sidecar sitting beside an existing owned file (auto_import: #{auto_import})",
-           %{tmp_dir: tmp_dir} do
-        lp =
-          library_path_fixture(%{
-            path: tmp_dir,
-            type: "movies",
-            auto_import: unquote(auto_import)
-          })
-
-        owned = owned_file_on_disk(lp, relative_path: "movie.mkv")
-
-        File.write!(Path.join(tmp_dir, "movie.en.srt"), """
-        1
-        00:00:01,000 --> 00:00:02,000
-        Hello.
-        """)
-
-        assert :ok = scan(lp, matcher: RaisingMatcher)
-
-        assert [subtitle] = Mydia.Subtitles.list_subtitles(owned.media_file.id)
-        assert subtitle.origin == "sidecar"
-        assert subtitle.language == "en"
-      end
     end
   end
 

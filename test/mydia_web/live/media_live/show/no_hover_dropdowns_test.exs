@@ -30,7 +30,6 @@ defmodule MydiaWeb.MediaLive.Show.NoHoverDropdownsTest do
   use ExUnit.Case, async: true
 
   @dialogs [
-    "lib/mydia_web/live/media_live/show/subtitle_modal.ex",
     "lib/mydia_web/live/media_live/show/modals.ex"
   ]
 

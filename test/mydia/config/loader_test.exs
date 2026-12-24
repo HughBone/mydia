@@ -52,8 +52,6 @@ defmodule Mydia.Config.LoaderTest do
         "DOWNLOAD_AUDIO_LANGUAGE",
         "DOWNLOAD_ANIME_DUAL_AUDIO",
         "TRASH_RETENTION_DAYS",
-        "SUBTITLE_LANGUAGE",
-        "DOWNLOAD_SUBTITLE_LANGUAGE",
         "DEFAULT_SEASON_MONITORING"
       ] ++ download_client_vars ++ library_path_vars ++ indexer_vars
 
@@ -821,31 +819,6 @@ defmodule Mydia.Config.LoaderTest do
       assert config.logging.level == "debug"
     end
 
-    test "SUBTITLE_LANGUAGE parses as a comma-separated list" do
-      System.put_env("SUBTITLE_LANGUAGE", "en,es,pt")
-
-      {:ok, config} = Loader.load(config_file: "nonexistent.yml")
-
-      # The legacy variable keeps its meaning and now lands on the acquisition
-      # key; see the "subtitle language acquisition and playback keys" describe.
-      assert config.downloads.subtitle_language == ["en", "es", "pt"]
-    end
-
-    test "SUBTITLE_LANGUAGE drops blank entries from a stray comma instead of failing to boot" do
-      # The schema's scoped cast for subtitle_language deliberately preserves
-      # blanks so a YAML or DB value like ["en", ""] is rejected outright (see
-      # Mydia.Config.Schema's downloads_changeset/2) rather than silently
-      # dropped. An env var typo is a different kind of mistake -- a stray
-      # comma should not take the whole server down at boot -- so the env
-      # parser (parse_string_list/1, shared with AUDIO_LANGUAGE) filters
-      # blanks before that validation ever runs.
-      System.put_env("SUBTITLE_LANGUAGE", "en,,es")
-
-      {:ok, config} = Loader.load(config_file: "nonexistent.yml")
-
-      assert config.downloads.subtitle_language == ["en", "es"]
-    end
-
     test "the automatic-search seeder floor is reachable from every layer" do
       # Like the transcode ceiling above, this shipped as a bare compile-time
       # key (config :mydia, :auto_search, min_seeders: ...) that no operator
@@ -1299,59 +1272,6 @@ defmodule Mydia.Config.LoaderTest do
       {:ok, config} = Mydia.Config.Loader.load(sources: [:env])
 
       assert config.media.default_season_monitoring == "first"
-    end
-  end
-
-  describe "subtitle language acquisition and playback keys" do
-    setup do
-      # Config settings left behind by another test would otherwise merge into
-      # this describe's loads.
-      Mydia.Repo.delete_all(Mydia.Settings.ConfigSetting)
-      :ok
-    end
-
-    test "DOWNLOAD_SUBTITLE_LANGUAGE sets the acquisition key" do
-      # The shared setup clears and restores this var, so a deployment that
-      # sets it does not lose it to this test.
-      System.put_env("DOWNLOAD_SUBTITLE_LANGUAGE", "en,ja")
-
-      {:ok, config} = Loader.load(config_file: "nonexistent.yml")
-
-      assert config.downloads.subtitle_language == ["en", "ja"]
-    end
-
-    test "the legacy SUBTITLE_LANGUAGE still sets the acquisition key" do
-      System.put_env("SUBTITLE_LANGUAGE", "de")
-
-      {:ok, config} = Loader.load(config_file: "nonexistent.yml")
-
-      assert config.downloads.subtitle_language == ["de"]
-    end
-
-    test "DOWNLOAD_SUBTITLE_LANGUAGE wins over the legacy variable" do
-      System.put_env("SUBTITLE_LANGUAGE", "de")
-      System.put_env("DOWNLOAD_SUBTITLE_LANGUAGE", "fr")
-
-      {:ok, config} = Loader.load(config_file: "nonexistent.yml")
-
-      assert config.downloads.subtitle_language == ["fr"]
-    end
-
-    test "a YAML file written before the split keeps its value as acquisition" do
-      # streaming.subtitle_language only ever meant acquisition, so a file that
-      # predates the split must not silently lose the languages it names.
-      File.mkdir_p!("test/fixtures")
-
-      File.write!(@test_yaml_path, """
-      streaming:
-        subtitle_language:
-          - de
-          - fr
-      """)
-
-      {:ok, config} = Loader.load(config_file: @test_yaml_path)
-
-      assert config.downloads.subtitle_language == ["de", "fr"]
     end
   end
 end

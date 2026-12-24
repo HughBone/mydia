@@ -450,7 +450,7 @@ defmodule Mydia.Library.CandidatePromotionTest do
     refute Repo.exists?(from f in MediaFile, where: f.library_path_id == ^library_path.id)
   end
 
-  test "adopts a matching sidecar only after the owned file commits" do
+  test "a sidecar beside the video is left alone by promotion" do
     dir = Path.join(System.tmp_dir!(), "promotion-sidecar-#{System.unique_integer([:positive])}")
     File.mkdir_p!(dir)
     on_exit(fn -> File.rm_rf(dir) end)
@@ -473,7 +473,8 @@ defmodule Mydia.Library.CandidatePromotionTest do
                config: stub_config()
              )
 
-    assert [%{language: "en", origin: "sidecar"}] = Mydia.Subtitles.list_subtitles(media_file.id)
+    assert media_file.relative_path == "Movie.mkv"
+    assert File.exists?(Path.join(dir, "Movie.en.srt"))
   end
 
   test "an unrelated write succeeds while provider enrichment is blocked" do

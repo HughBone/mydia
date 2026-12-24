@@ -135,7 +135,7 @@ Sequential casts merge via `cast_merge/2`: changes are merged, `valid?` is ANDed
 errors concatenated, and the override does not leak to later calls. Setting
 `empty_values: []` on the shared cast would change every field in the embed.
 
-`downloads.subtitle_language` does this as of PR #592.
+`ConfigSetting.changeset/2` does this for `:value`.
 
 ## SQLite foreign keys are already on
 

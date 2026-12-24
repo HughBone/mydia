@@ -21,9 +21,11 @@ defmodule MydiaWeb.MediaLive.Show.ManualAddEvents do
   @upload :torrent_file
 
   @doc """
-  Registers the `.torrent` upload. `accept: :any` for the reason the show
-  page's `:subtitle` upload gives; `ManualRelease.from_torrent_file/2` checks
-  the bytes.
+  Registers the `.torrent` upload. `accept: :any` because `accept:` resolves
+  extensions through `MIME.has_type?/1`, and registering a type meant a
+  compile-time `config :mime` that isolated dependency builds cannot see
+  (see dependency_compile_env_test.exs). `ManualRelease.from_torrent_file/2`
+  checks the bytes.
   """
   def allow_upload(socket) do
     Phoenix.LiveView.allow_upload(socket, @upload,

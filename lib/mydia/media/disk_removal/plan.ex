@@ -7,11 +7,11 @@ defmodule Mydia.Media.DiskRemoval.Plan do
   alias Mydia.Library.ItemFolders.Folder
   alias Mydia.Library.MediaFile
 
-  defstruct files: [], subtitle_paths: %{}, folders: []
+  defstruct files: [], sidecar_paths: %{}, folders: []
 
   @type t :: %__MODULE__{
           files: [MediaFile.t()],
-          subtitle_paths: %{binary() => [String.t()]},
+          sidecar_paths: %{binary() => [String.t()]},
           folders: [Folder.t()]
         }
 end

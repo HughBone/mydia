@@ -76,7 +76,6 @@ defmodule MydiaWeb.MobileLayoutManifest do
       "/admin/custom-formats" => page("/admin/custom-formats"),
       "/admin/clients" => page("/admin/clients"),
       "/admin/indexers" => page("/admin/indexers"),
-      "/admin/subtitle-providers" => page("/admin/subtitle-providers"),
       "/admin/library-paths" => page("/admin/library-paths"),
       "/admin/duplicates" => page("/admin/duplicates"),
       "/admin/trash" => page("/admin/trash"),

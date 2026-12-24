@@ -33,8 +33,7 @@ defmodule MydiaWeb.MediaLive.Show.StorageSizeUiTest do
           episodes: episodes,
           expanded?: false,
           auto_searching_season: nil,
-          rescanning_season: nil,
-          fetching_season_subtitles: nil
+          rescanning_season: nil
         )
 
       assert html =~ ~s{id="season-1-total-size"}
@@ -57,8 +56,7 @@ defmodule MydiaWeb.MediaLive.Show.StorageSizeUiTest do
           episodes: episodes,
           expanded?: false,
           auto_searching_season: nil,
-          rescanning_season: nil,
-          fetching_season_subtitles: nil
+          rescanning_season: nil
         )
 
       refute html =~ ~s{id="season-1-total-size"}

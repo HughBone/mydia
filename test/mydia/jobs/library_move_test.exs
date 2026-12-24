@@ -10,7 +10,6 @@ defmodule Mydia.Jobs.LibraryMoveTest do
   alias Mydia.Media.MediaItem
   alias Mydia.Repo
   alias Mydia.Settings.LibraryPath
-  alias Mydia.Subtitles.Subtitle
 
   import Ecto.Query, only: [from: 2]
   import Mydia.MediaFixtures
@@ -36,19 +35,6 @@ defmodule Mydia.Jobs.LibraryMoveTest do
     )
   end
 
-  defp insert_subtitle(file, path) do
-    %Subtitle{}
-    |> Subtitle.changeset(%{
-      media_file_id: file.id,
-      language: "en",
-      provider: "test",
-      subtitle_hash: "h1",
-      file_path: path,
-      format: "srt"
-    })
-    |> Repo.insert!()
-  end
-
   defp run(item, target) do
     assert {:ok, job} = LibraryMove.enqueue(item, target, Scope.system())
     perform_job(Mydia.Jobs.LibraryMove, job.args)
@@ -61,12 +47,10 @@ defmodule Mydia.Jobs.LibraryMoveTest do
     %{a: a, b: b, movie: movie}
   end
 
-  test "moves the video, its sidecars and subtitle rows", %{a: a, b: b, movie: movie} do
+  test "moves the video and its sidecars", %{a: a, b: b, movie: movie} do
     file = put_file(a, "Glass Harbor (2019)/glass.mkv", %{media_item_id: movie.id})
     srt = write(Path.join(a.path, "Glass Harbor (2019)/glass.en.srt"))
     nfo = write(Path.join(a.path, "Glass Harbor (2019)/glass.nfo"))
-
-    subtitle = insert_subtitle(file, srt)
 
     assert :ok = run(movie, b)
 
@@ -81,7 +65,6 @@ defmodule Mydia.Jobs.LibraryMoveTest do
     moved = Repo.get!(MediaFile, file.id)
     assert moved.library_path_id == b.id
     assert moved.relative_path == "Glass Harbor (2019)/glass.mkv"
-    assert Repo.get!(Subtitle, subtitle.id).file_path == Path.join(dest_dir, "glass.en.srt")
   end
 
   test "records a library_moved event with the moved count", %{a: a, b: b, movie: movie} do
@@ -129,17 +112,15 @@ defmodule Mydia.Jobs.LibraryMoveTest do
     assert File.dir?(a.path)
   end
 
-  test "a sidecar that cannot move stays at the source with its row", ctx do
+  test "a sidecar that cannot move stays at the source", ctx do
     %{a: a, b: b, movie: movie} = ctx
-    file = put_file(a, "Glass Harbor (2019)/glass.mkv", %{media_item_id: movie.id})
+    put_file(a, "Glass Harbor (2019)/glass.mkv", %{media_item_id: movie.id})
     srt = write(Path.join(a.path, "Glass Harbor (2019)/glass.en.srt"))
     write(Path.join(b.path, "Glass Harbor (2019)/glass.en.srt"), "someone else's")
-    subtitle = insert_subtitle(file, srt)
 
     assert :ok = run(movie, b)
 
     assert File.exists?(srt)
-    assert Repo.get!(Subtitle, subtitle.id).file_path == srt
     assert File.read!(Path.join(b.path, "Glass Harbor (2019)/glass.en.srt")) == "someone else's"
     assert File.dir?(Path.join(a.path, "Glass Harbor (2019)"))
   end
@@ -281,22 +262,18 @@ defmodule Mydia.Jobs.LibraryMoveTest do
 
   test "leaves the sidecars of a sibling video with a longer name", ctx do
     %{a: a, b: b, movie: movie} = ctx
-    glass = put_file(a, "Shared/Glass.mkv", %{media_item_id: movie.id})
+    put_file(a, "Shared/Glass.mkv", %{media_item_id: movie.id})
     other = media_item_fixture(%{type: "movie", title: "Glass Harbor Returns", year: 2021})
-    harbor = put_file(a, "Shared/Glass.Harbor.mkv", %{media_item_id: other.id})
+    put_file(a, "Shared/Glass.Harbor.mkv", %{media_item_id: other.id})
     own_srt = write(Path.join(a.path, "Shared/Glass.en.srt"))
     their_srt = write(Path.join(a.path, "Shared/Glass.Harbor.en.srt"))
-    own_row = insert_subtitle(glass, own_srt)
-    their_row = insert_subtitle(harbor, their_srt)
 
     assert :ok = run(movie, b)
 
     dest_dir = Path.join(b.path, "Glass Harbor (2019)")
     assert File.exists?(their_srt)
-    assert Repo.get!(Subtitle, their_row.id).file_path == their_srt
     refute File.exists?(Path.join(dest_dir, "Glass.Harbor.en.srt"))
     refute File.exists?(own_srt)
-    assert Repo.get!(Subtitle, own_row.id).file_path == Path.join(dest_dir, "Glass.en.srt")
   end
 
   test "moves episodes into their season folders", %{tmp_dir: tmp} do
@@ -436,7 +413,6 @@ defmodule Mydia.Jobs.LibraryMoveTest do
   defp deleted_source(%{a: a, b: b, movie: movie}) do
     file = put_file(a, "Glass Harbor (2019)/glass.mkv", %{media_item_id: movie.id})
     srt = write(Path.join(a.path, "Glass Harbor (2019)/glass.en.srt"))
-    subtitle = insert_subtitle(file, srt)
     assert {:ok, job} = LibraryMove.enqueue(movie, b, Scope.system())
 
     rel = "Glass Harbor (2019)/Glass Harbor (2019).mkv"
@@ -444,65 +420,39 @@ defmodule Mydia.Jobs.LibraryMoveTest do
     File.mkdir_p!(Path.dirname(dest))
     File.rename!(Path.join(a.path, file.relative_path), dest)
     Repo.update!(Ecto.Changeset.change(file, library_path_id: b.id, relative_path: rel))
-    %{job: job, srt: srt, subtitle: subtitle}
+    %{job: job, srt: srt}
   end
 
   test "a retry carries the sidecars of a deleted source under the new name", ctx do
-    %{job: job, srt: srt, subtitle: subtitle} = deleted_source(ctx)
+    %{job: job, srt: srt} = deleted_source(ctx)
 
     assert :ok = perform_job(Mydia.Jobs.LibraryMove, job.args, attempt: 2)
 
     moved = Path.join(ctx.b.path, "Glass Harbor (2019)/Glass Harbor (2019).en.srt")
     refute File.exists?(srt)
     assert File.exists?(moved)
-    assert Repo.get!(Subtitle, subtitle.id).file_path == moved
-  end
-
-  test "a retry moves a sidecar whose row was rewritten before the crash", ctx do
-    %{job: job, srt: srt, subtitle: subtitle} = deleted_source(ctx)
-    moved = Path.join(ctx.b.path, "Glass Harbor (2019)/Glass Harbor (2019).en.srt")
-    Repo.update!(Ecto.Changeset.change(subtitle, file_path: moved))
-
-    assert :ok = perform_job(Mydia.Jobs.LibraryMove, job.args, attempt: 2)
-
-    refute File.exists?(srt)
-    assert File.exists?(moved)
-    assert Repo.get!(Subtitle, subtitle.id).file_path == moved
-  end
-
-  test "a row is never pointed at a subtitle the move did not place", ctx do
-    %{job: job, srt: srt, subtitle: subtitle} = deleted_source(ctx)
-    File.rm!(srt)
-    write(Path.join(ctx.b.path, "Glass Harbor (2019)/Glass Harbor (2019).en.srt"), "foreign")
-
-    assert :ok = perform_job(Mydia.Jobs.LibraryMove, job.args, attempt: 2)
-
-    assert Repo.get!(Subtitle, subtitle.id).file_path == srt
   end
 
   test "a sidecar the sweep left behind stays out of the leftover carry", ctx do
-    %{job: job, srt: srt, subtitle: subtitle} = deleted_source(ctx)
+    %{job: job, srt: srt} = deleted_source(ctx)
     write(Path.join(ctx.b.path, "Glass Harbor (2019)/Glass Harbor (2019).en.srt"), "foreign")
 
     assert :ok = perform_job(Mydia.Jobs.LibraryMove, job.args, attempt: 2)
 
     assert File.exists?(srt)
     refute File.exists?(Path.join(ctx.b.path, "Glass Harbor (2019)/glass.en.srt"))
-    assert Repo.get!(Subtitle, subtitle.id).file_path == srt
   end
 
-  test "a leftover whose row was rewritten before the crash is carried to it", ctx do
+  test "a leftover in a subfolder is carried along", ctx do
     %{a: a, b: b, movie: movie} = ctx
-    file = put_file(a, "Glass Harbor (2019)/glass.mkv", %{media_item_id: movie.id})
+    put_file(a, "Glass Harbor (2019)/glass.mkv", %{media_item_id: movie.id})
     leftover = write(Path.join(a.path, "Glass Harbor (2019)/Subs/English.srt"))
     carried = Path.join(b.path, "Glass Harbor (2019)/Subs/English.srt")
-    subtitle = insert_subtitle(file, carried)
 
     assert :ok = run(movie, b)
 
     refute File.exists?(leftover)
     assert File.exists?(carried)
-    assert Repo.get!(Subtitle, subtitle.id).file_path == carried
   end
 
   test "a sweep that cannot read the old source retries", ctx do
@@ -520,11 +470,10 @@ defmodule Mydia.Jobs.LibraryMoveTest do
     end
   end
 
-  test "a leftover subtitle already linked into place takes its row along", ctx do
+  test "a leftover subtitle already linked into place drops its source", ctx do
     %{a: a, b: b, movie: movie} = ctx
-    file = put_file(a, "Glass Harbor (2019)/glass.mkv", %{media_item_id: movie.id})
+    put_file(a, "Glass Harbor (2019)/glass.mkv", %{media_item_id: movie.id})
     leftover = write(Path.join(a.path, "Glass Harbor (2019)/Subs/English.srt"))
-    subtitle = insert_subtitle(file, leftover)
     linked = Path.join(b.path, "Glass Harbor (2019)/Subs/English.srt")
     File.mkdir_p!(Path.dirname(linked))
     File.ln!(leftover, linked)
@@ -532,7 +481,6 @@ defmodule Mydia.Jobs.LibraryMoveTest do
     assert :ok = run(movie, b)
 
     refute File.exists?(leftover)
-    assert Repo.get!(Subtitle, subtitle.id).file_path == linked
   end
 
   test "a source folder that cannot be listed retries before anything moves", ctx do

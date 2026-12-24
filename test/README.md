@@ -68,7 +68,7 @@ a second partitioned run, but not a plain `mix test` beside it). They share the 
 `(Exqlite.Error) Database busy` failures in files unrelated to the change under
 test. Seen 2026-08-23, where a full precommit alongside a subagent's test run
 produced a single failure in `Mydia.Settings.CustomFormatsTest` while the change
-was entirely in the subtitles domain. Separate worktrees each get their own
+was in an unrelated domain. Separate worktrees each get their own
 database and can run concurrently.
 
 ### Against PostgreSQL
@@ -333,28 +333,6 @@ run with a report naming the URL and the helper to call. The warming advice is
 still exactly how you fix it. Shared helpers live in
 `test/support/metadata_cache_helpers.ex` and now cover trending, genre and movie
 search too.
-
-## Subtitle default_config bypasses DB-inserted stubs
-
-`Mydia.Subtitles.Downloader.default_config/1` resolves from
-`ProviderRegistry.default_configs/0`, a static compile-time list, and never from
-the database. When `download_from_result/2` falls back to
-`[provider_type: :relay]` because the result's `provider_id` does not resolve,
-the adapter chosen is the real `Mydia.Subtitles.Provider.Relay`, and the test
-makes a live HTTP call to relay.mydia.dev.
-
-`SubtitleProviderFixtures.stub_registry_adapter/2` cannot prevent this. It
-inserts a database row, which outranks the registry entry for search via
-`ServiceConfigs.list_subtitle_provider_configs/1`, but `default_config/1` never
-consults that function. This cost real time on PR #532, where a planned test for
-the provider-type fallback looked correctly stubbed and escaped to the network.
-
-To test any path reaching `default_config/1`, stub the HTTP boundary with Bypass
-following `test/mydia/subtitles/provider/relay_test.exs`. That means setting
-`:subtitle_relay_url`, which is global application state, so the file must be
-`async: false` with a comment saying why. Every other file that mutates that key
-already is. A DB-backed stub adapter only works when the code path resolves
-through `list_subtitle_provider_configs/1`, meaning when `provider_id` resolves.
 
 ## Log metadata never executes under mix test
 

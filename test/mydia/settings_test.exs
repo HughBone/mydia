@@ -2336,16 +2336,16 @@ defmodule Mydia.SettingsTest do
     test "an existing value can be cleared to an empty string" do
       {:ok, _} =
         Settings.upsert_config_setting(%{
-          key: "downloads.subtitle_language",
-          value: "en",
-          category: :downloads
+          key: "proxy.bypass",
+          value: "localhost",
+          category: :proxy
         })
 
       {:ok, cleared} =
         Settings.upsert_config_setting(%{
-          key: "downloads.subtitle_language",
+          key: "proxy.bypass",
           value: "",
-          category: :downloads
+          category: :proxy
         })
 
       # `cast/3` defaults to `empty_values: [""]`, so an empty value never
@@ -2354,7 +2354,7 @@ defmodule Mydia.SettingsTest do
       # "". The scoped second cast in `ConfigSetting.changeset/2` makes "" a
       # real value. Nothing else stores "", which is why this went unnoticed.
       assert cleared.value == ""
-      assert Settings.get_config_setting_by_key("downloads.subtitle_language").value == ""
+      assert Settings.get_config_setting_by_key("proxy.bypass").value == ""
     end
   end
 

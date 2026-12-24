@@ -80,69 +80,6 @@ defmodule Mydia.Jobs.LibraryScannerTest do
     end
   end
 
-  describe "reconcile_sidecars?/1" do
-    test "true only when the scan summary is a success" do
-      assert LibraryScanner.reconcile_sidecars?({:ok, %ScanSummary{}})
-    end
-
-    test "false when the filesystem scan failed" do
-      refute LibraryScanner.reconcile_sidecars?({:error, "Library path does not exist: /gone"})
-    end
-
-    test "false when process_scan_result/3 raised internally and its own rescue converted that into an error" do
-      # scan_library_path/2 always feeds this guard whatever
-      # summarize(process_scan_result(library_path, scan_result, opts)) produced,
-      # and process_scan_result/3 has its own pre-existing rescue that turns
-      # an internal exception into handle_scan_error/2's {:error, message}
-      # rather than letting it propagate. That is indistinguishable, from
-      # this guard's perspective, from the filesystem scan itself failing:
-      # both arrive as a plain {:error, _} tuple, and both must refuse
-      # reconciliation. This pins the guard against the same shape
-      # handle_scan_error/2 actually returns.
-      refute LibraryScanner.reconcile_sidecars?(
-               {:error, Exception.format(:error, %RuntimeError{message: "boom"}, [])}
-             )
-    end
-  end
-
-  describe "sidecar reconciliation" do
-    test "a scan adopts a sidecar sitting beside an already-owned file" do
-      # Sidecar reconciliation runs over every currently-owned media file
-      # (Sidecars.reconcile_all/1), unconditionally, in both auto_import
-      # modes -- it has nothing to do with discovering unknown paths, so a
-      # file already owned before the scan is what exercises it without
-      # depending on matching or the metadata relay at all.
-      dir = empty_library_dir()
-      media_item = media_item_fixture(%{type: "movie"})
-      relative_path = "movie.mkv"
-      File.write!(Path.join(dir, relative_path), "not really a video")
-
-      File.write!(Path.join(dir, "movie.en.srt"), """
-      1
-      00:00:01,000 --> 00:00:02,000
-      Hello.
-      """)
-
-      {:ok, library_path} =
-        Settings.create_library_path(%{path: dir, type: "movies", monitored: true})
-
-      {:ok, media_file} =
-        Mydia.Library.create_media_file(%{
-          media_item_id: media_item.id,
-          library_path_id: library_path.id,
-          relative_path: relative_path,
-          size: File.stat!(Path.join(dir, relative_path)).size,
-          verified_at: DateTime.utc_now() |> DateTime.truncate(:second)
-        })
-
-      assert :ok = perform_job(LibraryScanner, %{"library_path_id" => library_path.id})
-
-      assert [subtitle] = Mydia.Subtitles.list_subtitles(media_file.id)
-      assert subtitle.origin == "sidecar"
-      assert subtitle.language == "en"
-    end
-  end
-
   defp empty_library_dir do
     path = Path.join(System.tmp_dir!(), "mydia_scan_#{System.unique_integer([:positive])}")
     File.mkdir_p!(path)

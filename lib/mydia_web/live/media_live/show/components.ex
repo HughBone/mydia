@@ -14,7 +14,6 @@ defmodule MydiaWeb.MediaLive.Show.Components do
   alias MydiaWeb.MediaLive.Show.PosterCard
   alias MydiaWeb.MediaLive.Show.SeasonComponents
   alias MydiaWeb.MediaLive.Show.SeasonOrderComponents
-  alias MydiaWeb.MediaLive.Show.SubtitleComponents
 
   @doc """
   Hero section with backdrop image, poster, and quick action buttons.
@@ -224,10 +223,8 @@ defmodule MydiaWeb.MediaLive.Show.Components do
   attr :expanded_chunks, :any, default: MapSet.new()
   attr :auto_searching_season, :any, default: nil
   attr :rescanning_season, :any, default: nil
-  attr :fetching_season_subtitles, :any, default: nil
   attr :auto_searching_episode, :any, default: nil
   attr :current_user_id, :string, default: nil
-  attr :media_file_subtitle_tracks, :map, default: %{}
   attr :season_order_suggestion, :any, default: nil
   attr :season_order_options, :any, default: nil
   attr :can_update_media, :boolean, required: true
@@ -297,10 +294,8 @@ defmodule MydiaWeb.MediaLive.Show.Components do
               expanded_chunks={@expanded_chunks}
               auto_searching_season={@auto_searching_season}
               rescanning_season={@rescanning_season}
-              fetching_season_subtitles={@fetching_season_subtitles}
               auto_searching_episode={@auto_searching_episode}
               current_user_id={@current_user_id}
-              media_file_subtitle_tracks={@media_file_subtitle_tracks}
             />
           <% end %>
         </div>
@@ -315,7 +310,6 @@ defmodule MydiaWeb.MediaLive.Show.Components do
   attr :file, :map, required: true
   attr :episode, :map, required: true
   attr :current_user_id, :string, default: nil
-  attr :subtitle_tracks, :list, default: []
 
   def episode_file_row(assigns) do
     ~H"""
@@ -363,18 +357,12 @@ defmodule MydiaWeb.MediaLive.Show.Components do
             {format_file_size(@file.size)}
           </span>
         </div>
-        <SubtitleComponents.subtitle_badges
-          :if={@subtitle_tracks != []}
-          tracks={@subtitle_tracks}
-          id={@file.id}
-        />
       </div>
       <%!-- File actions. See file_actions/1. --%>
       <.file_actions
         file={@file}
         container="eprow"
         item_label="episode"
-        subtitle_button_id={"subtitle-open-#{@file.id}"}
         current_user_id={@current_user_id}
       />
     </div>
@@ -384,7 +372,7 @@ defmodule MydiaWeb.MediaLive.Show.Components do
   @doc """
   The action strip shared by movie version rows and episode file rows.
 
-  Visible: Copy stream link, Subtitles, Details.
+  Visible: Copy stream link, Details.
   Everything else sits in the more menu so the row stays readable. `container`
   picks the container-query size variants; the class strings are spelled out
   in full below because Tailwind cannot see interpolated class names.
@@ -392,7 +380,6 @@ defmodule MydiaWeb.MediaLive.Show.Components do
   attr :file, :map, required: true
   attr :container, :string, required: true, values: ~w(mfrow eprow)
   attr :item_label, :string, required: true
-  attr :subtitle_button_id, :string, required: true
   attr :current_user_id, :string, default: nil
   attr :demotable?, :boolean, default: false
 
@@ -426,17 +413,6 @@ defmodule MydiaWeb.MediaLive.Show.Components do
           <span class="group-data-[copied]:hidden">{gettext("Copy stream link")}</span>
           <span class="hidden group-data-[copied]:inline">{gettext("Copied")}</span>
         </span>
-      </button>
-      <button
-        id={@subtitle_button_id}
-        type="button"
-        phx-click="open_subtitle_manage"
-        phx-value-media-file-id={@file.id}
-        class={@square}
-        aria-label={gettext("Manage subtitles")}
-        title={gettext("Subtitles")}
-      >
-        <.icon name="hero-language" class={@icon} />
       </button>
       <button
         id={"file-details-open-#{@file.id}"}
@@ -582,11 +558,7 @@ defmodule MydiaWeb.MediaLive.Show.Components do
   useful overview.
 
   Because the two surfaces are now disjoint, no file can render twice on the
-  page. The `-file-` DOM id suffix here (`subtitle-open-file-<id>`,
-  `subtitle-badges-file-<id>`) is kept anyway, distinct from
-  `episode_file_row/1`'s plain `subtitle-open-<id>` / `subtitle-badges-<id>`,
-  so a future change that widens either list cannot silently reintroduce a
-  duplicate-id crash.
+  page.
 
   Note the other four call sites fixed alongside this one in #591 -- the
   quality filter and badge, the list view's Size column, and
@@ -596,7 +568,6 @@ defmodule MydiaWeb.MediaLive.Show.Components do
   """
   attr :media_item, :map, required: true
   attr :refreshing_file_metadata, :boolean, required: true
-  attr :media_file_subtitle_tracks, :map, default: %{}
   attr :current_user_id, :string, default: nil
 
   def media_files_section(assigns) do
@@ -718,18 +689,12 @@ defmodule MydiaWeb.MediaLive.Show.Components do
                         <span class="font-mono">{format_file_size(file.size)}</span>
                       </div>
                     </div>
-                    <SubtitleComponents.subtitle_badges
-                      :if={Map.get(@media_file_subtitle_tracks, file.id, []) != []}
-                      tracks={Map.get(@media_file_subtitle_tracks, file.id, [])}
-                      id={"file-#{file.id}"}
-                    />
                   </div>
                   <%!-- Right side: actions. See file_actions/1. --%>
                   <.file_actions
                     file={file}
                     container="mfrow"
                     item_label={if @media_item.type == "movie", do: "movie", else: "show"}
-                    subtitle_button_id={"subtitle-open-file-#{file.id}"}
                     current_user_id={@current_user_id}
                     demotable?={true}
                   />

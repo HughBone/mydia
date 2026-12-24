@@ -18,7 +18,7 @@ This repository contains only the Mydia server application:
 
 | Path                | What it is                                                                          |
 | ------------------- | ----------------------------------------------------------------------------------- |
-| `lib/mydia/`        | Domain contexts (media, library, metadata, indexers, downloads, subtitles, jobs, …) |
+| `lib/mydia/`        | Domain contexts (media, library, metadata, indexers, downloads, jobs, …)            |
 | `lib/mydia_web/`    | Phoenix router, LiveViews, controllers, components                                  |
 | `assets/`           | Tailwind/daisyUI CSS and the small amount of LiveView hook JavaScript               |
 | `priv/repo/`        | Ecto migrations (SQLite and PostgreSQL)                                             |
@@ -28,8 +28,10 @@ This repository contains only the Mydia server application:
 Intentionally removed, so do not reintroduce them or treat references to them as
 bugs to restore: the Flutter player app, the docs site and `docs/`, `design/`,
 Docker images and compose files, all Rust (the `server/` and the `native/` NIF
-crates, including the subtitle re-sync NIF and automatic subtitle re-sync
-itself; manual per-track offsets remain), streaming/transcoding and
+crates), all subtitle handling (provider search and download, uploads,
+extraction, sidecar adoption, per-track offsets, the Subtitle Providers page
+and the subtitle language setting; sidecar files still travel with their video
+on moves and deletes), streaming/transcoding and
 remote access (P2P), the GraphQL API, the Cardigann indexer engine, the torrent
 client's VPN (gluetun) support, S3/RustFS storage backends, the WebAssembly
 plugin system (`plugins/`, `plugins-extra/`, the plugin SDK, Wasmex, plugin

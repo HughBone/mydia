@@ -10,7 +10,6 @@ defmodule Mydia.Library.CandidatePromotion do
   alias Mydia.Media
   alias Mydia.Media.ProviderSwitch
   alias Mydia.Settings.LibraryPath
-  alias Mydia.Subtitles.Sidecars
 
   @spec promote_group([ImportCandidate.t()], map(), keyword()) ::
           {:ok, %{media_files: [MediaFile.t()], skipped: [{binary(), term()}]}}
@@ -27,7 +26,6 @@ defmodule Mydia.Library.CandidatePromotion do
          {:ok, {media_files, media_item, skipped}} <-
            commit_group(candidates, snapshot, preparation, opts) do
       MetadataEnricher.finalize(media_item)
-      Sidecars.reconcile_all(Repo.preload(media_files, :library_path))
 
       {:ok,
        %{
@@ -83,7 +81,6 @@ defmodule Mydia.Library.CandidatePromotion do
     with {:ok, parent} <- attach_parent(target),
          {:ok, media_file} <- commit_attach(candidate, target, parent, opts) do
       MetadataEnricher.finalize(attach_media_item(target))
-      Sidecars.reconcile_all(Repo.preload([media_file], :library_path))
       {:ok, media_file}
     else
       {:error, :file_missing} ->

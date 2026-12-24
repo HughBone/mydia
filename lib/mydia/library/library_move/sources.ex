@@ -33,8 +33,7 @@ defmodule Mydia.Library.LibraryMove.Sources do
   Finishes each recorded source whose row now lives in `target`: deletes the
   old path when it is still the same file as the new one (a hardlink or a
   byte-identical copy), then carries its sidecars. An old path
-  that is already gone had its delete done, and only its sidecars and their
-  `subtitles` rows are finished.
+  that is already gone had its delete done, and only its sidecars are finished.
 
   An old path that a row now claims (a scan re-registered the orphan during
   a backoff) is someone's file and is kept.

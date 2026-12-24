@@ -38,7 +38,7 @@ defmodule Mydia.Storage do
 
   @doc """
   Resolves a stored path (an absolute local path) to a `Source`. This is what
-  `MediaFile.storage_path/1`, `Subtitle.file_path` and the trash's recorded
+  `MediaFile.storage_path/1` and the trash's recorded
   path hold.
   """
   @spec at(String.t()) :: {:ok, Source.t()} | {:error, Error.t()}

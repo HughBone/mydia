@@ -27,7 +27,6 @@ defmodule MydiaWeb.MediaLive.Show.FileActionsTest do
           file: file(),
           container: "mfrow",
           item_label: "movie",
-          subtitle_button_id: "subtitle-open-file-file-1",
           current_user_id: @user_id
         ],
         attrs
@@ -57,12 +56,10 @@ defmodule MydiaWeb.MediaLive.Show.FileActionsTest do
       refute present?(render_actions(current_user_id: nil), "#stream-link-file-1")
     end
 
-    test "subtitles and details are visible, outside the menu" do
+    test "details is visible, outside the menu" do
       html = render_actions([])
 
-      assert present?(html, "#subtitle-open-file-file-1")
       assert present?(html, "#file-details-open-file-1")
-      refute present?(html, "#file-actions-menu-file-1 #subtitle-open-file-file-1")
       refute present?(html, "#file-actions-menu-file-1 #file-details-open-file-1")
     end
   end
@@ -92,7 +89,7 @@ defmodule MydiaWeb.MediaLive.Show.FileActionsTest do
     @label "#stream-link-file-1 [aria-live]"
 
     test "stream label is announced and only hidden on narrow side-by-side episode rows" do
-      eprow = render_actions(container: "eprow", subtitle_button_id: "subtitle-open-file-1")
+      eprow = render_actions(container: "eprow")
 
       assert attr(eprow, @label, "aria-live") == "polite"
       assert attr(eprow, @label, "class") =~ "@md/eprow:sr-only"
@@ -117,14 +114,14 @@ defmodule MydiaWeb.MediaLive.Show.FileActionsTest do
 
   describe "container sizing" do
     test "movie squares use the mfrow variant, episode squares the eprow one" do
-      mfrow = attr(render_actions([]), "#subtitle-open-file-file-1", "class")
+      mfrow = attr(render_actions([]), "#file-details-open-file-1", "class")
       assert mfrow =~ "@md/mfrow:btn-sm"
       refute Regex.match?(~r/(^|\s)btn-sm(\s|$)/, mfrow)
 
       eprow =
         attr(
-          render_actions(container: "eprow", subtitle_button_id: "subtitle-open-file-1"),
-          "#subtitle-open-file-1",
+          render_actions(container: "eprow"),
+          "#file-details-open-file-1",
           "class"
         )
 

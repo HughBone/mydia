@@ -11,7 +11,6 @@ defmodule Mydia.Library.LibraryMove.Leftovers do
   failed), together with the folder holding it.
   """
 
-  import Ecto.Query, only: [from: 2]
   require Logger
 
   alias Mydia.Jobs.MediaImport.Paths
@@ -21,15 +20,13 @@ defmodule Mydia.Library.LibraryMove.Leftovers do
   alias Mydia.Library.ItemFolders
   alias Mydia.Library.ItemFolders.Folder
   alias Mydia.Media.MediaItem
-  alias Mydia.Repo
   alias Mydia.Settings.LibraryPath
-  alias Mydia.Subtitles.Subtitle
 
   @skip_dirs [".mydia-trash"]
 
   @doc """
   Handles each folder. `keep` lists absolute paths that must stay where they
-  are (sidecars a move left behind with their subtitle rows).
+  are (sidecars a move left behind).
   """
   @spec carry([Folder.t()], MediaItem.t(), LibraryPath.t(), [String.t()]) :: :ok
   def carry(folders, %MediaItem{} = item, %LibraryPath{} = target, keep \\ []) do
@@ -89,10 +86,9 @@ defmodule Mydia.Library.LibraryMove.Leftovers do
       MapSet.member?(keep, path) ->
         :ok
 
-      # An earlier attempt linked it but could not remove the source, so it
-      # never repointed the rows. The link holds the same bytes.
+      # An earlier attempt linked it but could not remove the source. The
+      # link holds the same bytes.
       FileMove.same_file?(path, dest) ->
-        repoint_subtitles(path, dest)
         remove_linked_source(path)
 
       match?({:ok, _}, File.lstat(dest)) ->
@@ -118,13 +114,7 @@ defmodule Mydia.Library.LibraryMove.Leftovers do
     end
   end
 
-  # Rows move first and come back if the file stays: a crash in between
-  # leaves a row ahead of a file still in the old folder, which the retry's
-  # walk carries to where the row points. A row whose file moved first would
-  # have nothing left here to find it by.
   defp place(path, dest, target) do
-    repoint_subtitles(path, dest)
-
     case FileOrganizer.place_file(path, dest,
            use_hardlinks: true,
            remove_source_after_hardlink: true,
@@ -135,13 +125,7 @@ defmodule Mydia.Library.LibraryMove.Leftovers do
         :ok
 
       {:error, reason} ->
-        repoint_subtitles(dest, path)
         Logger.warning("Library move could not carry a file", path: path, reason: inspect(reason))
     end
-  end
-
-  defp repoint_subtitles(path, dest) do
-    from(s in Subtitle, where: s.file_path == ^path)
-    |> Repo.update_all(set: [file_path: dest])
   end
 end

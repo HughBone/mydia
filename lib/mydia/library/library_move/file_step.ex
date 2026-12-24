@@ -1,14 +1,12 @@
 defmodule Mydia.Library.LibraryMove.FileStep do
   @moduledoc """
   Moves one planned file for `Mydia.Jobs.LibraryMove`: place, relink, then
-  `finish_source/4` (delete the source, carry its sidecars and their
-  `subtitles` rows).
+  `finish_source/4` (delete the source, carry its sidecars).
 
   Results: `:moved`, `:skipped_conflict`, `:skipped_missing`, or
   `{:error, reason}`. `transient?/1` says which errors Oban should retry.
   """
 
-  import Ecto.Query, only: [from: 2]
   require Logger
 
   alias Mydia.Library.FileMove
@@ -16,9 +14,7 @@ defmodule Mydia.Library.LibraryMove.FileStep do
   alias Mydia.Library.LibraryMove.Move
   alias Mydia.Library.LibraryMove.Sidecars
   alias Mydia.Library.MediaFile
-  alias Mydia.Repo
   alias Mydia.Settings.LibraryPath
-  alias Mydia.Subtitles.Subtitle
 
   @permanent [
     :conflict,
@@ -74,8 +70,7 @@ defmodule Mydia.Library.LibraryMove.FileStep do
   def transient?(_result), do: false
 
   @doc """
-  After a committed relink: deletes the source, then moves `sidecars` and
-  points their `subtitles` rows at the new place. `old` is the file as it
+  After a committed relink: deletes the source, then moves `sidecars`. `old` is the file as it
   was before the relink (its old row, or an unsaved struct for that
   location). A source a row claims again (a scan re-registered it in the
   meantime) is kept, with its sidecars. A failed delete is transient, so a
@@ -91,7 +86,7 @@ defmodule Mydia.Library.LibraryMove.FileStep do
       Logger.info("Library move kept a source: a row claims it again", source: source)
       {:moved, sidecars}
     else
-      delete_source(source, dest, old.id, target, sidecars)
+      delete_source(source, dest, target, sidecars)
     end
   end
 
@@ -107,10 +102,10 @@ defmodule Mydia.Library.LibraryMove.FileStep do
     end
   end
 
-  defp delete_source(source, dest, media_file_id, target, sidecars) do
+  defp delete_source(source, dest, target, sidecars) do
     case FileMove.cleanup_source(source, dest) do
       :ok ->
-        {:moved, move_sidecars(sidecars, source, dest, media_file_id, target)}
+        {:moved, move_sidecars(sidecars, source, dest, target)}
 
       {:error, reason} ->
         Logger.warning("Library move could not delete a source",
@@ -122,28 +117,23 @@ defmodule Mydia.Library.LibraryMove.FileStep do
     end
   end
 
-  # Best effort: a sidecar that cannot move never fails its video. A row is
-  # rewritten before its file moves and put back when the file stays, so a
-  # crash in between leaves the row ahead of a file that is still listed at
-  # the source, and the retry's sweep moves that file to where the row
-  # already points. A row is never pointed at a file this move did not place.
-  defp move_sidecars(sidecars, source, dest, media_file_id, target) do
+  # Best effort: a sidecar that cannot move never fails its video.
+  defp move_sidecars(sidecars, source, dest, target) do
     Enum.reject(sidecars, fn sidecar ->
-      move_sidecar(sidecar, Sidecars.dest_for(sidecar, source, dest), media_file_id, target)
+      move_sidecar(sidecar, Sidecars.dest_for(sidecar, source, dest), target)
     end)
   end
 
-  defp move_sidecar(sidecar, dest, media_file_id, target) do
+  defp move_sidecar(sidecar, dest, target) do
     if FileMove.exists?(dest) do
       Logger.warning("Library move left a sidecar behind: destination exists", sidecar: sidecar)
       false
     else
-      rewrite_subtitle_rows(media_file_id, sidecar, dest)
-      place_sidecar(sidecar, dest, media_file_id, target)
+      place_sidecar(sidecar, dest, target)
     end
   end
 
-  defp place_sidecar(sidecar, dest, media_file_id, target) do
+  defp place_sidecar(sidecar, dest, target) do
     case FileOrganizer.place_file(sidecar, dest,
            use_hardlinks: true,
            remove_source_after_hardlink: true,
@@ -155,14 +145,8 @@ defmodule Mydia.Library.LibraryMove.FileStep do
 
       {:error, reason} ->
         Logger.warning("Sidecar move failed", sidecar: sidecar, reason: inspect(reason))
-        rewrite_subtitle_rows(media_file_id, dest, sidecar)
         false
     end
-  end
-
-  defp rewrite_subtitle_rows(media_file_id, from_path, to_path) do
-    from(s in Subtitle, where: s.media_file_id == ^media_file_id and s.file_path == ^from_path)
-    |> Repo.update_all(set: [file_path: to_path])
   end
 
   @doc false

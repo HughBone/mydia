@@ -154,25 +154,6 @@ defmodule Mydia.Config.Schema.Paths do
   defp cast_value(_type, nil), do: {:ok, nil}
   defp cast_value(_type, ""), do: {:ok, nil}
 
-  # Array fields arrive comma-separated, matching how the environment layer
-  # parses the same fields.
-  defp cast_value({:array, inner}, value) when is_binary(value) do
-    value
-    |> String.split(",")
-    |> Enum.map(&String.trim/1)
-    |> Enum.reject(&(&1 == ""))
-    |> Enum.reduce_while({:ok, []}, fn part, {:ok, acc} ->
-      case Ecto.Type.cast(inner, part) do
-        {:ok, casted} -> {:cont, {:ok, [casted | acc]}}
-        _ -> {:halt, :error}
-      end
-    end)
-    |> case do
-      {:ok, list} -> {:ok, Enum.reverse(list)}
-      :error -> :error
-    end
-  end
-
   defp cast_value(type, value) do
     case Ecto.Type.cast(type, value) do
       {:ok, casted} -> {:ok, casted}

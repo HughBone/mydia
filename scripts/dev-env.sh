@@ -11,13 +11,6 @@
 MYDIA_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export MYDIA_ROOT
 
-# rustup's proxies (cargo, rustc) and anything installed with `cargo install`.
-for _dir in "$HOME/.cargo/bin" /usr/lib/rustup/bin; do
-  case ":$PATH:" in *":$_dir:"*) ;; *) [ -d "$_dir" ] && PATH="$_dir:$PATH" ;; esac
-done
-unset _dir
-export PATH
-
 # Per-worktree state (torrent client data, background server pid/log). Git-ignored.
 export MYDIA_DEV_STATE="$MYDIA_ROOT/.dev-state"
 

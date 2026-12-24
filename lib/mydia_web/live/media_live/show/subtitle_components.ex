@@ -7,12 +7,6 @@ defmodule MydiaWeb.MediaLive.Show.SubtitleComponents do
   """
   use MydiaWeb, :html
 
-  # The resync outcomes that mean the auto-sync did not produce a usable result.
-  # `ok` and `already_synced` are successes; `nil` means it was never attempted.
-  # Anything unrecognised is treated as not-declined, so a future state string
-  # cannot make every badge light up before the UI knows how to phrase it.
-  @declined_resync_states ~w(low_confidence implausible no_audio too_few_cues no_cues failed)
-
   @max_visible_codes 3
 
   @doc """
@@ -24,8 +18,7 @@ defmodule MydiaWeb.MediaLive.Show.SubtitleComponents do
 
   Origin is deliberately not encoded here. Whether a track is embedded, sidecar,
   downloaded, or uploaded is visible in the manage modal, where it is
-  actionable; on the row it would compete with the sync marker for the same
-  small surface.
+  actionable.
   """
   attr :tracks, :list, required: true
   attr :id, :string, required: true
@@ -47,15 +40,10 @@ defmodule MydiaWeb.MediaLive.Show.SubtitleComponents do
       <.icon name="hero-language" class="w-3.5 h-3.5 opacity-50 shrink-0" />
       <span
         :for={code <- @visible_codes}
-        data-subtitle-code={code.language}
-        data-subtitle-sync={code.declined_reason && "declined"}
-        title={code.declined_reason}
-        class={[
-          "badge badge-xs",
-          if(code.declined_reason, do: "badge-warning", else: "badge-outline")
-        ]}
+        data-subtitle-code={code}
+        class="badge badge-xs badge-outline"
       >
-        {String.upcase(code.language)}
+        {String.upcase(code)}
       </span>
       <span :if={@overflow_count > 0} class="badge badge-xs badge-ghost">
         +{@overflow_count}
@@ -64,51 +52,19 @@ defmodule MydiaWeb.MediaLive.Show.SubtitleComponents do
     """
   end
 
-  # One entry per distinct language, in first-seen order, carrying the reason
-  # text when any track in that language declined to sync.
+  # Distinct languages, in first-seen order.
   defp summarize_codes(tracks) do
     tracks
-    |> Enum.reduce({[], MapSet.new()}, fn track, {acc, seen} ->
-      language = track.language || "und"
-
-      if MapSet.member?(seen, language) do
-        {merge_declined(acc, language, track), seen}
-      else
-        entry = %{language: language, declined_reason: declined_reason(track)}
-        {acc ++ [entry], MapSet.put(seen, language)}
-      end
-    end)
-    |> elem(0)
+    |> Enum.map(&(&1.language || "und"))
+    |> Enum.uniq()
   end
-
-  defp merge_declined(acc, language, track) do
-    case declined_reason(track) do
-      nil ->
-        acc
-
-      reason ->
-        Enum.map(acc, fn
-          %{language: ^language, declined_reason: nil} = entry ->
-            %{entry | declined_reason: reason}
-
-          entry ->
-            entry
-        end)
-    end
-  end
-
-  defp declined_reason(%{resync_state: state}) when is_binary(state) do
-    if state in @declined_resync_states, do: resync_label(state), else: nil
-  end
-
-  defp declined_reason(_track), do: nil
 
   attr :track, :map, required: true
   attr :media_file_id, :string, required: true
 
   attr :can_edit, :boolean,
     default: false,
-    doc: "Renders the offset, re-sync and delete controls. The server checks again."
+    doc: "Renders the offset and delete controls. The server checks again."
 
   def subtitle_track_row(assigns) do
     ~H"""
@@ -174,27 +130,6 @@ defmodule MydiaWeb.MediaLive.Show.SubtitleComponents do
 
         <span class="text-xs opacity-50 w-6">ms</span>
 
-        <button
-          id={"resync-subtitle-#{@media_file_id}-#{@track.track_id}"}
-          type="button"
-          class="btn btn-ghost btn-xs"
-          phx-click="resync_subtitle"
-          phx-value-media-file-id={@media_file_id}
-          phx-value-track-ref={@track.track_id}
-          title={gettext("Auto-sync this subtitle to the audio")}
-        >
-          <.icon name="hero-arrow-path" class="w-3 h-3" /> {gettext("Auto-sync")}
-        </button>
-
-        <% resync_message = resync_label(@track[:resync_state]) %>
-        <span
-          :if={resync_message}
-          id={"resync-state-#{@media_file_id}-#{@track.track_id}"}
-          class="text-xs opacity-70"
-        >
-          {resync_message}
-        </span>
-
         <%= if @track.origin != :embedded do %>
           <button
             type="button"
@@ -229,19 +164,4 @@ defmodule MydiaWeb.MediaLive.Show.SubtitleComponents do
   defp origin_class(:sidecar), do: "badge-neutral"
   defp origin_class(:upload), do: "badge-success"
   defp origin_class(_other), do: "badge-ghost"
-
-  # A declined outcome says so plainly rather than leaving the button looking
-  # like it silently did nothing. `too_few_cues` in particular is expected for
-  # forced or foreign-only tracks, where the manual stepper is the right tool.
-  # The catch-all clause covers `nil` (never attempted) and any future state
-  # this UI does not yet know how to phrase; either way, nothing renders.
-  defp resync_label("ok"), do: gettext("Synced automatically")
-  defp resync_label("already_synced"), do: gettext("Already in sync")
-  defp resync_label("low_confidence"), do: gettext("Could not match the audio confidently")
-  defp resync_label("implausible"), do: gettext("Result was out of range")
-  defp resync_label("no_audio"), do: gettext("No readable audio track")
-  defp resync_label("too_few_cues"), do: gettext("Too few subtitle lines to match reliably")
-  defp resync_label("no_cues"), do: gettext("No readable subtitle timings")
-  defp resync_label("failed"), do: gettext("Re-sync failed")
-  defp resync_label(_other), do: nil
 end

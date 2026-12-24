@@ -16,6 +16,3 @@ config :mydia, :generated_media_path, "/data/generated"
 
 # Runtime production configuration, including reading
 # of environment variables, is done on config/runtime.exs.
-#
-# MYDIA_PREBUILT_NIFS (the Docker image's prebuilt Rustler NIFs) is handled in
-# config/config.exs, for every env.

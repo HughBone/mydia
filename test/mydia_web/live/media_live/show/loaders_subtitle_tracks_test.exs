@@ -61,7 +61,7 @@ defmodule MydiaWeb.MediaLive.Show.LoadersSubtitleTracksTest do
       assert %{^file_id => []} = Loaders.load_media_file_subtitle_tracks(media_item)
     end
 
-    test "attaches a recorded resync outcome to its track", %{
+    test "attaches a stored offset to its track", %{
       media_item: media_item,
       media_file: media_file
     } do
@@ -72,47 +72,18 @@ defmodule MydiaWeb.MediaLive.Show.LoadersSubtitleTracksTest do
           language: "en",
           provider: "sidecar",
           origin: "sidecar",
-          subtitle_hash: "loader-resync-hash",
-          file_path: "/tmp/loader-resync-hash.srt",
+          subtitle_hash: "loader-offset-hash",
+          file_path: "/tmp/loader-offset-hash.srt",
           format: "srt"
         })
         |> Repo.insert()
 
-      {:ok, _} =
-        Mydia.Subtitles.TrackSettings.record_resync(
-          media_file.id,
-          subtitle.id,
-          :low_confidence,
-          0.09
-        )
+      {:ok, _} = Mydia.Subtitles.TrackSettings.set_offset(media_file.id, subtitle.id, 750)
 
       file_id = media_file.id
 
       assert %{^file_id => [track]} = Loaders.load_media_file_subtitle_tracks(media_item)
-      assert track.resync_state == "low_confidence"
-    end
-
-    test "leaves resync_state nil for a track that has never been attempted", %{
-      media_item: media_item,
-      media_file: media_file
-    } do
-      {:ok, _subtitle} =
-        %Subtitle{}
-        |> Subtitle.changeset(%{
-          media_file_id: media_file.id,
-          language: "en",
-          provider: "sidecar",
-          origin: "sidecar",
-          subtitle_hash: "loader-no-resync-hash",
-          file_path: "/tmp/loader-no-resync-hash.srt",
-          format: "srt"
-        })
-        |> Repo.insert()
-
-      file_id = media_file.id
-
-      assert %{^file_id => [track]} = Loaders.load_media_file_subtitle_tracks(media_item)
-      assert track.resync_state == nil
+      assert track.offset_ms == 750
     end
   end
 end

@@ -985,19 +985,6 @@ let
       beamDeps = [ finch jason mime nimble_csv plug ];
     };
 
-    rustler = buildMix rec {
-      name = "rustler";
-      version = "0.38.0";
-
-      src = fetchHex {
-        pkg = "rustler";
-        version = "${version}";
-        sha256 = "704c03c1bf66be12b031c5a389347b91c81c5cb819a24b068b0de36fe4a5652a";
-      };
-
-      beamDeps = [ jason ];
-    };
-
 
     ssl_verify_fun = buildRebar3 rec {
       name = "ssl_verify_fun";

@@ -30,7 +30,7 @@ mkdir -p "$MYDIA_DEV_STATE"
 
 require_toolchain() {
     local missing=()
-    for t in mix elixir cargo node; do
+    for t in mix elixir node; do
         command -v "$t" &>/dev/null || missing+=("$t")
     done
     if [ ${#missing[@]} -gt 0 ]; then

@@ -443,7 +443,7 @@ found 18 client-facing write paths carrying a client-supplied FK, and 16 needed
 no edit.
 
 The per-site rescue approach does not hold. #585 added one to
-`TrackSettings.set_offset/3`, #588 added a verbatim copy to `record_resync/4` the
+`TrackSettings.set_offset/3`, #588 added a verbatim copy to the since-removed `record_resync/4` the
 next day, and both were deleted in #591.
 
 When adding a write that takes a client-supplied id, use a changeset write and

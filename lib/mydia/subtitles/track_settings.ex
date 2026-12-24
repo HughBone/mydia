@@ -80,64 +80,6 @@ defmodule Mydia.Subtitles.TrackSettings do
   end
 
   @doc """
-  Records the outcome of a re-sync attempt without changing the stored offset.
-
-  A skipped or failed attempt still writes a row. Without one the UI cannot
-  distinguish "never attempted" from "attempted and declined", and every ingest
-  of the same file would retry work already known to be fruitless.
-
-  `state` is an atom from a fixed set, converted with `Atom.to_string/1` on the
-  way in. Nothing here converts a stored string back into an atom.
-  """
-  @spec record_resync(binary(), String.t(), atom(), float() | nil) ::
-          {:ok, TrackSetting.t()} | {:error, Ecto.Changeset.t()}
-  def record_resync(media_file_id, track_ref, state, score) do
-    attrs = %{
-      resync_state: Atom.to_string(state),
-      resync_score: score,
-      resync_at: DateTime.utc_now() |> DateTime.truncate(:second)
-    }
-
-    existing =
-      Repo.get_by(TrackSetting, media_file_id: media_file_id, track_ref: track_ref) ||
-        %TrackSetting{}
-
-    existing
-    |> TrackSetting.changeset(
-      Map.merge(attrs, %{
-        media_file_id: media_file_id,
-        track_ref: track_ref
-      })
-    )
-    |> Repo.insert_or_update()
-  rescue
-    # Guards Repo.get_by/3 above: on PostgreSQL a malformed media_file_id
-    # raises while binding the query parameter, before any write. The foreign
-    # key half of this is handled for every write by
-    # Mydia.Repo.ForeignKeyGuard. See set_offset/3's doc.
-    Ecto.Query.CastError ->
-      {:error, unknown_media_file_changeset(track_ref)}
-  end
-
-  defp unknown_media_file_changeset(track_ref) do
-    %TrackSetting{}
-    |> TrackSetting.changeset(%{track_ref: track_ref})
-    |> Ecto.Changeset.add_error(:media_file_id, "does not exist")
-  end
-
-  @doc "Every stored resync outcome for a media file, keyed by `track_ref`."
-  @spec resync_states_for_media_file(binary()) :: %{String.t() => String.t()}
-  def resync_states_for_media_file(media_file_id) do
-    TrackSetting
-    |> where([s], s.media_file_id == ^media_file_id and not is_nil(s.resync_state))
-    |> select([s], {s.track_ref, s.resync_state})
-    |> Repo.all()
-    |> Map.new()
-  rescue
-    Ecto.Query.CastError -> %{}
-  end
-
-  @doc """
   Every stored offset for a list of media files, keyed by `media_file_id` then
   `track_ref`.
 
@@ -153,23 +95,6 @@ defmodule Mydia.Subtitles.TrackSettings do
     TrackSetting
     |> where([s], s.media_file_id in ^media_file_ids)
     |> select([s], {s.media_file_id, s.track_ref, s.offset_ms})
-    |> Repo.all()
-    |> group_by_media_file()
-  rescue
-    Ecto.Query.CastError -> %{}
-  end
-
-  @doc """
-  Every stored resync outcome for a list of media files, keyed by
-  `media_file_id` then `track_ref`. Tracks with no recorded outcome are omitted.
-  """
-  @spec resync_states_for_media_files([binary()]) :: %{binary() => %{String.t() => String.t()}}
-  def resync_states_for_media_files([]), do: %{}
-
-  def resync_states_for_media_files(media_file_ids) do
-    TrackSetting
-    |> where([s], s.media_file_id in ^media_file_ids and not is_nil(s.resync_state))
-    |> select([s], {s.media_file_id, s.track_ref, s.resync_state})
     |> Repo.all()
     |> group_by_media_file()
   rescue

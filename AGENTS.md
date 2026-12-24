@@ -22,13 +22,14 @@ This repository contains only the Mydia server application:
 | `lib/mydia_web/`    | Phoenix router, LiveViews, controllers, components                                  |
 | `assets/`           | Tailwind/daisyUI CSS and the small amount of LiveView hook JavaScript               |
 | `priv/repo/`        | Ecto migrations (SQLite and PostgreSQL)                                             |
-| `native/`           | Rust: the `mydia_subsync` NIF                                                       |
 | `default.nix`, `nix/` | Nix package (deployment only; not needed for development)                        |
 | `scripts/`, `dev`   | Dev helper scripts (`scripts/setup-dev.sh` installs the toolchain)                  |
 
 Intentionally removed, so do not reintroduce them or treat references to them as
 bugs to restore: the Flutter player app, the docs site and `docs/`, `design/`,
-Docker images and compose files, the Rust `server/`, streaming/transcoding and
+Docker images and compose files, all Rust (the `server/` and the `native/` NIF
+crates, including the subtitle re-sync NIF and automatic subtitle re-sync
+itself; manual per-track offsets remain), streaming/transcoding and
 remote access (P2P), the GraphQL API, the Cardigann indexer engine, the torrent
 client's VPN (gluetun) support, S3/RustFS storage backends, the WebAssembly
 plugin system (`plugins/`, `plugins-extra/`, the plugin SDK, Wasmex, plugin
@@ -169,7 +170,6 @@ safely. It installs:
 - Erlang/OTP and Elixir at the versions in `.otp-version` and
   `.elixir-version`. These are prebuilt builds from builds.hex.pm, installed
   under `/opt` and linked into `/usr/local/bin`, because apt's are too old.
-- Rust through apt's `rustup`, pinned by `rust-toolchain.toml`.
 - apt packages: ffmpeg, sqlite, chromaprint, inotify-tools, fonts and the C
   build toolchain.
 - Mix and npm dependencies.
@@ -284,8 +284,8 @@ perfectly implemented and can revert someone else's merged fix. Verify a finishe
 diff against `origin/main`, not against your own plan, and treat a file the plan
 never mentioned appearing in `--stat` as the tell.
 
-A new worktree's `scripts/setup-dev.sh` or `./dev deps.get` first copies the main checkout's `deps/`, compiled
-dependencies and `native/*/target` (`scripts/seed-worktree-build.sh`, reflinked
+A new worktree's `scripts/setup-dev.sh` or `./dev deps.get` first copies the main checkout's `deps/` and compiled
+dependencies (`scripts/seed-worktree-build.sh`, reflinked
 on btrfs), so it compiles only the mydia app and what differs: about 2 minutes
 instead of 8. Keep the main checkout's `_build` warm and new worktrees stay
 cheap.
@@ -352,7 +352,6 @@ Read the relevant one before working in that area:
 | `lib/mydia/storage/README.md`                                   | the storage seam, its failure kinds and writes                         |
 | `lib/mydia/config/README.md`                                    | layered config lifecycle                                               |
 | `lib/mydia/downloads/README.md`, `lib/mydia/indexers/README.md` | trackerless releases, Torznab categories, release ranking              |
-| `native/README.md`                                              | NIF crates, Rust lint rules                                            |
 
 ### Phoenix v1.8 guidelines
 

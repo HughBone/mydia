@@ -9,12 +9,10 @@
 #
 # Version pins (the only places they are written):
 #   .otp-version / .elixir-version   OTP major / Elixir minor
-#   rust-toolchain.toml              Rust (rustup reads it on every cargo call)
 #
 # Ubuntu's own erlang/elixir packages are too old, so OTP and Elixir come from
 # the precompiled builds on builds.hex.pm (the ones erlef/setup-beam uses),
-# checksum-verified and unpacked under /opt. Everything else is apt, plus
-# rustup for the pinned Rust.
+# checksum-verified and unpacked under /opt. Everything else is apt.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -59,8 +57,7 @@ sudo apt-get install -y -qq \
   sqlite3 \
   ffmpeg libchromaprint-tools vainfo \
   inotify-tools \
-  fonts-liberation fonts-dejavu-core \
-  rustup
+  fonts-liberation fonts-dejavu-core
 
 if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 20 ]; then
   sudo apt-get install -y -qq nodejs npm
@@ -117,13 +114,6 @@ step "Linking erl/elixir/mix/iex into /usr/local/bin"
 for bin in erl erlc escript epmd; do sudo ln -sf "$OTP_DIR/bin/$bin" "/usr/local/bin/$bin"; done
 for bin in elixir elixirc iex mix; do sudo ln -sf "$ELIXIR_DIR/bin/$bin" "/usr/local/bin/$bin"; done
 
-# ── Rust (rustup, pinned by rust-toolchain.toml) ─────────────────────────────
-step "Installing the Rust toolchain from rust-toolchain.toml"
-RUST_CHANNEL="$(sed -nE 's/^channel *= *"([^"]+)".*/\1/p' rust-toolchain.toml)"
-rustup toolchain install "$RUST_CHANNEL" --profile minimal \
-  --component clippy,rustfmt,rust-src
-rustc --version
-
 
 # ── Optional: PostgreSQL ─────────────────────────────────────────────────────
 if [ "$WITH_POSTGRES" = true ]; then
@@ -166,5 +156,5 @@ step "Installing git hooks"
 git config core.hooksPath scripts/git-hooks
 
 step "Done"
-echo "Toolchain: Elixir $(elixir --version | tail -1 | cut -d' ' -f2), OTP $(erl -noshell -eval 'io:format("~s", [erlang:system_info(otp_release)]), halt().'), $(rustc --version), Node $(node --version)"
+echo "Toolchain: Elixir $(elixir --version | tail -1 | cut -d' ' -f2), OTP $(erl -noshell -eval 'io:format("~s", [erlang:system_info(otp_release)]), halt().'), Node $(node --version)"
 echo "Next: ./dev db.setup && ./dev up   (Phoenix on http://localhost:$PORT)"

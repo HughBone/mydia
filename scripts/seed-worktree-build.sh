@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Seed a fresh git worktree's build outputs from the main checkout, so its
-# first shell does not compile every Hex dependency and both Rust NIFs from
+# first shell does not compile every Hex dependency from
 # scratch (~6 minutes for dev, another ~2.5 for test).
 #
 # Run by scripts/setup-dev.sh and `./dev deps.get`, before mix deps.get. It does
@@ -9,9 +9,8 @@
 #
 # Copies deps/, the dependency apps under _build/{dev,test}/lib (never the
 # mydia app itself, which a running dev server in the main checkout may be
-# rewriting, and which recompiles either way), the tailwind/esbuild binaries,
-# and native/*/target. Mix and cargo then rebuild only what differs from the
-# main checkout. On a copy-on-write filesystem (btrfs, XFS with reflink) the
+# rewriting, and which recompiles either way) and the tailwind/esbuild
+# binaries. Mix then rebuilds only what differs from the main checkout. On a copy-on-write filesystem (btrfs, XFS with reflink) the
 # copy is instant and shares disk blocks; elsewhere `cp --reflink=auto` falls
 # back to an ordinary copy, still faster than compiling.
 set -euo pipefail
@@ -40,12 +39,6 @@ for env in dev test; do
 done
 for bin in "$main"/_build/esbuild-* "$main"/_build/tailwind-*; do
     [ -e "$bin" ] && copy "$bin" _build/
-done
-
-for target in "$main"/native/*/target; do
-    [ -d "$target" ] || continue
-    crate=$(basename "$(dirname "$target")")
-    [ -d "native/$crate" ] && [ ! -e "native/$crate/target" ] && copy "$target" "native/$crate/"
 done
 
 echo "Seeded in $(( SECONDS - start ))s"

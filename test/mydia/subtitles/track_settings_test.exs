@@ -45,29 +45,6 @@ defmodule Mydia.Subtitles.TrackSettingsTest do
     end
   end
 
-  describe "resync_states_for_media_file/1" do
-    test "returns a map keyed by track_ref, omitting tracks never attempted", %{
-      media_file: media_file
-    } do
-      {:ok, _} = TrackSettings.record_resync(media_file.id, "3", :low_confidence, 0.09)
-      {:ok, _} = TrackSettings.record_resync(media_file.id, "4", :ok, 0.95)
-      {:ok, _} = TrackSettings.set_offset(media_file.id, "5", 100)
-
-      assert TrackSettings.resync_states_for_media_file(media_file.id) == %{
-               "3" => "low_confidence",
-               "4" => "ok"
-             }
-    end
-
-    test "returns an empty map when nothing is stored", %{media_file: media_file} do
-      assert TrackSettings.resync_states_for_media_file(media_file.id) == %{}
-    end
-
-    test "returns an empty map for an unparseable media file id" do
-      assert TrackSettings.resync_states_for_media_file("not-a-uuid") == %{}
-    end
-  end
-
   describe "delete_for_track/2" do
     test "removes the row", %{media_file: media_file} do
       {:ok, _} = TrackSettings.set_offset(media_file.id, "3", 100)
@@ -85,47 +62,7 @@ defmodule Mydia.Subtitles.TrackSettingsTest do
     end
   end
 
-  describe "record_resync/4" do
-    test "stores state and score without touching the offset", %{media_file: media_file} do
-      {:ok, _} = TrackSettings.set_offset(media_file.id, "3", 1200)
-
-      assert {:ok, setting} =
-               TrackSettings.record_resync(media_file.id, "3", :low_confidence, 0.09)
-
-      assert setting.offset_ms == 1200
-      assert setting.resync_state == "low_confidence"
-      assert setting.resync_score == 0.09
-      assert setting.resync_at != nil
-    end
-
-    test "creates a row for a track that has no offset yet", %{media_file: media_file} do
-      assert {:ok, setting} = TrackSettings.record_resync(media_file.id, "4", :no_audio, nil)
-
-      assert setting.offset_ms == 0
-      assert setting.resync_state == "no_audio"
-    end
-
-    test "rejects a state outside the known set", %{media_file: media_file} do
-      assert {:error, changeset} =
-               TrackSettings.record_resync(media_file.id, "3", :nonsense, 1.0)
-
-      assert "is invalid" in errors_on(changeset).resync_state
-    end
-
-    test "accepts too_few_cues as a resync state", %{media_file: media_file} do
-      assert {:ok, setting} =
-               TrackSettings.record_resync(media_file.id, "3", :too_few_cues, 0.4)
-
-      assert setting.resync_state == "too_few_cues"
-    end
-
-    test "returns a changeset error rather than raising for an unparseable media file id" do
-      assert {:error, changeset} = TrackSettings.record_resync("not-a-uuid", "3", :ok, 0.9)
-      assert %{media_file_id: [_ | _]} = errors_on(changeset)
-    end
-  end
-
-  describe "offsets_for_media_files/1 and resync_states_for_media_files/1" do
+  describe "offsets_for_media_files/1" do
     setup do
       media_item = media_item_fixture(%{type: "movie"})
       file_a = media_file_fixture(%{media_item_id: media_item.id})
@@ -148,27 +85,12 @@ defmodule Mydia.Subtitles.TrackSettingsTest do
       refute Map.has_key?(result, ctx.file_c.id)
     end
 
-    test "groups resync states and omits tracks with no state", ctx do
-      {:ok, _} = TrackSettings.set_offset(ctx.file_a.id, "3", 250)
-      {:ok, _} = TrackSettings.record_resync(ctx.file_a.id, "3", :low_confidence, nil)
-      {:ok, _} = TrackSettings.set_offset(ctx.file_b.id, "7", 0)
-
-      result =
-        TrackSettings.resync_states_for_media_files([ctx.file_a.id, ctx.file_b.id, ctx.file_c.id])
-
-      assert result[ctx.file_a.id] == %{"3" => "low_confidence"}
-      refute Map.has_key?(result, ctx.file_b.id)
-      refute Map.has_key?(result, ctx.file_c.id)
-    end
-
     test "returns an empty map for an empty id list" do
       assert TrackSettings.offsets_for_media_files([]) == %{}
-      assert TrackSettings.resync_states_for_media_files([]) == %{}
     end
 
     test "tolerates a malformed id the way the per-file functions do", ctx do
       assert TrackSettings.offsets_for_media_files([ctx.file_a.id, "not-a-uuid"]) == %{}
-      assert TrackSettings.resync_states_for_media_files([ctx.file_a.id, "not-a-uuid"]) == %{}
     end
   end
 end

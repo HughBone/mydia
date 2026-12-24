@@ -29,8 +29,7 @@ defmodule MydiaWeb.MediaLive.Show.SubtitleRowTest do
       embedded: false,
       origin: :provider,
       deliverable: true,
-      offset_ms: 0,
-      resync_state: nil
+      offset_ms: 0
     }
   end
 

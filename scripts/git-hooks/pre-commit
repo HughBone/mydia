@@ -2,10 +2,9 @@
 # Keep the Nix packaging in step with the lockfiles, so default.nix always
 # builds when a deployment picks up the commit.
 #
-# When a commit stages mix.lock, assets/package-lock.json or a Cargo
-# manifest/lock, this regenerates what Nix derives from them
-# (scripts/regenerate-derived.sh: deps.nix, the fetchNpmDeps hash in
-# default.nix, Cargo.lock files) and stages the result.
+# When a commit stages mix.lock or assets/package-lock.json, this regenerates
+# what Nix derives from them (scripts/regenerate-derived.sh: deps.nix and the
+# fetchNpmDeps hash in default.nix) and stages the result.
 #
 # Installed by scripts/setup-dev.sh (git config core.hooksPath scripts/git-hooks).
 # Bypass once with `git commit --no-verify`.
@@ -18,7 +17,7 @@ staged="$(git diff --cached --name-only --diff-filter=ACMR)"
 needs_regen=0
 while IFS= read -r f; do
   case "$f" in
-    mix.lock | assets/package-lock.json | */Cargo.toml | */Cargo.lock | Cargo.toml | Cargo.lock)
+    mix.lock | assets/package-lock.json)
       needs_regen=1
       ;;
   esac
@@ -45,4 +44,3 @@ echo "pre-commit: lockfile staged; regenerating Nix-derived files..." >&2
 ./scripts/regenerate-derived.sh
 
 git add deps.nix default.nix
-git ls-files -- '*Cargo.lock' | xargs -r git add --

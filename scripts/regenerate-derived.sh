@@ -3,31 +3,25 @@
 # of check-generated-freshness.sh.
 #
 # Dependabot edits manifests and their own lockfiles and nothing else, so
-# three derived artifacts go stale behind it. Each is mechanical:
+# two derived artifacts go stale behind it. Each is mechanical:
 #
 #   deps.nix       mix2nix output of mix.lock, byte for byte
-#   */Cargo.lock   path crates are shared between workspaces, so a bump in one
-#                  crate's manifest leaves every other lock that includes it
-#                  unsatisfied
 #   npmDeps.hash   fixed-output hash of assets/package-lock.json
 #                  (npmDeps), in default.nix
 #
 # The hand-pinned Nix hashes for tailwind and heroicons are not regenerated here; bump those
 # by hand.
 #
-# No tool here executes dependency code: mix2nix reads mix.lock, `cargo
-# metadata` resolves without running build scripts, and prefetch-npm-deps
+# No tool here executes dependency code: mix2nix reads mix.lock, and prefetch-npm-deps
 # fetches tarballs without running install scripts. dependabot-fixup.yml runs
 # this on Dependabot branches and relies on that.
 #
-# Needs nix and cargo on PATH. Idempotent: on a fresh tree it changes nothing.
+# Needs nix on PATH. Idempotent: on a fresh tree it changes nothing.
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$root"
 
-# shellcheck source=scripts/lib/cargo-lock-dirs.sh
-source scripts/lib/cargo-lock-dirs.sh
 # shellcheck source=scripts/lib/npm-deps-hash.sh
 source scripts/lib/npm-deps-hash.sh
 
@@ -42,12 +36,6 @@ for d in .; do
   echo "$d/deps.nix <- $d/mix.lock"
   nixpkgs_run mix2nix "$d/mix.lock" > "$d/deps.nix.tmp"
   mv "$d/deps.nix.tmp" "$d/deps.nix"
-done
-
-for d in "${cargo_lock_dirs[@]}"; do
-  [ -f "$d/Cargo.lock" ] || continue
-  echo "$d/Cargo.lock <- $d/Cargo.toml"
-  (cd "$d" && cargo metadata --format-version 1 > /dev/null)
 done
 
 for target in "${npm_deps_targets[@]}"; do

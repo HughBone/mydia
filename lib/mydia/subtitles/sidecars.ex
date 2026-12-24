@@ -22,7 +22,6 @@ defmodule Mydia.Subtitles.Sidecars do
   alias Mydia.Repo
   alias Mydia.Storage
   alias Mydia.Subtitles.Format
-  alias Mydia.Subtitles.ResyncEnqueue
   alias Mydia.Subtitles.Subtitle
   alias Mydia.Subtitles.TrackSettings
 
@@ -510,8 +509,7 @@ defmodule Mydia.Subtitles.Sidecars do
       |> Subtitle.changeset(attrs)
       |> Repo.insert()
       |> case do
-        {:ok, subtitle} ->
-          ResyncEnqueue.enqueue(media_file.id, subtitle.id)
+        {:ok, _subtitle} ->
           :ok
 
         {:error, changeset} ->

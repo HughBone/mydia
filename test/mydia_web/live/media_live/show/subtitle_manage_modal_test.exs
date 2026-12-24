@@ -25,8 +25,7 @@ defmodule MydiaWeb.MediaLive.Show.SubtitleManageModalTest do
       embedded: Keyword.get(opts, :embedded, false),
       origin: Keyword.get(opts, :origin, :provider),
       deliverable: true,
-      offset_ms: Keyword.get(opts, :offset_ms, 0),
-      resync_state: Keyword.get(opts, :resync_state)
+      offset_ms: Keyword.get(opts, :offset_ms, 0)
     }
   end
 
@@ -46,7 +45,6 @@ defmodule MydiaWeb.MediaLive.Show.SubtitleManageModalTest do
       assert html =~ ~s|id="subtitle-offset-mf-1-sub-uuid"|
       refute html =~ "subtitle-offset-form-"
       refute html =~ ~s|phx-click="delete_subtitle"|
-      refute html =~ ~s|phx-click="resync_subtitle"|
       refute html =~ ~s|id="subtitle-manage-actions"|
     end
 

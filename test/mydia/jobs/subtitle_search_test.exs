@@ -49,8 +49,7 @@ defmodule Mydia.Jobs.SubtitleSearchTest do
       embedded: false,
       origin: :provider,
       deliverable: true,
-      offset_ms: 0,
-      resync_state: nil
+      offset_ms: 0
     }
   end
 

@@ -235,9 +235,6 @@ defmodule Mydia.MixProject do
       {:dns_cluster, "~> 0.3.0"},
       {:bandit, "~> 1.5"},
 
-      # Rustler for the subsync NIF (native crate is on rustler 0.38.0; wasmex 0.15 needs ~> 0.38)
-      {:rustler, "~> 0.38", runtime: false},
-
       # GraphQL
       {:absinthe, "~> 1.7"},
       {:absinthe_plug, "~> 1.5"},

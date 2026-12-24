@@ -14,8 +14,7 @@ defmodule MydiaWeb.MediaLive.Show.SubtitleBadgesTest do
       embedded: Keyword.get(opts, :embedded, false),
       origin: Keyword.get(opts, :origin, :provider),
       deliverable: true,
-      offset_ms: 0,
-      resync_state: Keyword.get(opts, :resync_state)
+      offset_ms: 0
     }
   end
 
@@ -70,30 +69,5 @@ defmodule MydiaWeb.MediaLive.Show.SubtitleBadgesTest do
 
     refute html =~ "+0"
     refute html =~ "+1"
-  end
-
-  test "marks a code whose track declined to sync, with the reason as a title" do
-    html = badges([track("en", resync_state: "low_confidence")])
-
-    assert html =~ "Could not match the audio confidently"
-    assert html =~ ~s|data-subtitle-sync="declined"|
-  end
-
-  test "does not mark a successful or unattempted sync" do
-    for state <- ["ok", "already_synced", nil] do
-      html = badges([track("en", resync_state: state)])
-      refute html =~ ~s|data-subtitle-sync="declined"|
-    end
-  end
-
-  test "marks the language when one of several tracks in it declined" do
-    html =
-      badges([
-        track("en", track_id: 1, resync_state: "ok"),
-        track("en", track_id: 2, resync_state: "too_few_cues")
-      ])
-
-    assert html =~ ~s|data-subtitle-sync="declined"|
-    assert html =~ "Too few subtitle lines to match reliably"
   end
 end

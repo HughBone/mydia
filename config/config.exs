@@ -278,9 +278,6 @@ config :mydia, Oban,
     # own single slot so it can never starve :media, which is only concurrency
     # 3 and also carries library, music and book scans.
     imports: 1,
-    # Subtitle re-sync decodes a whole audio track per job. It gets its own slot
-    # rather than sharing :analysis so heavy decoding cannot starve file analysis.
-    subsync: 1,
     # Mydia.Jobs.RemoveDownload. One slot: Transmission answers one RPC at a
     # time and stops answering entirely while it deletes a torrent's data.
     client_removals: 1,
@@ -450,14 +447,6 @@ config :mydia, Mydia.Metrics, enabled: false
 config :mydia, :downloads,
   transcode_cache_dir: "priv/data/transcodes",
   max_concurrent_transcodes: 2
-
-# MYDIA_PREBUILT_NIFS=1 makes `mix compile` load the Rustler NIFs from
-# priv/native/ instead of running cargo (use it when a prebuilt .so is already
-# in place). It applies in every env. default.nix sets it. Unset (dev, test), Rustler builds them
-# as usual.
-if System.get_env("MYDIA_PREBUILT_NIFS") == "1" do
-  config :mydia, Mydia.Subsync, skip_compilation?: true
-end
 
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.

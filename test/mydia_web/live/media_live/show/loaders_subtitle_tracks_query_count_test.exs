@@ -88,8 +88,8 @@ defmodule MydiaWeb.MediaLive.Show.LoadersSubtitleTracksQueryCountTest do
       assert small == large,
              "expected a constant query count, got #{small} for 1 file and #{large} for 5 files"
 
-      assert small == 2,
-             "expected exactly 2 track-settings queries (offsets + resync states), got #{small}"
+      assert small == 1,
+             "expected exactly 1 track-settings query (offsets), got #{small}"
     end
   end
 end

@@ -44,8 +44,8 @@ while remaining settings stay editable in the browser.
 
 ## Development
 
-Mydia is an Elixir/Phoenix application. Native helpers are written in Rust
-(`native/`). Development runs natively on Debian/Ubuntu.
+Mydia is an Elixir/Phoenix application. Development runs natively on
+Debian/Ubuntu.
 Install the toolchain once (it uses `sudo` for apt and for `/opt`/`/usr/local`):
 
 ```bash
@@ -58,7 +58,6 @@ This installs:
   `.elixir-version`. They are checksum-verified prebuilt builds from
   `builds.hex.pm`, installed under `/opt` and linked into `/usr/local/bin`.
   Ubuntu's own packages are too old.
-- **Rust**, through apt's `rustup`, at the version in `rust-toolchain.toml`.
 - **System packages from apt:** Node, sqlite, ffmpeg, chromaprint (`fpcalc`),
   inotify-tools, vainfo, fonts, and a C build toolchain.
 - **The project itself:** Mix and npm dependencies.
@@ -98,7 +97,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the quality gates.
 
 Mydia builds into a standard Elixir release: one self-contained folder
 (`_build/prod/rel/mydia/`, about 160 MB) that bundles its own Erlang runtime.
-The target machine does not need Erlang, Elixir, Rust or Node. It is not a
+The target machine does not need Erlang, Elixir or Node. It is not a
 single file: copy the whole folder and run `bin/mydia`. A release runs only
 on the OS and CPU architecture it was built on (for example Linux x86_64 with
 glibc), so build it on the platform you deploy to. Install `ffmpeg` on the

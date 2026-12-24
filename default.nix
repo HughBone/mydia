@@ -24,19 +24,6 @@ let
   # Source file sets; the release takes its src from mydiaPackage.
   ciSources = import ./nix/sources.nix { inherit lib; root = ./.; };
 
-  # The subtitle re-sync NIF, built apart from the app so an Elixir change
-  # does not recompile it.
-  subsyncNif = pkgs.rustPlatform.buildRustPackage {
-    pname = "mydia-subsync";
-    version = "0.1.0";
-    src = ciSources.toSource ciSources.subsyncCrate;
-    sourceRoot = "source/native/mydia_subsync";
-    # cargoLock hashes come from Cargo.lock, so there is no vendor hash to maintain.
-    cargoLock.lockFile = ./native/mydia_subsync/Cargo.lock;
-    # The crate's tests need a BEAM.
-    doCheck = false;
-  };
-
   # Platform-specific binary names for esbuild/tailwind.
   #
   # Throws rather than falling back. The previous `or "linux-x64"` was
@@ -161,7 +148,6 @@ let
   cacheKey = builtins.hashString "sha256" (toString [
     beamPackages.elixir
     (lib.attrValues mixNixDeps)
-    subsyncNif
     (lib.fileset.toSource { root = ./.; fileset = lib.fileset.unions [ ./mix.exs ./mix.lock ./config ]; })
   ]);
 
@@ -206,7 +192,6 @@ beamPackages.mixRelease {
   # top-level derivation attributes.
   env = {
     HOME = "/tmp";
-    MYDIA_PREBUILT_NIFS = "1";
   };
 
   # Remove dev/test dependencies from the build
@@ -237,9 +222,6 @@ beamPackages.mixRelease {
     # Copy heroicons to deps (git dependency, not handled by mixNixDeps)
     mkdir -p deps/heroicons
     cp -r ${heroicons}/optimized deps/heroicons/
-
-    mkdir -p priv/native
-    cp ${subsyncNif}/lib/libmydia_subsync.so priv/native/mydia_subsync.so
 
     # Link platform-specific binaries for esbuild and tailwind
     # Use tailwindcss v4 binary (patched for NixOS)

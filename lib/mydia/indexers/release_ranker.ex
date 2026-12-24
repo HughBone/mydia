@@ -583,10 +583,8 @@ defmodule Mydia.Indexers.ReleaseRanker do
   #   1. identity tier, so a release whose parsed season/episode does not match
   #      the search never outranks one that does, regardless of language,
   #      resolution, or format
-  #   2. language rank, so a release in a preferred audio language beats one
-  #      without it among everything the hard removals kept (under anime dual
-  #      audio, a release with English and Japanese beats every other one;
-  #      see AudioLanguagePolicy.release_rank/2)
+  #   2. language rank (AudioLanguagePolicy.release_rank/2, which also puts
+  #      anime dual audio first), among everything the hard removals kept
   #   3. resolution preference index, so a profile's resolution choice is never
   #      overridden by a format score
   #   4. language matches, so dual audio beats a single matching language

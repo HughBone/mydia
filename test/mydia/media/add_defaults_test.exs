@@ -48,6 +48,20 @@ defmodule Mydia.Media.AddDefaultsTest do
       assert defaults.quality_profile_id == profile.id
     end
 
+    test "with no default flagged, falls back to the oldest library, not the first by path" do
+      builtin = library_path_fixture(%{type: :movies, path: "/media/movies"})
+      _kids = library_path_fixture(%{type: :movies, path: "/media/kids-movies"})
+
+      Mydia.Repo.update_all(
+        from(l in Mydia.Settings.LibraryPath, where: l.id == ^builtin.id),
+        set: [inserted_at: ~U[2020-01-01 00:00:00Z]]
+      )
+
+      defaults = AddDefaults.resolve(nil, :movie, config: config(%{}))
+
+      assert defaults.library_path_id == builtin.id
+    end
+
     test "reads the library path from the per-kind default" do
       library = library_path_fixture(%{type: :movies})
       Mydia.Settings.set_default_library(library, :movies)

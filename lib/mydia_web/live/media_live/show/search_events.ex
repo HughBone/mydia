@@ -82,7 +82,18 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
     |> ManualAddEvents.allow_upload()
   end
 
+  # A whole-show manual search mixes every season's releases into one list,
+  # so the show-level Manual button asks first and points at the per-season
+  # search. "Continue anyway" re-sends the event with "confirmed".
+  def manual_search(params, socket)
+      when socket.assigns.media_item.type == "tv_show" and
+             not is_map_key(params, "confirmed") do
+    {:noreply, assign(socket, :show_manual_search_warning, true)}
+  end
+
   def manual_search(_params, socket) do
+    socket = assign(socket, :show_manual_search_warning, false)
+
     with :ok <- Authorization.authorize_manage_downloads(socket) do
       media_item = socket.assigns.media_item
 
@@ -161,6 +172,9 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
       nil -> {:noreply, socket}
     end
   end
+
+  def cancel_manual_search_warning(_params, socket),
+    do: {:noreply, assign(socket, :show_manual_search_warning, false)}
 
   def cancel_auto_search(_params, socket),
     do: {:noreply, assign(socket, :pending_auto_search, nil)}

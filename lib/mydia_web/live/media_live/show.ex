@@ -135,6 +135,7 @@ defmodule MydiaWeb.MediaLive.Show do
      |> assign(:auto_searching_season, nil)
      |> assign(:auto_searching_episode, nil)
      |> assign(:pending_auto_search, nil)
+     |> assign(:show_manual_search_warning, false)
      |> assign(:expanded_chunks, MapSet.new())
      # File metadata refresh state
      |> assign(:refreshing_file_metadata, false)
@@ -254,6 +255,9 @@ defmodule MydiaWeb.MediaLive.Show do
 
   def handle_event("confirm_auto_search", params, socket),
     do: SearchEvents.confirm_auto_search(params, socket)
+
+  def handle_event("cancel_manual_search_warning", params, socket),
+    do: SearchEvents.cancel_manual_search_warning(params, socket)
 
   def handle_event("cancel_auto_search", params, socket),
     do: SearchEvents.cancel_auto_search(params, socket)

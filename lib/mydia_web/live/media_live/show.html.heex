@@ -466,6 +466,13 @@
     on_confirm="confirm_auto_search"
     confirm_id="confirm-auto-search-btn"
   />
+  <MydiaWeb.AutoSearchComponents.manual_search_warning_modal
+    id="manual-search-warning-modal"
+    show={@show_manual_search_warning}
+    on_cancel="cancel_manual_search_warning"
+    on_confirm={JS.push("manual_search", value: %{confirmed: true})}
+    confirm_id="confirm-manual-search-btn"
+  />
   <%= if @show_rename_modal do %>
     <RenameModal.rename_files_modal
       rename_previews={@rename_previews}

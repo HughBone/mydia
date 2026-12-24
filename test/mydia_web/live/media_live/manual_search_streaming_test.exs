@@ -1569,7 +1569,7 @@ defmodule MydiaWeb.MediaLive.ManualSearchStreamingTest do
       download_fixture(%{media_item_id: show.id, episode_id: episode.id})
 
       {:ok, view, _html} = live(conn, ~p"/media/#{show.id}")
-      render_hook(view, "manual_search", %{})
+      render_hook(view, "manual_search", %{"confirmed" => true})
 
       assert has_element?(view, "#manual-search-modal")
       refute has_element?(view, "#manual-search-blocking")

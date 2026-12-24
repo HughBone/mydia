@@ -430,9 +430,15 @@ defmodule Mydia.Jobs.ImportRun do
       "episodes" => parsed.episodes || [],
       "is_sample" => parsed.is_sample || false,
       "is_trailer" => parsed.is_trailer || false,
-      "is_extra" => parsed.is_extra || false
+      "is_extra" => parsed.is_extra || false,
+      "bare_episode" => bare_episode?(parsed)
     }
   end
+
+  # A bare number (`027 - Title.mp4`) may be absolute anime numbering rather
+  # than the season's own episode number; promotion resolves it either way.
+  defp bare_episode?(%{engine_flags: %{bare_episode_number: true}}), do: true
+  defp bare_episode?(_parsed), do: false
 
   ## Phase 2: match
 

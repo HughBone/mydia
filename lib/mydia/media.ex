@@ -57,6 +57,9 @@ defmodule Mydia.Media do
               ),
               to: Mydia.Media.Episodes
 
+  defdelegate get_episode_by_absolute_number(scope, media_item_id, season_number, number),
+    to: Mydia.Media.Episodes
+
   defdelegate episode_bounds(media_item_id), to: Mydia.Media.Episodes
   defdelegate episode_coordinates(media_item_id), to: Mydia.Media.Episodes
   defdelegate create_episode(attrs \\ %{}), to: Mydia.Media.Episodes

@@ -503,7 +503,7 @@ defmodule Mydia.Library.CandidatePromotion do
   end
 
   defp find_or_mint_episode(item, season, episode_number, candidate, opts) do
-    case Media.get_episode_by_number(Scope.system(), item.id, season, episode_number) do
+    case find_episode(item, season, episode_number, candidate) do
       nil ->
         if Keyword.get(opts, :allow_episode_creation, false) do
           EpisodeMinter.mint(item, season, episode_number, Path.basename(candidate.relative_path))
@@ -515,6 +515,18 @@ defmodule Mydia.Library.CandidatePromotion do
         {:ok, episode}
     end
   end
+
+  # A bare-numbered file (`027 - Title.mp4` in `Season 2`) is usually
+  # absolute numbering, so try that reading before the season's own number.
+  defp find_episode(item, season, number, %ImportCandidate{
+         parsed_info: %{"bare_episode" => true}
+       }) do
+    Media.get_episode_by_absolute_number(Scope.system(), item.id, season, number) ||
+      Media.get_episode_by_number(Scope.system(), item.id, season, number)
+  end
+
+  defp find_episode(item, season, number, _candidate),
+    do: Media.get_episode_by_number(Scope.system(), item.id, season, number)
 
   defp insert_file(candidate, parent) do
     attrs =

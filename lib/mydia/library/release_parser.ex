@@ -405,8 +405,12 @@ defmodule Mydia.Library.ReleaseParser do
     stem = Path.rootname(filename)
 
     case Enum.find_value(@bare_episode_res, &bare_episode(&1, stem)) do
-      nil -> result
-      ep -> %{result | episodes: [ep]}
+      nil ->
+        result
+
+      ep ->
+        flags = Map.put(result.engine_flags || %{}, :bare_episode_number, true)
+        %{result | episodes: [ep], engine_flags: flags}
     end
   end
 

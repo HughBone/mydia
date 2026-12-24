@@ -89,6 +89,48 @@ defmodule Mydia.Media.Episodes do
   end
 
   @doc """
+  Finds the episode in `season_number` that an absolute episode number
+  (anime-style `027`) refers to.
+
+  Uses the provider's `absolute_number` when the season has one that
+  matches. Otherwise counts on from the episodes in the earlier regular
+  seasons, so with 26 episodes in season 1, absolute 27 is S02E01. Returns
+  `nil` when neither reading lands on an episode in that season.
+  """
+  @spec get_episode_by_absolute_number(Scope.t(), binary(), integer(), integer()) ::
+          Episode.t() | nil
+  def get_episode_by_absolute_number(%Scope{} = scope, media_item_id, season_number, number) do
+    season_query =
+      Episode
+      |> Restrictions.apply_to_episodes(scope)
+      |> where([e], e.media_item_id == ^media_item_id and e.season_number == ^season_number)
+
+    case season_query |> where([e], e.absolute_number == ^number) |> first() |> Repo.one() do
+      nil -> by_prior_season_offset(scope, season_query, media_item_id, season_number, number)
+      episode -> episode
+    end
+  end
+
+  defp by_prior_season_offset(_scope, _query, _media_item_id, season_number, _number)
+       when season_number <= 1,
+       do: nil
+
+  defp by_prior_season_offset(scope, season_query, media_item_id, season_number, number) do
+    earlier =
+      Episode
+      |> Restrictions.apply_to_episodes(scope)
+      |> where([e], e.media_item_id == ^media_item_id)
+      |> where([e], e.season_number >= 1 and e.season_number < ^season_number)
+      |> Repo.aggregate(:count)
+
+    relative = number - earlier
+
+    if earlier > 0 and relative >= 1 do
+      season_query |> where([e], e.episode_number == ^relative) |> Repo.one()
+    end
+  end
+
+  @doc """
   The highest regular-season and episode numbers recorded for a show.
 
   Season 0 (specials) is excluded from the aggregate. This function exists to

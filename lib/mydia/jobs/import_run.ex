@@ -241,7 +241,12 @@ defmodule Mydia.Jobs.ImportRun do
 
       {:ok, _} = Library.update_import_run(run, %{phase: :scanning})
 
-      scan_tree(run, library_path, extensions, after_batch)
+      with :ok <- scan_tree(run, library_path, extensions, after_batch) do
+        # Number the files the parser left unnumbered from their filename
+        # order, now that every file of each folder has a candidate.
+        ImportCandidates.fill_library_episode_order(library_path.id)
+        :ok
+      end
     end
   end
 

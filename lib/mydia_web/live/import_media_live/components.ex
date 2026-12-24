@@ -463,6 +463,7 @@ defmodule MydiaWeb.ImportMediaLive.Components do
         <ul
           id={"members-#{@dom_key}"}
           phx-update="stream"
+          phx-hook="PreserveScroll"
           class="bg-base-200/50 rounded-box p-3 divide-y divide-base-200/60 max-h-80 overflow-y-auto"
         >
           <li
@@ -484,13 +485,22 @@ defmodule MydiaWeb.ImportMediaLive.Components do
                   <%= if @group.media_type != "movie" do %>
                     <%= case member_episode_badge(candidate) do %>
                       <% {known?, label} -> %>
-                        <span class={[
-                          "badge badge-xs font-mono font-medium shrink-0",
-                          if(known?,
-                            do: "badge-primary/20 text-primary",
-                            else: "badge-warning/20 text-warning"
-                          )
-                        ]}>
+                        <span
+                          id={"member-badge-#{candidate.id}"}
+                          class={[
+                            "badge badge-xs font-mono font-medium shrink-0",
+                            cond do
+                              not known? -> "badge-warning/20 text-warning"
+                              inferred_episode?(candidate) -> "badge-info/20 text-info border-dashed"
+                              true -> "badge-primary/20 text-primary"
+                            end
+                          ]}
+                          title={
+                            if(inferred_episode?(candidate),
+                              do: gettext("Guessed from the file order. Edit to correct it.")
+                            )
+                          }
+                        >
                           {label}
                         </span>
                     <% end %>
@@ -722,6 +732,9 @@ defmodule MydiaWeb.ImportMediaLive.Components do
   end
 
   defp member_episode(_), do: nil
+
+  defp inferred_episode?(%{parsed_info: %{"episode_source" => "order"}}), do: true
+  defp inferred_episode?(_candidate), do: false
 
   defp member_episode_badge(candidate) do
     season = member_season(candidate)

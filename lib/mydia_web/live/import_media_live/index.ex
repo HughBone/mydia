@@ -541,6 +541,14 @@ defmodule MydiaWeb.ImportMediaLive.Index do
       # state stays in sync and only the active group shows open.
       old_expanded_ids = socket.assigns.expanded_ids
 
+      # Numbers the group's unnumbered episodes from their filename order
+      # before showing them, so a group scanned before that inference existed
+      # gets it too. Only for someone who may edit them: a read-only viewer
+      # sees what is stored.
+      if Authorization.authorize_import_media(socket) == :ok do
+        ImportCandidates.fill_episode_order(library_path_id, anchor_key)
+      end
+
       socket =
         socket
         |> assign(:expanded_ids, MapSet.new([anchor_key]))
@@ -564,8 +572,13 @@ defmodule MydiaWeb.ImportMediaLive.Index do
       episode = Map.get(params, "episode")
 
       case ImportCandidates.update_member_episode(id, season, episode) do
-        {:ok, %ImportCandidate{}} ->
-          {:noreply, refresh_expanded_members(socket)}
+        # Only the edited row is re-sent: resetting the whole member list
+        # would rebuild it under the reviewer's scroll position.
+        {:ok, %ImportCandidate{} = candidate} ->
+          {:noreply,
+           socket
+           |> stream_insert(:members, candidate)
+           |> refresh_group_row(candidate.anchor_key)}
 
         {:error, _reason} ->
           {:noreply, socket}

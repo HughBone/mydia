@@ -21,6 +21,7 @@ defmodule Mydia.ImportCandidates do
     AcceptQueue,
     Deletion,
     Edits,
+    EpisodeOrder,
     LocalShows,
     Rematch,
     Requeue,
@@ -68,6 +69,8 @@ defmodule Mydia.ImportCandidates do
   defdelegate restore(scope), to: Edits
   defdelegate change_match(library_path_id, anchor_key, match), to: Edits
   defdelegate update_member_episode(candidate_id, season, episode), to: Edits
+  defdelegate fill_episode_order(library_path_id, anchor_key), to: EpisodeOrder, as: :fill_anchor
+  defdelegate fill_library_episode_order(library_path_id), to: EpisodeOrder, as: :fill_library
 
   ## Accept queue
 

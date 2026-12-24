@@ -27,6 +27,7 @@ import topbar from "../vendor/topbar";
 import DockNav from "./hooks/dock_nav";
 import PersistedCheckbox from "./hooks/persisted_checkbox.mjs";
 import FlashAutoDismiss from "./hooks/flash_auto_dismiss.mjs";
+import PreserveScroll from "./hooks/preserve_scroll.mjs";
 import TrailerPlayer from "./hooks/trailer_player.mjs";
 import GridDensity from "./hooks/grid_density.mjs";
 import ViewMode from "./hooks/view_mode.mjs";
@@ -136,6 +137,7 @@ const liveSocket = new LiveSocket("/live", Socket, {
     DockNav,
     PersistedCheckbox,
     FlashAutoDismiss,
+    PreserveScroll,
     TrailerPlayer,
     PwaInstallMenuItem,
     GridDensity,

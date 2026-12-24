@@ -136,6 +136,9 @@ defmodule Mydia.ImportCandidates.Edits do
   @doc """
   Updates one candidate's assigned season and episode numbers.
 
+  The numbers are stamped as a person's (`"episode_source" => "manual"`), so
+  `EpisodeOrder` never replaces them, nor refills an episode cleared here.
+
   There is no group rollup to refresh: a group's `season_span` and
   `numbered_count` (as `Review.band/1` and `Review.group_query/2` see them) are computed
   fresh from `import_candidates` on every read, so nothing here needs
@@ -159,6 +162,7 @@ defmodule Mydia.ImportCandidates.Edits do
           (candidate.parsed_info || %{})
           |> Map.put("season", parsed_season)
           |> Map.put("episodes", episodes_list)
+          |> Map.put("episode_source", "manual")
 
         candidate
         |> ImportCandidate.changeset(%{parsed_info: parsed_info})

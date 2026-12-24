@@ -82,7 +82,6 @@ defmodule MydiaWeb.MobileLayoutManifest do
       "/admin/media-servers" => page("/admin/media-servers"),
       "/admin/path-mappings" => page("/admin/path-mappings"),
       "/admin/api-keys" => page("/admin/api-keys"),
-      "/admin/import-lists" => page("/admin/import-lists"),
       "/admin/jobs" => page("/admin/jobs"),
       "/admin/requests" => page("/admin/requests"),
       "/admin/users" => page("/admin/users"),

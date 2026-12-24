@@ -20,17 +20,7 @@ defmodule MydiaWeb.SidebarNavLiveTest do
     view
   end
 
-  defp put_import_lists_enabled(value) do
-    original = Application.get_env(:mydia, :features, [])
-    Application.put_env(:mydia, :features, Keyword.put(original, :import_lists_enabled, value))
-    on_exit(fn -> Application.put_env(:mydia, :features, original) end)
-  end
-
   describe "sections by role" do
-    setup do
-      put_import_lists_enabled(true)
-    end
-
     test "a guest sees Library and My Requests, and nothing to act on" do
       view = mount_as("guest")
 
@@ -53,7 +43,7 @@ defmodule MydiaWeb.SidebarNavLiveTest do
       refute has_element?(view, "#nav-title-admin")
     end
 
-    test "a user sees Acquisition without Import Lists" do
+    test "a user sees Acquisition" do
       view = mount_as("user")
 
       assert has_element?(view, "#nav-title-acquisition", "Acquisition")
@@ -62,18 +52,16 @@ defmodule MydiaWeb.SidebarNavLiveTest do
         assert has_element?(view, ~s|aside nav a[href="#{path}"]|)
       end
 
-      refute has_element?(view, "#nav-import-lists")
       refute has_element?(view, "#nav-my-requests")
       refute has_element?(view, "#nav-title-admin")
     end
 
-    test "an admin sees every section, with Import Lists in Acquisition" do
+    test "an admin sees every section" do
       view = mount_as("admin")
 
       assert has_element?(view, "#nav-title-library")
       assert has_element?(view, "#nav-title-acquisition")
       assert has_element?(view, "#nav-title-admin", "Admin")
-      assert has_element?(view, ~s|a#nav-import-lists[href="/admin/import-lists"]|)
       refute has_element?(view, "#nav-my-requests")
       refute has_element?(view, "li.menu-title", "Management")
     end

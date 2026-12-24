@@ -432,7 +432,7 @@ defmodule Mydia.Media.Add do
 
   # A movie added with no library lands beside its franchise (#1366). Every
   # add path that leaves the library to import-time resolution reaches here:
-  # the franchise strip on a movie page, recommendations, GraphQL, import lists
+  # the franchise strip on a movie page, recommendations, GraphQL,
   # with no library and the downloads match dialog. The metadata already
   # carries the collection, so this costs no extra details call. A nil answer
   # leaves the item on import-time resolution as before.

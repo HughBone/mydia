@@ -339,8 +339,7 @@ dashboard, are skipped).
 Administration for work to act on, System for the server itself), label,
 one-line description, icon and `~p` path under `/admin/<slug>`. That entry is
 the page's sidebar link and its header. `test/mydia_web/admin_nav_test.exs`
-fails for a live route under `/admin` that has no entry. Import Lists is the
-one admin-only page outside the hubs; it renders `<.admin_header>` directly.
+fails for a live route under `/admin` that has no entry.
 
 **Thin template shell.** `index.html.heex` contains only
 `<Layouts.app {assigns}><.admin_page page={:<key>}>`, one call to the sibling
@@ -488,7 +487,7 @@ A new link is a `<.nav_item>` in the section it belongs to, never hand-written
 |---|---|---|
 | (no heading) | Home, Discover, My Requests | all; My Requests only when `Authorization.can_submit_request?/1` (guests) |
 | Library | Movies, TV Shows, Calendar | all |
-| Acquisition | Search, Downloads, Import, Import Lists, Activity | `Authorization.can_update_media?/1` (admin, user); Import Lists also needs `is_admin?/1` and the feature flag |
+| Acquisition | Search, Downloads, Import, Activity | `Authorization.can_update_media?/1` (admin, user) |
 | Admin | the three `AdminNav` hubs | `Authorization.is_admin?/1` |
 
 Visibility only hides links. Every page still enforces its own authorization.

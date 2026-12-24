@@ -272,7 +272,6 @@ config :mydia, Oban,
     analysis: 2,
     notifications: 1,
     maintenance: 1,
-    import_lists: 2,
     integrations: 2,
     # A user-started import can run for hours over a large library. It gets its
     # own single slot so it can never starve :media, which is only concurrency
@@ -301,8 +300,6 @@ config :mydia, Oban,
        {"*/30 * * * *", Mydia.Jobs.TVShowSearch, args: %{"mode" => "all_monitored"}},
        # Clean up old events every Sunday at 2 AM
        {"0 2 * * 0", Mydia.Jobs.EventCleanup},
-       # Check for import lists due for sync every 15 minutes
-       {"*/15 * * * *", Mydia.Jobs.ImportListScheduler},
        # Enqueue scans for library paths whose scan_interval has elapsed (opt-in per path)
        {"*/15 * * * *", Mydia.Jobs.LibraryScanScheduler},
        # Refresh metadata for all monitored items weekly on Sunday at 5 AM
@@ -408,16 +405,6 @@ config :mydia, :indexer_search,
   # Oban :search queue has no execution timeout, so this is what bounds a
   # long sweep. See Mydia.Indexers.background_search_opts/0.
   background_deadline_ms: 60_000
-
-# Feature flags
-config :mydia, :features,
-  # Enable/disable Import Lists feature
-  # When enabled, runs the Import Lists UI and scheduled sync for external
-  # lists (TMDB watchlists, etc.); when disabled, the admin route redirects
-  # away and the scheduler job is a no-op
-  # On by default: syncing an external list is a normal admin action
-  # Can be overridden via ENABLE_IMPORT_LISTS environment variable
-  import_lists_enabled: true
 
 # Configure Ueberauth with empty providers by default
 # This is overridden in dev.exs if OIDC is configured

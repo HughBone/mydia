@@ -14,9 +14,7 @@ defmodule Mydia.Library.Export do
   `to_files_csv/1`, and left out of the per-item CSV, which builds its rows with
   `rows(include_files: false)` so it never loads them.
 
-  The JSON envelope uses the `items` key that
-  `Mydia.ImportLists.Provider.CustomURL` reads, so a hosted export is a valid
-  import list feed. Version 2 added `files`; every version 1 key is unchanged.
+  Version 2 of the JSON envelope added `files`; every version 1 key is unchanged.
   """
 
   import Ecto.Query

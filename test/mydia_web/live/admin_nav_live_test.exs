@@ -157,18 +157,6 @@ defmodule MydiaWeb.AdminNavLiveTest do
       refute has_element?(view, "h1", "Manage Media Requests")
     end
 
-    test "Import Lists is an Acquisition page with its own header", %{conn: conn} do
-      {:ok, view, _html} = live(conn, ~p"/admin/import-lists")
-
-      assert has_element?(view, "h1", "Import Lists")
-      assert has_element?(view, "button[phx-click=sync_all]")
-      assert has_element?(view, "button[phx-click=new_import_list]")
-      refute has_element?(view, "#admin-page-tabs")
-      refute has_element?(view, "#admin-page-switcher")
-      assert has_element?(view, ~s|a#nav-import-lists.menu-active[href="/admin/import-lists"]|)
-      refute has_element?(view, "#admin-tab-import_lists")
-    end
-
     test "Release Blacklist keeps its TTL note in the body", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/admin/release-blacklist")
 
@@ -229,7 +217,6 @@ defmodule MydiaWeb.AdminNavLiveTest do
 
     refute has_element?(view, "li.menu-title", "Admin")
     refute has_element?(view, "a#admin-nav-configuration")
-    refute has_element?(view, "a#nav-import-lists")
     assert has_element?(view, ~s|nav a[href="/activity"]|)
   end
 end

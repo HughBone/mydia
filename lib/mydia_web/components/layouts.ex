@@ -230,17 +230,6 @@ defmodule MydiaWeb.Layouts do
                   badge_id="nav-import-badge"
                 />
                 <.nav_item
-                  :if={
-                    Authorization.is_admin?(@current_user) and
-                      Mydia.ImportLists.FeatureFlags.enabled?()
-                  }
-                  id="nav-import-lists"
-                  path={~p"/admin/import-lists"}
-                  icon="hero-arrow-down-on-square-stack"
-                  label={gettext("Import Lists")}
-                  current_path={@current_path}
-                />
-                <.nav_item
                   path="/activity"
                   icon="hero-clock"
                   label={gettext("Activity")}

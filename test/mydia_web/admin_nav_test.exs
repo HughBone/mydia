@@ -4,8 +4,7 @@ defmodule MydiaWeb.AdminNavTest do
   legacy `/admin/config/*` redirects.
   """
 
-  # The import-lists flag mutates application env.
-  use ExUnit.Case, async: false
+  use ExUnit.Case, async: true
 
   alias MydiaWeb.AdminNav
   alias MydiaWeb.AdminNav.Page
@@ -98,19 +97,14 @@ defmodule MydiaWeb.AdminNavTest do
       assert AdminNav.hub_landing_path(:system) == "/admin/status"
     end
 
-    test "Activity and Import Lists are not hub pages" do
+    test "Activity is not a hub page" do
       assert AdminNav.page_for_path("/activity") == nil
       refute :activity in AdminNav.keys()
-      refute :import_lists in AdminNav.keys()
-      assert AdminNav.page_for_path("/admin/import-lists") == nil
     end
   end
 
   # ErrorTracker mounts its own live routes under /admin/errors,
-  # /admin/import-lists is an Acquisition page that keeps its admin-only URL.
   defp unlisted?("/admin/errors"), do: true
   defp unlisted?("/admin/errors/" <> _), do: true
-  # An Acquisition page that keeps its admin-only URL (spec, Revision 2).
-  defp unlisted?("/admin/import-lists"), do: true
   defp unlisted?(_path), do: false
 end

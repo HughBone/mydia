@@ -234,28 +234,6 @@ if config_env() == :prod do
     end
 
   config :logger, level: log_level
-
-  # Feature flags configuration
-  import_lists_enabled =
-    case System.get_env("ENABLE_IMPORT_LISTS") do
-      "true" ->
-        true
-
-      "false" ->
-        false
-
-      _ ->
-        # An explicit `false` configured elsewhere must still win: only a
-        # genuinely missing key falls back to the compile-time default
-        # (true), so `Keyword.get/3` (which can't tell "missing" from
-        # "explicitly false") would be wrong here.
-        case Keyword.fetch(Application.get_env(:mydia, :features, []), :import_lists_enabled) do
-          {:ok, value} -> value
-          :error -> true
-        end
-    end
-
-  config :mydia, :features, import_lists_enabled: import_lists_enabled
 end
 
 # Trash directory (all environments). Optional: leaving it unset trashes into a
@@ -284,38 +262,6 @@ if config_env() == :test do
 
   config :mydia, Mydia.Repo, database: test_database
 end
-
-# Feature flags configuration for dev/test (reads from environment variable)
-if config_env() in [:dev, :test] do
-  import_lists_enabled =
-    case System.get_env("ENABLE_IMPORT_LISTS") do
-      "true" ->
-        true
-
-      "false" ->
-        false
-
-      _ ->
-        # An explicit `false` configured elsewhere must still win: only a
-        # genuinely missing key falls back to the compile-time default
-        # (true), so `Keyword.get/3` (which can't tell "missing" from
-        # "explicitly false") would be wrong here.
-        case Keyword.fetch(Application.get_env(:mydia, :features, []), :import_lists_enabled) do
-          {:ok, value} -> value
-          :error -> true
-        end
-    end
-
-  config :mydia, :features, import_lists_enabled: import_lists_enabled
-end
-
-# A custom-URL import list is fetched by the server, so an admin-supplied URL is
-# a way to reach anything the server can reach. Private, loopback and link-local
-# destinations are refused by default. Operators who legitimately serve a list
-# from their own LAN or container network can opt back in here.
-config :mydia,
-       :import_lists_allow_private_destinations,
-       System.get_env("IMPORT_LISTS_ALLOW_PRIVATE_DESTINATIONS") == "true"
 
 # Where state that is safe to lose but costly to rebuild goes. MYDIA_DATA_DIR when set, else the
 # directory of the database file, which is a volume in the image, else priv/data.

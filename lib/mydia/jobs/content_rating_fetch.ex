@@ -2,7 +2,7 @@ defmodule Mydia.Jobs.ContentRatingFetch do
   @moduledoc """
   Fetches a certification for library items that have none stored.
 
-  Titles added through Discover, requests or import lists were saved without
+  Titles added through Discover or requests were saved without
   one until #1000, and most TVDB-sourced shows never get one from TVDB. Under
   an age limit an unrated title is hidden, so these rows were invisible to
   every age-limited account. `ContentRatingAgeBackfill` cannot help: it only

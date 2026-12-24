@@ -199,24 +199,6 @@ defmodule MydiaWeb.AdminModalComponentsTest do
            ) == 1
   end
 
-  test "admin_header/1 renders the page header ids without the hub tab strip" do
-    assigns = %{}
-
-    html =
-      rendered_to_string(~H"""
-      <AdminComponents.admin_header title="Import Lists" description="Lists to follow" count={2}>
-        <:actions><button id="go">Go</button></:actions>
-      </AdminComponents.admin_header>
-      """)
-
-    assert count(html, "#admin-page-header #admin-page-title") == 1
-    assert count(html, "#admin-page-count") == 1
-    assert count(html, "#admin-page-description") == 1
-    assert count(html, "#admin-page-actions #go") == 1
-    assert count(html, "#admin-page-hub") == 0
-    assert count(html, "#admin-page-tabs") == 0
-  end
-
   test "admin_page/1 titles the page with its hub and names the page on its active tab" do
     assigns = %{}
 

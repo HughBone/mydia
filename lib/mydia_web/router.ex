@@ -208,7 +208,6 @@ defmodule MydiaWeb.Router do
       live "/media-servers", AdminMediaServersLive.Index, :index
       live "/path-mappings", AdminPathMappingsLive.Index, :index
       live "/api-keys", AdminApiKeysLive.Index, :index
-      live "/import-lists", AdminImportListsLive.Index, :index
       live "/jobs", JobsLive.Index, :index
       live "/requests", AdminRequestsLive.Index, :index
       live "/users", AdminUsersLive.Index, :index

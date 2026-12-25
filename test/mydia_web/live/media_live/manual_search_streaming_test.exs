@@ -1246,7 +1246,7 @@ defmodule MydiaWeb.MediaLive.ManualSearchStreamingTest do
     assert has_element?(view, "#manual-search-modal [id^='search-result-']", "WEB-DL.x264")
 
     render_click(view, "sort_search", %{"sort_by" => "not_a_sort"})
-    assert :sys.get_state(view.pid).socket.assigns.sort_by == :quality
+    assert :sys.get_state(view.pid).socket.assigns.sort_by == :seeders
   end
 
   # The min-seeders slider is a display filter. Progress that arrives while it

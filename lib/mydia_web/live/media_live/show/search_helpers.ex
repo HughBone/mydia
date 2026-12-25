@@ -415,7 +415,7 @@ defmodule MydiaWeb.MediaLive.Show.SearchHelpers do
   end
 
   def sort_search_results(results, :seeders, _quality_profile, _media_type, _search_query) do
-    Enum.sort_by(results, & &1.seeders, :desc)
+    Enum.sort_by(results, &(&1.seeders || -1), :desc)
   end
 
   def sort_search_results(results, :size, _quality_profile, _media_type, _search_query) do

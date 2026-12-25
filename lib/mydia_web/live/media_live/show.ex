@@ -118,7 +118,7 @@ defmodule MydiaWeb.MediaLive.Show do
      |> assign(:min_seeders, 0)
      |> assign(quality_filters: [], source_filters: [], codec_filters: [], indexer_filters: [])
      |> assign(:result_count, 0)
-     |> assign(:sort_by, :quality)
+     |> assign(:sort_by, :seeders)
      |> assign(:results_empty?, false)
      |> assign(:indexer_errors, [])
      |> assign(indexer_progress: %{})

@@ -454,7 +454,7 @@ defmodule MydiaWeb.MediaLive.Show.ModalsTest do
       assert html =~ "Grabbing…"
     end
 
-    test "with a quality profile, the row renders a score badge and breakdown panel" do
+    test "with a profile, the quality badge opens the breakdown without a score column" do
       profile = %Mydia.Settings.QualityProfile{
         id: Ecto.UUID.generate(),
         name: "Test Profile",
@@ -472,55 +472,14 @@ defmodule MydiaWeb.MediaLive.Show.ModalsTest do
       result_extra = %{title: title, quality: Mydia.Indexers.QualityParser.parse(title)}
       html = modal_html(result_extra, %{media_item: media_item})
 
-      assert html =~ ~s(id="search-result-00000-1-score-badge")
+      refute html =~ "radial-progress"
+      assert html =~ ~s(id="search-result-00000-1-quality")
       assert html =~ ~s(id="search-result-00000-1-score-breakdown")
       assert html =~ "Score breakdown"
-      assert html =~ ~s(id="search-result-00000-1-audio")
 
-      label =
-        html
-        |> LazyHTML.from_fragment()
-        |> LazyHTML.query(~s(#manual-search-columns [phx-value-sort_by="quality"]))
-        |> LazyHTML.text()
-        |> String.trim()
-
-      assert label == "Score"
-
-      # The ring shows the ranker's own total for this row, not a second score.
-      opts =
-        MydiaWeb.MediaLive.Show.SearchHelpers.build_manual_ranking_opts(%{
-          media_item: media_item,
-          manual_search_context: %{type: :media_item},
-          min_seeders: 0,
-          manual_search_query: "Some Movie 2020"
-        })
-
-      result =
-        struct!(
-          Mydia.Indexers.SearchResult,
-          Map.merge(
-            %{
-              download_url: "magnet:?xt=urn:btih:" <> String.duplicate("e", 40),
-              indexer: "test-indexer",
-              size: 1_000,
-              seeders: 12,
-              leechers: 3
-            },
-            result_extra
-          )
-        )
-
-      expected = Mydia.Indexers.ReleaseRanker.explain(result, opts).breakdown.total
-      assert expected > 0
-
-      badge_text =
-        html
-        |> LazyHTML.from_fragment()
-        |> LazyHTML.query("#search-result-00000-1-score-badge")
-        |> LazyHTML.text()
-        |> String.trim()
-
-      assert badge_text == Integer.to_string(trunc(expected))
+      refute LazyHTML.from_fragment(html)
+             |> LazyHTML.query("#manual-search-columns")
+             |> LazyHTML.text() =~ "Score"
     end
 
     test "a row shows its tracker terms badges" do
@@ -566,22 +525,24 @@ defmodule MydiaWeb.MediaLive.Show.ModalsTest do
       assert LazyHTML.text(row) =~ "5"
     end
 
-    test "without a quality profile, the row shows the seeders circle, no score badge, and the audio badge still renders" do
+    test "without a profile, the row shows seeders and audio without a duplicate circle" do
       html = modal_html(%{title: "Some.Movie.2020.1080p.ENG.x264", seeders: 12})
 
-      refute html =~ ~s(id="search-result-00000-1-score-badge")
+      refute html =~ "seeders-circle"
       refute html =~ ~s(id="search-result-00000-1-score-breakdown")
       assert html =~ "12 seeders"
       assert html =~ ~s(id="search-result-00000-1-audio")
     end
 
-    test "the first column header reads Seeds without a quality profile" do
+    test "the Seeds header is active without a quality profile" do
       html = modal_html(%{})
 
       label =
         html
         |> LazyHTML.from_fragment()
-        |> LazyHTML.query(~s(#manual-search-columns [phx-value-sort_by="quality"]))
+        |> LazyHTML.query(
+          ~s(#manual-search-columns [phx-value-sort_by="seeders"][aria-pressed="true"])
+        )
         |> LazyHTML.text()
         |> String.trim()
 
@@ -598,11 +559,9 @@ defmodule MydiaWeb.MediaLive.Show.ModalsTest do
       html = modal_html(%{title: "Some.Movie.2020.1080p.ENG.x264", seeders: 123_456})
       doc = LazyHTML.from_fragment(html)
 
-      # The lg column badge, the mobile badge and the no-profile circle.
       for selector <- [
             "#search-result-00000-1-seeds .badge",
-            "#search-result-00000-1-seeds-inline",
-            "#search-result-00000-1-seeders-circle"
+            "#search-result-00000-1-seeds-inline"
           ] do
         site = LazyHTML.query(doc, selector)
         assert [_] = Enum.to_list(site), "#{selector} did not render"

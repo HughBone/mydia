@@ -447,27 +447,19 @@ defmodule MydiaWeb.Features.ManualSearchLayoutTest do
     end
   end
 
-  # The no-profile seeders circle holds the arrow and the count; its contents
-  # must stay inside the circle. Returns widths so a failure shows the margin.
   @tag :feature
-  test "the seeders circle holds a five-character count", %{session: session, movie: movie} do
+  test "manual search defaults to the most seeded release first", %{
+    session: session,
+    movie: movie
+  } do
     open_dialog(session, movie, {390, 844})
 
-    assert %{"content" => content, "circle" => circle, "text" => text} =
-             eval_js(session, """
-             var c = document.querySelector("[id$='-seeders-circle']");
-             if (!c) return null;
-             var range = document.createRange();
-             range.selectNodeContents(c);
-             var inner = range.getBoundingClientRect();
-             var cb = c.getBoundingClientRect();
-             return {content: Math.round(inner.width * 10) / 10,
-                     circle: Math.round(cb.width * 10) / 10,
-                     text: c.textContent.trim()};
-             """),
-           "no seeders circle rendered; the fixture has a quality profile"
-
-    assert content <= circle - 4,
-           "#{inspect(text)} and its arrow are #{content}px wide in a #{circle}px circle"
+    assert eval_js(
+             session,
+             """
+             return document.querySelector("#manual-search-results li").textContent.includes(arguments[0]);
+             """,
+             [@long]
+           )
   end
 end

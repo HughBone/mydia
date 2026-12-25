@@ -44,8 +44,9 @@ defmodule MydiaWeb.MediaLive.Show.ManualSearchQualityGateTest do
     %{conn: conn}
   end
 
-  test "an unstamped item's manual search modal shows the ranked score, not the seeders-only fallback",
-       %{conn: conn} do
+  test "an unstamped item uses the default profile for the breakdown and sorts by seeds", %{
+    conn: conn
+  } do
     default =
       quality_profile_fixture(%{
         name: "Default-#{System.unique_integer([:positive])}",
@@ -65,12 +66,11 @@ defmodule MydiaWeb.MediaLive.Show.ManualSearchQualityGateTest do
     assert has_element?(view, "#manual-search-modal")
     assert has_element?(view, "#manual-search-results")
 
-    # The score ring/breakdown only renders when the modal's `quality_profile`
-    # attr is truthy (modals.ex gates on `@quality_profile`). The item itself
-    # carries no profile, so this only renders if the modal is handed the
-    # resolved default rather than the raw (nil) media_item.quality_profile —
-    # that was the display-gate regression: ranking used the default while
-    # the display gate still saw nil.
-    assert has_element?(view, "#manual-search-results .radial-progress")
+    assert has_element?(view, "#manual-search-results [aria-controls$='-score-breakdown']")
+
+    assert has_element?(
+             view,
+             "#manual-search-columns [phx-value-sort_by='seeders'][aria-pressed=true]"
+           )
   end
 end

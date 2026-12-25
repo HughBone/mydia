@@ -25,7 +25,7 @@ defmodule MydiaWeb.MediaLive.Show.ManualSearchComponents do
   # One grid template for the header row and every result row from `lg`, so
   # the columns line up. Below `lg` rows use daisyUI's default list-row flow
   # and the column cells are hidden.
-  @row_grid "lg:grid-cols-[3rem_minmax(0,1fr)_5rem_4.5rem_3.5rem_9rem_2.5rem]"
+  @row_grid "lg:grid-cols-[minmax(0,1fr)_5rem_4.5rem_3.5rem_9rem_2.5rem]"
 
   @doc "The `lg` grid template shared by the header and the result rows."
   def row_grid, do: @row_grid
@@ -43,8 +43,6 @@ defmodule MydiaWeb.MediaLive.Show.ManualSearchComponents do
 
   attr :sort_by, :atom, required: true
 
-  attr :profile?, :boolean, default: true
-
   @doc "Column labels above the results from `lg`; the sortable ones sort."
   def results_header(assigns) do
     assigns = assign(assigns, :grid, @row_grid)
@@ -57,11 +55,6 @@ defmodule MydiaWeb.MediaLive.Show.ManualSearchComponents do
         @grid
       ]}
     >
-      <.sort_header
-        value={:quality}
-        sort_by={@sort_by}
-        label={if(@profile?, do: gettext("Score"), else: gettext("Seeds"))}
-      />
       <span>{gettext("Release")}</span>
       <.sort_header value={:size} sort_by={@sort_by} label={gettext("Size")} />
       <.sort_header value={:seeders} sort_by={@sort_by} label={gettext("Seeds")} />
@@ -105,11 +98,8 @@ defmodule MydiaWeb.MediaLive.Show.ManualSearchComponents do
   def release_row(assigns) do
     result = assigns.result
     profile? = Keyword.get(assigns.manual_ranking_opts, :quality_profile) != nil
-    # One scorer call per row: the audio badge needs the breakdown with or
-    # without a profile; the score ring only with one.
     score_data = profile_score_breakdown(result, assigns.manual_ranking_opts)
     breakdown = score_data.breakdown
-    score = score_data.score
 
     has_penalty =
       profile? &&
@@ -122,48 +112,10 @@ defmodule MydiaWeb.MediaLive.Show.ManualSearchComponents do
         score_data: score_data,
         breakdown: breakdown,
         audio: breakdown,
-        score: score,
-        ring_value: max(0, trunc(score)),
         has_penalty: has_penalty
       )
 
     ~H"""
-    <%!-- Score display --%>
-    <%= if @profile? do %>
-      <.score_trigger
-        id={"#{@id}-score-badge"}
-        panel_id={"#{@id}-score-breakdown"}
-        class={[
-          "radial-progress text-sm font-bold cursor-pointer",
-          @score >= 80 && "text-success",
-          @score >= 50 && @score < 80 && "text-warning",
-          @score < 50 && "text-error"
-        ]}
-        style={"--value:#{@ring_value}; --size:3rem; --thickness:4px;"}
-        title={gettext("Show score breakdown")}
-      >
-        {trunc(@score)}
-      </.score_trigger>
-    <% else %>
-      <%!-- No profile - just show seeders count (sorted by most seeders) --%>
-      <div
-        id={"#{@id}-seeders-circle"}
-        class={[
-          "flex items-center justify-center w-12 h-12 rounded-full font-bold text-sm",
-          seeder_tone(@result.seeders) == :high && "bg-success/20 text-success",
-          seeder_tone(@result.seeders) == :mid && "bg-warning/20 text-warning",
-          seeder_tone(@result.seeders) in [:low, :none] && "bg-base-300 text-base-content/70"
-        ]}
-        title={seeders_title(@result.seeders)}
-      >
-        <%= if is_nil(@result.seeders) do %>
-          —
-        <% else %>
-          <.icon name="hero-arrow-up" class="w-3 h-3 mr-0.5" />
-          {format_seeders(@result.seeders)}
-        <% end %>
-      </div>
-    <% end %>
     <%!-- Main content (title + badges) --%>
     <div class="list-col-grow flex-1 min-w-0">
       <%!-- Release Title --%>
@@ -176,7 +128,16 @@ defmodule MydiaWeb.MediaLive.Show.ManualSearchComponents do
       <%!-- Quality badges row --%>
       <div class="flex flex-wrap gap-1.5">
         <%!-- Resolution/Quality badge --%>
-        <span class="badge badge-primary badge-sm">
+        <.score_trigger
+          :if={@profile?}
+          id={"#{@id}-quality"}
+          panel_id={"#{@id}-score-breakdown"}
+          class="badge badge-primary badge-sm cursor-pointer"
+          title={gettext("Show score breakdown")}
+        >
+          {get_search_quality_badge(@result)}
+        </.score_trigger>
+        <span :if={!@profile?} class="badge badge-primary badge-sm">
           {get_search_quality_badge(@result)}
         </span>
         <%!-- Size badge (its own column from lg) --%>

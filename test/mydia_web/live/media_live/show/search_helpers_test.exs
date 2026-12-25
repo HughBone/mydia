@@ -481,6 +481,7 @@ defmodule MydiaWeb.MediaLive.Show.SearchHelpersTest do
   describe "sort_search_results/5 other sort modes" do
     test ":seeders ignores title relevance" do
       results = [
+        build_result(%{seeders: nil}),
         build_result(%{title: "Exact.Match.S01.1080p", seeders: 10}),
         build_result(%{title: "Not.Match.S01.1080p", seeders: 100})
       ]
@@ -495,8 +496,7 @@ defmodule MydiaWeb.MediaLive.Show.SearchHelpersTest do
         )
 
       # Should sort by seeders regardless of title match
-      first = List.first(sorted)
-      assert first.seeders == 100
+      assert Enum.map(sorted, & &1.seeders) == [100, 10, nil]
     end
 
     test ":size ignores title relevance" do

@@ -162,7 +162,6 @@ defmodule MydiaWeb.MediaLive.Show.ManualSearchFilters do
   attr :filter_options, :map, default: %{sources: [], codecs: [], indexers: []}
   attr :quality_options, :list, default: []
   attr :min_seeders, :integer, default: 0
-  attr :close_after_grab, :boolean, default: false
   attr :result_count, :integer, default: 0
   slot :inner_block, required: true, doc: "The results pane, wrapped in the drawer's content."
 
@@ -207,7 +206,6 @@ defmodule MydiaWeb.MediaLive.Show.ManualSearchFilters do
         filter_options={@filter_options}
         quality_options={@quality_options}
         min_seeders={@min_seeders}
-        close_after_grab={@close_after_grab}
         result_count={@result_count}
       />
     </div>
@@ -221,7 +219,6 @@ defmodule MydiaWeb.MediaLive.Show.ManualSearchFilters do
   attr :filter_options, :map, default: %{sources: [], codecs: [], indexers: []}
   attr :quality_options, :list, default: []
   attr :min_seeders, :integer, default: 0
-  attr :close_after_grab, :boolean, default: false
   attr :result_count, :integer, default: 0
 
   @doc """
@@ -357,19 +354,6 @@ defmodule MydiaWeb.MediaLive.Show.ManualSearchFilters do
             />
           </fieldset>
         </form>
-        <label
-          class="label shrink-0 cursor-pointer justify-between gap-2 border-t border-base-300 px-4 py-2"
-          id="close-after-grab-toggle"
-          title={gettext("Close this dialog as soon as a release is grabbed")}
-        >
-          <span class="text-sm">{gettext("Close after grabbing")}</span>
-          <input
-            type="checkbox"
-            class="toggle toggle-sm toggle-primary"
-            checked={@close_after_grab}
-            phx-click="toggle_close_after_grab"
-          />
-        </label>
         <div class="shrink-0 border-t border-base-300 p-3">
           <button
             type="button"

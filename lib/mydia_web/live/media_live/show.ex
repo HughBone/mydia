@@ -62,8 +62,6 @@ defmodule MydiaWeb.MediaLive.Show do
     # Load downloads with real-time status
     downloads_with_status = load_downloads_with_status(media_item)
 
-    user_preference = Mydia.Accounts.get_user_preference!(socket.assigns.current_user)
-
     # Load timeline events from Events system
     timeline_events = load_timeline_events(media_item, socket.assigns.current_user)
 
@@ -116,10 +114,6 @@ defmodule MydiaWeb.MediaLive.Show do
      |> assign(:manual_search_context, nil)
      |> assign(:manual_search_existing, nil)
      |> assign(:searching, false)
-     |> assign(
-       :close_after_grab,
-       Mydia.Accounts.UserPreference.close_manual_search_after_grab?(user_preference)
-     )
      |> assign(:download_error, nil)
      |> assign(:min_seeders, 0)
      |> assign(quality_filters: [], source_filters: [], codec_filters: [], indexer_filters: [])
@@ -419,9 +413,6 @@ defmodule MydiaWeb.MediaLive.Show do
   def handle_event(event, params, socket)
       when event in ~w(filter_search sort_search remove_search_filter clear_search_filters),
       do: SearchFilterEvents.handle_filter_event(event, params, socket)
-
-  def handle_event("toggle_close_after_grab", params, socket),
-    do: SearchEvents.toggle_close_after_grab(params, socket)
 
   def handle_event("download_from_search", params, socket),
     do: SearchEvents.download_from_search(params, socket)

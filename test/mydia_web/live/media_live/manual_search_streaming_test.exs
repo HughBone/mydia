@@ -927,7 +927,7 @@ defmodule MydiaWeb.MediaLive.ManualSearchStreamingTest do
     # Nothing has arrived yet, so there is nothing to filter and the bar must
     # stay hidden. Without this the assertion below could pass on a bar that
     # simply always renders.
-    refute has_element?(view, "#close-after-grab-toggle")
+    refute has_element?(view, "#manual-search-filters-button")
 
     send(
       view.pid,
@@ -951,7 +951,7 @@ defmodule MydiaWeb.MediaLive.ManualSearchStreamingTest do
 
     assert has_element?(view, ~s(#manual-search-modal form[phx-change="filter_search"]))
     assert has_element?(view, ~s(#manual-search-sort [phx-click="sort_search"]))
-    assert has_element?(view, "#close-after-grab-toggle")
+    assert has_element?(view, "#manual-search-filters-button")
   end
 
   # Two things at once: the filter handler re-filters the accumulated set

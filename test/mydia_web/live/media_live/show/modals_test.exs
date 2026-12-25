@@ -366,8 +366,7 @@ defmodule MydiaWeb.MediaLive.Show.ModalsTest do
             indexer_filters: [],
             result_count: 1,
             min_seeders: 0,
-            sort_by: :seeders,
-            close_after_grab: false
+            sort_by: :seeders
           },
           assigns_extra
         )

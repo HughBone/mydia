@@ -20,7 +20,6 @@ defmodule Mydia.Accounts.UserPreference do
   @defaults %{
     "metadata_language" => "en",
     "theme" => "system",
-    "close_manual_search_after_grab" => true,
     "recommendations_expanded" => false,
     "discover_hide_owned" => false,
     "discover_show_ignored" => false,
@@ -96,13 +95,6 @@ defmodule Mydia.Accounts.UserPreference do
       Map.get(prefs, "dark_theme"),
       Map.get(prefs, "radius")
     )
-  end
-
-  @doc """
-  Whether the manual search modal should close immediately after a grab.
-  """
-  def close_manual_search_after_grab?(%__MODULE__{preferences: prefs}) do
-    Map.get(prefs, "close_manual_search_after_grab", @defaults["close_manual_search_after_grab"])
   end
 
   @doc """
@@ -249,7 +241,6 @@ defmodule Mydia.Accounts.UserPreference do
     |> validate_theme_slot("dark_theme", :dark)
     |> validate_theme_radius()
     |> validate_preference_value("metadata_language", @valid_languages)
-    |> validate_preference_value("close_manual_search_after_grab", [true, false])
     |> validate_preference_value("recommendations_expanded", [true, false])
     |> validate_preference_value("discover_hide_owned", [true, false])
     |> validate_preference_value("discover_show_ignored", [true, false])

@@ -4,9 +4,8 @@ defmodule MydiaWeb.MediaLive.Show.ManualAddEvents do
   pasted magnet link or an uploaded `.torrent` file for the dialog's target.
 
   Both build a result with `Mydia.Downloads.ManualRelease` and start it through
-  `SearchEvents.grab_release/3`, the same path an indexer result takes. The
-  grab's outcome arrives as the usual `:grab_*` broadcast, which
-  `track_outcome/4` folds into `ManualAdd` so the panel can show it.
+  `SearchEvents.grab_release/3`, the same path an indexer result takes.
+  An accepted grab closes the dialog and progress appears on the media page.
   """
 
   use Gettext, backend: MydiaWeb.Gettext
@@ -136,37 +135,30 @@ defmodule MydiaWeb.MediaLive.Show.ManualAddEvents do
   end
 
   @doc "Collapses the panel, clears its state and drops a pending upload."
-  def reset(socket) do
-    socket =
-      case socket.assigns[:uploads] do
-        %{@upload => %{entries: entries}} ->
-          Enum.reduce(entries, socket, &cancel_upload(&2, @upload, &1.ref))
-
-        _ ->
-          socket
-      end
-
+  def reset(socket, opts \\ []) do
+    # Phoenix removes consumed entries after this event returns. Their upload
+    # channels have already exited, so cancelling them here would crash the view.
+    socket = if opts[:upload_consumed], do: socket, else: cancel_pending_upload(socket)
     assign(socket, :manual_add, %ManualAdd{})
+  end
+
+  defp cancel_pending_upload(socket) do
+    case socket.assigns[:uploads] do
+      %{@upload => %{entries: entries}} ->
+        Enum.reduce(entries, socket, &cancel_upload(&2, @upload, &1.ref))
+
+      _ ->
+        socket
+    end
   end
 
   defp start_grab(socket, result, extra_opts) do
     case SearchEvents.grab_release(result, socket, extra_opts) do
-      {:ok, download} ->
-        socket =
-          update_state(
-            socket,
-            &%{
-              &1
-              | magnet: "",
-                error: nil,
-                download_id: download.id,
-                title: result.title,
-                status: :grabbing,
-                reason: nil
-            }
-          )
-
-        {:noreply, SearchEvents.maybe_close_after_grab(socket, result.title)}
+      {:ok, _download} ->
+        {:noreply,
+         SearchEvents.close_after_grab(socket, result.title,
+           upload_consumed: Keyword.has_key?(extra_opts, :torrent_file)
+         )}
 
       {:error, _reason} ->
         {:noreply,

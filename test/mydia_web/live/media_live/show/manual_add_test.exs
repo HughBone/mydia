@@ -38,13 +38,13 @@ defmodule MydiaWeb.MediaLive.Show.ManualAddTest do
     assert download.media_item_id == movie.id
     assert download.download_url == magnet
     assert download.indexer == "Manual"
-    assert has_element?(view, "#manual-add-status")
+    refute has_element?(view, "#manual-search-modal")
 
-    # No download client is configured, so the grab fails and the panel says so.
+    # No download client is configured, so the grab fails after the dialog closes.
     id = download.id
     assert_receive {:grab_failed, %{download_id: ^id}}, 2_000
     render(view)
-    assert has_element?(view, "#manual-add-status.alert-error")
+    refute has_element?(view, "#manual-search-modal")
   end
 
   test "an invalid magnet shows an error and grabs nothing", %{conn: conn, movie: movie} do
@@ -79,7 +79,7 @@ defmodule MydiaWeb.MediaLive.Show.ManualAddTest do
     download = Repo.get_by(Download, title: "Some.Movie.2020.1080p")
     assert download.media_item_id == movie.id
     assert "magnet:?xt=urn:btih:" <> _ = download.download_url
-    assert has_element?(view, "#manual-add-status")
+    refute has_element?(view, "#manual-search-modal")
   end
 
   test "an upload that is not a torrent is refused", %{conn: conn, movie: movie} do

@@ -872,7 +872,6 @@ defmodule MydiaWeb.MediaLive.Show.Modals do
   attr :media_item, Mydia.Media.MediaItem, required: true
   attr :manual_search_query, :string, required: true
   attr :searching, :boolean, required: true
-  attr :close_after_grab, :boolean, default: false
   attr :download_error, :any, default: nil
   attr :results_empty?, :boolean, required: true
   # Whether the accumulated (pre-filter) result pool is still empty. Gates the filters
@@ -1028,9 +1027,8 @@ defmodule MydiaWeb.MediaLive.Show.Modals do
              The extra condition is the PRE-filter pool, not `!@results_empty?`
              (what the results list below uses). `results_empty?` is the
              post-filter display set, so a quality filter that happens to match
-             nothing would hide the very controls needed to undo it. Keeping
-             `!@searching` as a floor also keeps the "Close after grabbing"
-             preference reachable after a search that found nothing. --%>
+             nothing would hide the very controls needed to undo it.
+             --%>
         <ManualSearchFilters.chip_bar
           :if={@filters_visible?}
           quality_filters={@quality_filters}
@@ -1048,7 +1046,6 @@ defmodule MydiaWeb.MediaLive.Show.Modals do
           filter_options={@filter_options}
           quality_options={quality_options()}
           min_seeders={@min_seeders}
-          close_after_grab={@close_after_grab}
           result_count={@result_count}
         >
           <div id="manual-search-results-pane" class="min-h-0 flex-1 overflow-y-auto">

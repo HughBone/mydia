@@ -533,9 +533,9 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
       []
   end
 
-  defp reset_search_modal(socket) do
+  defp reset_search_modal(socket, opts \\ []) do
     socket
-    |> ManualAddEvents.reset()
+    |> ManualAddEvents.reset(opts)
     |> assign(:show_manual_search_modal, false)
     |> assign(:manual_search_query, "")
     |> assign(:manual_search_context, nil)
@@ -556,22 +556,6 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
     |> assign(:min_seeders, 0)
     |> assign(:result_count, 0)
     |> stream(:search_results, [], reset: true)
-  end
-
-  def toggle_close_after_grab(_params, socket) do
-    new_value = not socket.assigns.close_after_grab
-
-    preference = Mydia.Accounts.get_user_preference!(socket.assigns.current_user)
-
-    case Mydia.Accounts.update_preference(preference, %{
-           "close_manual_search_after_grab" => new_value
-         }) do
-      {:ok, _} ->
-        {:noreply, assign(socket, :close_after_grab, new_value)}
-
-      {:error, _changeset} ->
-        {:noreply, put_flash(socket, :error, gettext("Could not save preference"))}
-    end
   end
 
   # The row sends a SearchResultRef, never the URL (it can carry a tracker
@@ -617,7 +601,7 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
            grab_failed: nil,
            duplicate: false
          })
-         |> maybe_close_after_grab(title)}
+         |> close_after_grab(title)}
 
       {:error, _reason} ->
         {:noreply,
@@ -663,21 +647,13 @@ defmodule MydiaWeb.MediaLive.Show.SearchEvents do
     Downloads.grab_async(%{result | metadata: metadata}, opts)
   end
 
-  @doc """
-  Closes the dialog with a flash when the user asked for it to close after a
-  grab; otherwise returns the socket unchanged.
-  """
-  def maybe_close_after_grab(socket, title) do
-    if socket.assigns.close_after_grab do
-      socket
-      |> reset_search_modal()
-      |> put_flash(
-        :info,
-        gettext("Grabbing \"%{title}\" — progress will appear on this page", title: title)
-      )
-    else
-      socket
-    end
+  def close_after_grab(socket, title, opts \\ []) do
+    socket
+    |> reset_search_modal(opts)
+    |> put_flash(
+      :info,
+      gettext("Grabbing \"%{title}\" — progress will appear on this page", title: title)
+    )
   end
 
   # Re-stream a single result row with extra fields merged in (e.g. `:downloading`,

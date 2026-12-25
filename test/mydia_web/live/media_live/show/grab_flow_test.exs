@@ -77,7 +77,7 @@ defmodule MydiaWeb.MediaLive.Show.GrabFlowTest do
     movie: movie,
     admin: admin
   } do
-    # Opt out of closing after a grab so the row's failure state stays visible.
+    # A saved opt-out from older versions must no longer keep the dialog open.
     pref = Mydia.Accounts.get_user_preference!(admin)
 
     {:ok, _} =
@@ -86,8 +86,10 @@ defmodule MydiaWeb.MediaLive.Show.GrabFlowTest do
     {:ok, view, _html} = live(conn, ~p"/media/#{movie.id}")
     open_with_release(view)
 
+    refute has_element?(view, "#close-after-grab-toggle")
     view |> element(~s(button[phx-click="download_from_search"])) |> render_click()
 
+    refute has_element?(view, "#manual-search-modal")
     # The record exists immediately after the click returns, built from the
     # server-side result rather than anything the page sent.
     download = Repo.get_by(Download, title: "Some.Movie.2020.1080p")
@@ -106,11 +108,6 @@ defmodule MydiaWeb.MediaLive.Show.GrabFlowTest do
     # Pinned: an earlier test's grab task can still broadcast on the topic.
     download_id = download.id
     assert_receive {:grab_failed, %{download_id: ^download_id}}, 2_000
-
-    # With the preference off, the modal stays open and the row shows the failure.
-    render_async(view)
-    assert has_element?(view, "#manual-search-modal")
-    assert has_element?(view, ~s(button.btn-error[phx-click="download_from_search"]))
   end
 
   test "a tracker at its daily grab cap says so on the row", %{conn: conn, movie: movie} do
@@ -134,27 +131,11 @@ defmodule MydiaWeb.MediaLive.Show.GrabFlowTest do
     html = render_click(view, "download_from_search", %{"ref" => "not-a-ref"})
 
     assert html =~ "no longer in the results"
+    assert has_element?(view, "#manual-search-modal")
     refute Repo.get_by(Download, title: "Some.Movie.2020.1080p")
   end
 
-  test "toggle persists the close-after-grab preference", %{
-    conn: conn,
-    movie: movie,
-    admin: admin
-  } do
-    {:ok, view, _html} = live(conn, ~p"/media/#{movie.id}")
-
-    render_click(view, "manual_search", %{})
-    render_async(view)
-
-    assert has_element?(view, "#close-after-grab-toggle")
-    render_click(view, "toggle_close_after_grab", %{})
-
-    pref = Mydia.Accounts.get_user_preference!(admin)
-    refute Mydia.Accounts.UserPreference.close_manual_search_after_grab?(pref)
-  end
-
-  test "grab closes the modal by default", %{conn: conn, movie: movie} do
+  test "grab closes the modal", %{conn: conn, movie: movie} do
     {:ok, view, _html} = live(conn, ~p"/media/#{movie.id}")
 
     open_with_release(view)

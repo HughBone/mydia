@@ -502,6 +502,18 @@ defmodule Mydia.Media.LibraryListing do
 
   defp filter_quality(rows, nil), do: rows
 
+  # "360p" means 360p or below: every known resolution at that height or lower.
+  defp filter_quality(rows, "360p") do
+    max = FileRanking.resolution_pixels("360p")
+
+    Enum.filter(rows, fn row ->
+      Enum.any?(row.resolutions, fn res ->
+        pixels = FileRanking.resolution_pixels(res)
+        pixels > 0 and pixels <= max
+      end)
+    end)
+  end
+
   # By height, not by string: the analyzer stores "4K" for a full-width UHD
   # file and "2160p" for a narrower one, and the release parser adds "UHD".
   defp filter_quality(rows, quality) do

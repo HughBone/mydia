@@ -25,7 +25,7 @@ defmodule MydiaWeb.MediaLive.Index.ListingParams do
     "downloaded" => :downloaded,
     "upcoming" => :upcoming
   }
-  @qualities ~w(720p 1080p 2160p)
+  @qualities ~w(360p 720p 1080p 2160p)
   @remembered_keys ~w(library progress monitored quality sort)
 
   defstruct search: "",

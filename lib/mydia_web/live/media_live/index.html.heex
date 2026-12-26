@@ -220,6 +220,7 @@
           class="select select-bordered join-item"
         >
           <option value="" selected={is_nil(@filter_quality)}>{gettext("All Quality")}</option>
+          <option value="360p" selected={@filter_quality == "360p"}>360p</option>
           <option value="720p" selected={@filter_quality == "720p"}>720p</option>
           <option value="1080p" selected={@filter_quality == "1080p"}>1080p</option>
           <option value="2160p" selected={@filter_quality == "2160p"}>4K</option>
